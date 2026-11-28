@@ -12,7 +12,7 @@ Work verified complete on `feat/phase-9-complete-premium-ui`:
 
 - **Toolchain** — pnpm 9.15.9 provisioned via Corepack, Node floor raised to `>=20.9`, `apps/web` upgraded to Next.js 16.4.6 / React 19: `66afa11`.
 - **Phase 9 — Installation Engine** (9.1–9.6, including safe file/configuration operations) and pre-existing lint/test/error fixes: `339086b`.
-- **Phase 11 — Design Tokens** and **Phase 12 — Core React UI Package** (canonical tokens plus the 17-component `packages/ui` library): `4271bad`.
+- **Phase 11 — Design Tokens** and **Phase 12 — Core React UI Package** (partial implementation: canonical tokens plus the 17-component `packages/ui` library; unchecked checklist items remain): `4271bad`.
 - **Registry browser** in `apps/web` (sections 15.1 and 15.4) and the UI CSS asset build fix: `f548e28`.
 
 All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`, and `dev` returning `200` on `GET /`. Completion is recorded at phase/section granularity below; the detailed checklists are retained as the original planning breakdown.
@@ -672,7 +672,7 @@ All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`,
 - [ ] Update the lock file and installation metadata.
 - [ ] Display the removal plan before applying destructive changes.
 
-## Phase 11 — Design Tokens and Theme Infrastructure (completed in `4271bad`)
+## Phase 11 — Design Tokens and Theme Infrastructure (partially implemented in `4271bad`; unchecked checklist items remain)
 
 ### 11.1 Define the Token Model
 
@@ -711,7 +711,7 @@ All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`,
 - [x] Add contrast validation for text, surfaces, borders, and focus indicators.
 - [ ] Test theme inheritance and overrides.
 
-## Phase 12 — Core React UI Package (completed in `4271bad`)
+## Phase 12 — Core React UI Package (partially implemented in `4271bad`; unchecked checklist items remain)
 
 ### 12.1 Establish the UI Package
 
@@ -1259,6 +1259,183 @@ All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`,
 - [ ] Add framework-specific token generators.
 - [ ] Add native implementations for other UI frameworks where justified.
 - [ ] Maintain a consistent design language without forcing cross-framework component reuse.
+
+## Frontend and Platform Roadmap (approved 2026-11-28)
+
+These phases are planned, not complete. They follow the frontend-first sequence in `.agents/reports/T-002-PLAN.md`; do not report any F or P phase as complete until every criterion and gate below has been verified. Phase 8 remains open and blocked on GitHub App credentials.
+
+Roadmap decisions from `DECISION-ROADMAP-002`:
+
+- JWKS bearer verification in `apps/registry-api` uses `jose`; no hand-rolled verifier.
+- Live behavior is verified by code and controlled tests only: no Cloudflare tunnel, live OAuth, live webhook delivery, or live JWKS calls; secret values in `.env.local` are not read or logged.
+- Deployment work is limited to Vercel/Render configuration and documentation; agents do not deploy.
+- Dashboard work in F6 uses repository ports with realistic fixtures and honest empty/error states; persistence is connected in P1-P4.
+- `/register` is a truthful GitHub sign-up/sign-in entry point; `/forgot-password` states that password reset is unavailable under GitHub-only auth and offers GitHub sign-in and support guidance. No fake success states.
+- Phase 0 documentation work is an explicit coordinator lease of `TODO.md` to the documenter; the general `AGENTS.md` subagent restriction is unchanged outside that lease.
+
+### Phase F1 — Architecture and boundaries
+
+Owner: coder. Reviewer: reviewer. Depends: Phase 0.
+
+Acceptance (binary):
+
+- [ ] `APP_ROUTES` is extended to the full page set.
+- [ ] A production `QueryClientProvider` is wired from `createAppQueryClient()` and domain hooks are usable.
+- [ ] Boundary rules for auth, database, and registry-api edges are added and remain report-only until F7.
+- [ ] Bare anchors are replaced with design-system `Link`.
+- [ ] The unused dependency is resolved.
+- [ ] No domain module is created without real code.
+
+Verification (plan): `pnpm typecheck`, `pnpm test`, `node scripts/checks/boundaries.mjs --self-test`, targeted Vitest for provider/route contracts.
+
+### Phase F2 — Design system foundation
+
+Owner: coder. Sign-off: ui-ux-designer before and after. Depends: F1.
+
+Acceptance (binary):
+
+- [ ] The Cocoa token source and generated outputs are in place.
+- [ ] Derived hexes, surface-inset, border-subtle, and border-strong tokens are defined.
+- [ ] Control sizes 32/40/48/52 are implemented.
+- [ ] Button link and icon variants are implemented.
+- [ ] `Select`, `Popover`, `ContextMenu`, `Drawer`, `Sidebar`, `Collapsible`, `Breadcrumb`, `ScrollArea`, `CommandPalette`, `Toast`, `EmptyState`, and `Icon` are exported publicly.
+- [ ] Expanded contrast tests cover all surfaces.
+- [ ] Hardcoded motion and opacity literals are tokenized.
+- [ ] Component/DOM tests include Tabs, DropdownMenu, and Tooltip.
+
+Verification (plan): `pnpm --filter @simplify-dev/tokens test`, `pnpm --filter @simplify-dev/ui test`, typecheck, ui-ux-designer sign-off.
+
+### Phase F3 — Application shell
+
+Owner: coder. Sign-off: ui-ux-designer. Depends: F2.
+
+Acceptance (binary):
+
+- [ ] `AppShell`, `AppSidebar`, grouped `navConfig`, `useSidebarState`, and `CommandPaletteHost` are implemented.
+- [ ] The workspace switcher is fixture-backed until P3.
+- [ ] Mobile navigation uses `Drawer`.
+- [ ] One action set is used; `packages/ui` contains no route knowledge.
+- [ ] Optional Motion transitions use a reduced-motion guard.
+
+Verification (plan): Vitest shell state/nav tests, typecheck, keyboard tests, ui-ux-designer sign-off.
+
+### Phase F4 — Landing page
+
+Owner: coder. Sign-off: ui-ux-designer. Depends: F3.
+
+Acceptance (binary):
+
+- [ ] The landing page includes editorial hero, product demonstration, building-blocks concept, asset ecosystem, CLI installation, GitHub source-of-truth, publishing model, final CTA, and footer.
+- [ ] Links to Explore, Docs, and the app are real and functional.
+- [ ] The page does not use a card-per-section layout.
+
+Verification (plan): component tests, link assertions, Playwright snapshot (if available in F7 otherwise recorded limitation).
+
+### Phase F5 — Registry experience
+
+Owner: coder. Depends: F4.
+
+Acceptance (binary):
+
+- [ ] Local search, category filters, sorting, and detail pages are implemented.
+- [ ] Version, dependency, and install presentation is implemented.
+- [ ] Loading, empty, and error states, breadcrumbs, and the docs shell are implemented.
+- [ ] Data comes from the repository port/server adapter, not hardcoded page arrays.
+
+Verification (plan): Vitest mapper/filter/hook tests, typecheck, Playwright page states.
+
+### Phase F6 — Auth pages and dashboard surface
+
+Owner: coder. Depends: F5.
+
+Acceptance (binary):
+
+- [ ] `/login`, `/register`, and `/forgot-password` have truthful GitHub-only behavior.
+- [ ] `/dashboard`, library, collections, compositions, publishers, analytics, settings, activity, and projects pages are navigable.
+- [ ] Credentials UI is navigable without implying unimplemented secret storage behavior.
+- [ ] Dashboard data uses fixture-backed repositories and honest empty/loading/error states.
+- [ ] No fake success claims exist and there is one shell/nav config.
+
+Verification (plan): Vitest route/contract/state tests, typecheck, Playwright at 3 viewports.
+
+### Phase F7 — Frontend integration and quality
+
+Owner: foundation (gates/CI) plus coder (fixes). Depends: F6.
+
+Acceptance (binary):
+
+- [ ] Boundary rules are complete and exit non-zero on violations.
+- [ ] Native-control and hex rules are errors.
+- [ ] The source-scan Vitest test is present.
+- [ ] Playwright screenshots and axe run at 390x844, 834x1112, and 1440x900 for all pages/states.
+- [ ] Zero serious/critical axe violations, no horizontal overflow, and the reduced-motion run passes.
+- [ ] Full gates pass.
+
+Verification (plan): `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `node scripts/checks/boundaries.mjs`, `pnpm exec playwright test`.
+
+### Phase P1 — PostgreSQL foundation
+
+Owner: foundation (Docker/CI) plus coder (package). Depends: F7.
+
+Acceptance (binary):
+
+- [ ] `@simplify-dev/database` is private and server-only with schema for auth, github installations, webhook deliveries, registry metadata, and user-scoped workspaces.
+- [ ] A connection factory and generated plus reviewed migrations are present.
+- [ ] An explicit migration command exists and applications do not auto-migrate.
+- [ ] Docker Postgres uses a named volume, healthcheck, and `--env-file .env.local` docs.
+- [ ] No secrets are committed.
+
+Verification (plan): package build/test, migration generation review, `docker compose --env-file .env.local config` (if Docker available), typecheck.
+
+### Phase P2 — Better Auth integration
+
+Owner: coder. Sign-off: security and reviewer. Depends: P1.
+
+Acceptance (binary):
+
+- [ ] GitHub provider reuses GitHub App Client ID/Secret with Read-Only Email permission.
+- [ ] Sessions and server-side validation protect dashboard routes.
+- [ ] Sign-out and failure states are implemented.
+- [ ] The client root has no secrets or database access; `./server` is guarded by `server-only`.
+- [ ] Tests use controlled fakes and no live credentials.
+- [ ] Register and forgot-password behavior remains truthful.
+
+Verification (plan): Vitest auth tests, boundary check, typecheck, security sign-off; live OAuth recorded as blocked (no credentials).
+
+### Phase P3 — GitHub installation and user-scoped workspaces
+
+Owner: coder. Sign-off: security. Depends: P2.
+
+Acceptance (binary):
+
+- [ ] Installation flow contracts distinguish setup from callbacks.
+- [ ] Installation and repository associations are persisted with ownership checks.
+- [ ] User-scoped workspace persistence has authorization.
+- [ ] UI shows an honest blocked state when credentials are absent.
+- [ ] GitHub concepts stay in integration boundaries.
+
+Verification (plan): Vitest contract/authz tests, security sign-off, typecheck.
+
+### Phase P4 — Durable registry API and deployment artifacts
+
+Owner: coder plus foundation. Sign-off: security and reviewer. Depends: P3.
+
+Acceptance (binary):
+
+- [ ] Postgres-backed webhook delivery store uses atomic claim, retry/backoff, and out-of-order safety.
+- [ ] Payload/size/timeouts are retained.
+- [ ] `jose` JWKS bearer verification is applied to mutations only; public reads, health, and HMAC webhooks are unchanged.
+- [ ] The API production image runs with workspace deps; dev watch mode works.
+- [ ] Vercel/Render config, build filters, env template, and manual deployment guide are present.
+- [ ] No live deploy occurs.
+
+Verification (plan): API Vitest suite incl. retry/idempotency/JWKS failures, Docker build of API target (if Docker available), full gates, security and reviewer sign-off.
+
+### Phase completion rule (plan section 9)
+
+- [ ] Each phase has verified acceptance criteria, applicable gates executed with exact outcomes, independent reviewer sign-off, specialist sign-offs (ui-ux-designer, security, architect as applicable), and an inspected diff within lease.
+- [ ] Each completed phase has a coherent local commit with its hash recorded in the ledger.
+- [ ] No phase is marked done while a required check is blocked or unverified.
 
 ## Completion Criteria
 

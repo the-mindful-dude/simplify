@@ -81,26 +81,29 @@ Consider long-term scalability without introducing speculative infrastructure, u
 
 The following decisions are established architectural constraints:
 
-| Area                  | Decision                                      |
-| --------------------- | --------------------------------------------- |
-| Package scope         | `@simplify-dev/*`                             |
-| CLI executable        | `simplify` from `@simplify-dev/cli`           |
-| Runtime               | Node.js 20 LTS                                |
-| TypeScript            | 5.x, strict                                   |
-| React / Next.js       | React 19.x / Next.js 16.4.6                   |
-| Package manager       | pnpm 9.x workspaces                           |
-| Build orchestration   | Turborepo                                     |
-| Tests                 | Vitest                                        |
-| Lint / format         | ESLint + Prettier                             |
-| Module format         | ESM only                                      |
-| Styling               | CSS custom properties + CSS Modules           |
-| Headless UI           | Radix UI                                      |
-| Registry distribution | Static versioned metadata and artifacts first |
-| GitHub authorization  | GitHub App                                    |
+| Area                  | Decision                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| Package scope         | `@simplify-dev/*`                                                                                        |
+| CLI executable        | `simplify` from `@simplify-dev/cli`                                                                      |
+| Runtime               | Node.js 20 LTS                                                                                           |
+| TypeScript            | 5.x, strict                                                                                              |
+| React / Next.js       | React 19.x / Next.js 16.4.6                                                                              |
+| Package manager       | pnpm 9.x workspaces                                                                                      |
+| Build orchestration   | Turborepo                                                                                                |
+| Tests                 | Vitest for unit/component/integration tests; Playwright for browser interaction and visual regression    |
+| Lint / format         | ESLint + Prettier                                                                                        |
+| Module format         | ESM only                                                                                                 |
+| Styling               | CSS custom properties + CSS Modules                                                                      |
+| Headless UI           | Radix UI                                                                                                 |
+| Registry distribution | Static versioned metadata and artifacts first                                                            |
+| GitHub authorization  | GitHub App for repository integration; GitHub App OAuth credentials for end-user sign-in (user decision) |
+| End-user auth         | Better Auth through private `modules/auth` with a server-only adapter                                    |
+| Persistence           | Postgres through Drizzle in private `@simplify-dev/database`; migrations are explicit                    |
+| Visual direction      | Cocoa / Burnt Apricot, dark mode only, token-driven                                                      |
 
 Exact versions are pinned in repository configuration.
 
-Do not silently change the runtime, framework baseline, package manager, module format, or established tooling. Do not introduce competing tools or unnecessary dependencies.
+Do not silently change the runtime, framework baseline, package manager, module format, or established tooling. Playwright is an approved browser verification layer and does not replace Vitest for unit, component, or integration tests. Do not introduce unnecessary dependencies or competing general-purpose test runners.
 
 Any change to a locked decision requires an explicit architectural justification documenting motivation, alternatives, consequences, compatibility, and migration requirements in `docs/architecture/`.
 
@@ -117,18 +120,34 @@ The intended dependency structure is:
 ```text
 apps/web
   └── modules/app, modules/* (domains), registry client, ui, tokens, preview runtime
+      Better Auth Next route adapter at the apps/web edge only
 
 modules/app
   └── modules/core, ui, approved UI libraries
+      receives domain contributions as data; never imports domain modules
+
+modules/auth (client)
+  └── modules/core, ui, Better Auth React client
+      no database access, no secrets, no next/*
+
+modules/auth/server
+  └── modules/core contracts, Better Auth server, @better-auth/drizzle-adapter,
+      @simplify-dev/database behind a server-only guard
 
 modules/<domain> (for example modules/registry)
   └── modules/core, canonical registry contracts, approved data/UI libraries
 
 modules/core
-  └── framework-independent contracts only (no React, no next/*, no I/O)
+  └── framework-independent contracts only (no React, no next/*, no I/O,
+      no auth SDKs, no database clients)
 
 apps/registry-api
-  └── registry, github
+  └── registry, github, registry-api-local JWT/JWKS verifier
+      never imports modules/* or Better Auth server/DB config
+
+packages/database
+  └── drizzle-orm, postgres, drizzle-kit (dev)
+      no modules/*, no React, no next/*
 
 packages/github
   └── registry contracts only
@@ -143,7 +162,7 @@ packages/blocks
   └── ui, interaction, integration contracts
 
 packages/ui
-  └── tokens
+  └── tokens; cmdk and Radix engines remain confined to packages/ui/src/**
 
 packages/interaction
   └── framework-independent code only
@@ -175,6 +194,16 @@ Mandatory rules:
 - `modules/core` is framework-independent: no React, no `next/*`, no filesystem or network I/O. Only `modules/app` and `apps/web` may import `next/*`.
 
 - `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
+
+- `modules/auth` is the only module allowed to own end-user authentication contracts. Its client surface must be safe for browser import; its `./server` subpath must be guarded by `server-only`, own all Better Auth server configuration, and be the only frontend module permitted to depend on `@simplify-dev/database` and `@better-auth/drizzle-adapter`.
+
+- `@simplify-dev/database` owns Postgres schema, connection lifecycle, and migrations. It must not depend on any `modules/*` package, React, `next/*`, or the registry asset model.
+
+- `apps/registry-api` verifies bearer tokens locally through a narrow JWT/JWKS boundary configured from environment variables. It must not import `modules/auth`, Better Auth server configuration, database clients, or secrets. GitHub webhook authentication remains separate and signature-based.
+
+- GitHub App authorization and Better Auth GitHub OAuth are distinct responsibilities even when the same GitHub App credentials are reused: the former authorizes repository integration, the latter authenticates end users. Credentials must not be exposed to browser code.
+
+- The `Workspace` contract is user-scoped once authentication exists; it must be persisted through `@simplify-dev/database` and authorized per user. Fixture-backed local workspaces are permitted only before Phase P3.
 
 - Framework-independent logic must not import React, UI components, or framework-specific code.
 
@@ -366,19 +395,19 @@ Accessibility is functionality. Account for semantics, accessible names, keyboar
 
 ## 4.8 Frontend module and UI control contracts
 
-The following rules are ratified architecture contracts (ADR-007, ADR-010–014) for the frontend redesign. They bind implementation but do not assert that the redesigned UI already exists: as of this reconciliation `apps/web` still renders the existing header and registry browser, and the phasing is recorded in `.agents/reports/FE-FOUNDATION-IMPLEMENTATION-PLAN.md`.
+The following rules are ratified architecture contracts (ADR-007–015 plus ADR-016–020) for the frontend redesign and platform foundation. They bind implementation but do not assert that the redesigned UI, auth, database, or deployment already exists: as of this reconciliation `apps/web` still renders the existing header and registry browser, and phasing is recorded in `.agents/reports/T-002-PLAN.md`.
 
 ### Module ownership
 
 - `modules/core` — cross-domain contracts and pure infrastructure (query-client factory, `AsyncState`/`RepositoryError`, `APP_ROUTES`, navigation/workspace types). No I/O, no React, no domain entity types, no `next/*`.
 - `modules/app` — application shell, `navConfig`, sidebar composition, providers and command/mobile hosts. Depends only on `core`, `@simplify-dev/ui` and approved UI libraries. It receives domain contributions as data from the `apps/web` composition root; it does not depend on domain modules.
 - `modules/registry` (frontend) — `RegistryRepository` port, query keys/hooks and view mappers. The real on-disk adapter lives behind a deliberate `./server` subpath with a `server-only` guard and delegates path and validation rules to `@simplify-dev/registry`; it must not build a second filesystem path.
-- Domain modules (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) are created only when their own queries/components/fixtures exist. No placeholder packages and no `modules/auth` (visual-only auth pages belong to `apps/web` route files).
+- Domain modules (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) are created only when their own queries/components/fixtures exist. No placeholder packages. `modules/auth` is a real domain module: its client surface owns session hooks/contracts and Better Auth client configuration; its guarded `./server` subpath owns the Better Auth server instance, GitHub OAuth provider config, JWT plugin config, and the Drizzle adapter. `apps/web` route files compose auth pages and the Next handler; `modules/app` does not import auth.
 - Do not create a module merely to organize files; every module needs a real responsibility and a deliberate public interface.
 
 ### Interactive controls
 
-- Every interactive control rendered by `apps/web/**` or `modules/**` must come from the public entry point of `@simplify-dev/ui`. A page or module must not use a bare native control (`<select>`, `<option>`, `<input>`, `<textarea>`, `<button>`, `<a>`, `<dialog>`, `<details>`, `<summary>`) or a hand-rolled menu/dropdown.
+- Every interactive control rendered by `apps/web/**` or `modules/**` must come from the public entry point of `@simplify-dev/ui`. A page or module must not use a bare native control (`select`, `option`, `input`, `textarea`, `button`, `a`, `dialog`, `details`, `summary`) or a hand-rolled menu/dropdown. Navigation uses the design-system `Link`/`NavLink` or `Button asChild`; forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`.
 - A design-system component may render the underlying semantic element internally (for example `Button asChild` for anchors). This preserves accessibility while keeping one control vocabulary.
 - Direct imports of `cmdk`, `@radix-ui/*` or any third-party UI library are confined to `packages/ui/src/**`. Domains and pages consume design-system wrappers, not third-party engines.
 - Plain semantic elements in app code are limited to non-interactive content (`div`, `span`, headings, lists, `img`). Forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`.
@@ -405,6 +434,7 @@ packages/
   registry/                    Schemas, resolver, registry client
   github/                      Authorization, repositories, webhooks, publishing
   cli/                         Commands, detection, installation, updates
+  database/                    Private Postgres/Drizzle schema, connection factory, migrations
   tokens/                      Token source, generators, outputs
   ui/                           Primitives, components, hooks, styles
   interaction/                  Framework-independent feature logic
@@ -414,6 +444,7 @@ packages/
 modules/                        Private frontend @simplify-dev/* packages (never published)
   core/                         Framework-independent contracts and pure infrastructure
   app/                          Shell, navigation policy, sidebar and command/mobile hosts
+  auth/                         Client-safe auth contracts/hooks and server-only Better Auth adapter
   registry/                     Frontend registry repository port, hooks, view mappers (not apps/registry-api)
   <domain>/                     Added only when its own code and tests exist
 
@@ -597,7 +628,7 @@ The coordinator must:
 
 - Run repository-level quality gates; update `TODO.md` only after verified completion.
 
-- Commit and push coherent changes; report actual results and remaining blockers.
+- Commit coherent changes when requested and authorized; push only when explicitly authorized; report actual results and remaining blockers.
 
 The coordinator is accountable for the final result and must independently verify subagent work.
 
@@ -715,7 +746,7 @@ Every task must follow this sequence:
 
 - Track: Update `TODO.md` only after verified completion.
 
-- Deliver: Commit, push, and report actual results.
+- Deliver: commit when requested, push only when explicitly authorized, and report actual results.
 
 ### 9.1 Completion Is Strictly Evidence-Based
 
@@ -787,15 +818,17 @@ Every applicable change must pass:
 
 - Formatting.
 
-- Linting.
+- Linting, with native-control and token rules at `error` severity after remediation.
 
 - Type checking.
 
-- Tests.
+- Vitest tests and Playwright tests where UI behavior or visual output changed.
 
 - Builds.
 
-Inspect repository scripts before running commands. Use actual configured commands and never claim a check passed unless it was executed and its result verified.
+- Architecture boundary checks with non-zero exit on forbidden edges.
+
+Inspect repository scripts before running commands. Use actual configured commands and never claim a check passed unless it was executed and its result verified. Advisory gates may be used only while implementing remediation and must not support completion claims.
 
 Before implementation, establish the relevant baseline. Before completion, the coordinator must run all applicable repository-wide checks, not merely rely on subagent-level verification.
 
@@ -808,6 +841,12 @@ Expected coverage includes:
 - GitHub: webhook signatures, idempotency, retries, event ordering, permissions, repository lifecycle, and publishing.
 
 - UI: accessibility, keyboard, focus, reduced motion, themes, responsiveness, and component states.
+
+- UI/browser: Vitest accessibility, DOM, and component-state tests; Playwright browser interaction, responsive, and visual regression snapshots. Screenshots must be reviewed and checked in; missing snapshots must not be silently accepted.
+
+- Auth: provider-config, session, sign-out, and failure-state tests using controlled fakes; no live credentials in tests.
+
+- Persistence: schema/migration tests and repository tests against a controlled database when available; migration output must be reviewed.
 
 - Blocks: loading, empty, error, pending, success, disabled, streaming, and cancellation.
 
@@ -897,7 +936,7 @@ Documentation must describe actual behavior.
 
 Update relevant documentation whenever public APIs, configuration, CLI behavior, installation, integrations, developer workflows, or asset authoring requirements change.
 
-Update `docs/architecture/` whenever package responsibilities, dependency direction, public interfaces, registry contracts, asset identity, manifests, versioning, installation, GitHub integration, publishing, data ownership, or security boundaries change.
+Update `docs/architecture/` whenever package responsibilities, dependency direction, public interfaces, registry contracts, asset identity, manifests, versioning, installation, GitHub integration, publishing, data ownership, authentication, persistence, deployment, or security boundaries change.
 
 When schemas or published contracts change, update validation, fixtures, tests, examples, and documentation together.
 
@@ -939,19 +978,19 @@ This repository requires incremental, reviewable history.
 
 ### Committing and Pushing
 
-- Commit after every coherent, working change.
+- Commit coherent changes when requested and authorized; do not push without explicit authorization.
 
 - Prefer small, focused commits with clear imperative messages.
 
 - Each commit should leave the repository in a valid, buildable state where practical.
 
-- Push immediately after every commit.
+- Push only when the user explicitly authorizes pushing; do not push in local-only workflows.
 
 - Inspect all changes before committing.
 
 - Never commit secrets, credentials, unintended generated data, or unrelated files.
 
-If pushing fails, preserve the local commit, record the exact error, and report that the push did not succeed. Retry after subsequent commits as appropriate.
+If push is authorized and fails, preserve the local commit, record the exact error, and report that the push did not succeed. Retry after subsequent commits as appropriate.
 
 Never force-push, amend published commits, rewrite shared history, or delete branches containing unmerged work without explicit authorization.
 
@@ -1023,7 +1062,7 @@ Git
 
 - Coherent changes were committed.
 
-- Push was attempted and its result recorded.
+- Push was performed only when explicitly authorized; local-only commits were recorded with hashes and push was reported as intentionally not performed.
 
 If any applicable requirement remains unsatisfied, the task must remain incomplete.
 
@@ -1049,7 +1088,7 @@ Every agent must follow these principles:
 
 - Keep documentation and architecture contracts accurate; preserve user work and Git history.
 
-- Commit coherent changes and push after every commit; report blockers and incomplete work honestly.
+- Commit coherent changes when requested; push only with explicit authorization; report blockers and incomplete work honestly.
 
 - Prioritize correctness, security, professionalism, maintainability, and scalability over the appearance of speed or progress.
 

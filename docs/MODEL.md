@@ -342,7 +342,7 @@ It defines:
 - Motion and transition values.
 - Surface styles.
 - Density and sizing conventions.
-- Light and dark themes.
+- Dark-only release theme; token roles remain theme-neutral so a future light theme is additive.
 
 The token system should be independent of React and capable of generating framework-specific outputs.
 
@@ -1126,7 +1126,7 @@ The preview system should support:
 
 - Interactive previews.
 - Different sizes and variants.
-- Light and dark themes.
+- Dark-only release theme; a future light theme is additive and not available in this release.
 - Loading, empty, error, and success states.
 - Responsive viewport sizes.
 - Configurable props.
@@ -1169,7 +1169,7 @@ Developers should be able to configure:
 - Spacing and density.
 - Shadows and elevation.
 - Motion and transition preferences.
-- Light and dark themes.
+- Dark-only release scope; token roles remain theme-neutral and future light-theme support is additive.
 
 Theme Studio should provide simple and advanced configuration modes.
 
@@ -2009,7 +2009,7 @@ Implement:
 
 - Shared design tokens.
 - CSS token generation.
-- Light and dark themes.
+- Dark-only release theme; a future light theme is additive.
 - Core UI package.
 - Accessible primitives.
 - Component customization APIs.
@@ -2059,7 +2059,7 @@ Implement:
 - Token editing.
 - Live component previews.
 - Theme presets.
-- Light and dark configuration.
+- Dark-only configuration; a future light configuration is additive.
 - Advanced semantic token controls.
 - CSS and JSON export.
 
