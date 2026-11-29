@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 /**
- * Report-only architecture boundary checker (I-F1.1).
+ * Architecture boundary checker (I-F1.1, F2 enforcement added by T-022).
  *
- * Scans repository source for import edges forbidden by ADR-007 and ADR-014:
+ * Scans repository source for import edges forbidden by ADR-007 and ADR-014.
+ * Unrelated I-F1.1 findings stay report-only until F7. The F2 subset below is
+ * enforced with a non-zero exit code and is never treated as a warning:
+ *
+ * Legacy report-only rules:
  *   - web-module-internal:      apps/web importing a module's internal paths
  *   - core-forbidden-import:    modules/core importing React/Next/UI/fs/entities/other modules
  *   - core-jsx-source:          JSX/TSX inside framework-independent modules/core
@@ -25,8 +29,14 @@
  *   - core-runtime-import:      modules/core importing filesystem/network I/O, auth SDKs, database
  *                               clients or secrets
  *
- * Policy: WARN ONLY. The checker prints deterministic findings and always exits 0
- * on ordinary runs; Phase F7 will decide whether to promote findings to failures.
+ * F2 enforced rules (non-zero exit):
+ *   - f2-ui-engine-import:      cmdk, @radix-ui/* or lucide-react imported outside packages/ui/src/**
+ *   - f2-ui-motion-import:      motion/framer-motion imported inside packages/ui/**
+ *   - f2-token-framework-import: packages/tokens importing React, Radix, cmdk or lucide-react
+ *   - f2-ui-framework-import:   packages/ui importing next/* or modules/*
+ *
+ * Policy: F2 findings fail the run; unrelated legacy findings remain report-only
+ * until Phase F7. Output prefixes ERROR/WARN keep the two classes distinguishable.
  *
  * Usage: node scripts/checks/boundaries.mjs [--self-test]
  */
@@ -314,6 +324,44 @@ function isTestSourcePath(sourcePath) {
   );
 }
 
+/** F2: third-party UI engines, including every subpath, belong only in packages/ui/src/**. */
+function isThirdPartyUiSpecifier(specifier) {
+  return /^(?:cmdk|lucide-react)(?:\/|$)|^@radix-ui\//.test(specifier);
+}
+
+/** F2: ADR-009 confines Motion for React to modules/app. */
+function isMotionSpecifier(specifier) {
+  return /^(?:framer-motion|motion)(?:\/|$)/.test(specifier);
+}
+
+function isUiProjectPath(sourcePath) {
+  return sourcePath.startsWith('packages/ui/');
+}
+
+function isUiSrcPath(sourcePath) {
+  return sourcePath.startsWith('packages/ui/src/');
+}
+
+function isTokenProjectPath(sourcePath) {
+  return sourcePath.startsWith('packages/tokens/');
+}
+
+/** F2 rules always fail a run; I-F1.1 legacy rules are report-only until F7. */
+export const F2_ENFORCED_RULES = Object.freeze([
+  'f2-ui-engine-import',
+  'f2-ui-motion-import',
+  'f2-token-framework-import',
+  'f2-ui-framework-import',
+]);
+
+export function isEnforcedRule(rule) {
+  return F2_ENFORCED_RULES.includes(rule);
+}
+
+export function exitCodeForFindings(findings) {
+  return findings.some((finding) => isEnforcedRule(finding.rule)) ? 1 : 0;
+}
+
 /** Deep means an internal/ segment or a src/ path past the public index entry. */
 function isDeepSubpath(subpath) {
   const segments = subpath.split('/').filter(Boolean);
@@ -484,6 +532,38 @@ export function evaluateImport({ sourcePath, specifier }) {
     }
   }
 
+  // F2 enforced subset. These are never downgraded to warnings.
+  if (isThirdPartyUiSpecifier(specifier) && !isUiSrcPath(sourcePath)) {
+    add(
+      'f2-ui-engine-import',
+      'cmdk, @radix-ui/* and lucide-react are confined to packages/ui/src/**; consume @simplify-dev/ui.',
+    );
+  }
+
+  if (isMotionSpecifier(specifier) && isUiProjectPath(sourcePath)) {
+    add(
+      'f2-ui-motion-import',
+      'packages/ui must not import motion, framer-motion or motion/*; Motion belongs to modules/app.',
+    );
+  }
+
+  if (
+    isTokenProjectPath(sourcePath) &&
+    (/^(?:react|react-dom)(?:\/|$)/.test(specifier) || isThirdPartyUiSpecifier(specifier))
+  ) {
+    add(
+      'f2-token-framework-import',
+      'packages/tokens must stay framework-independent: no React, Radix, cmdk or lucide-react.',
+    );
+  }
+
+  if (isUiProjectPath(sourcePath) && (/^next(?:\/|$)/.test(specifier) || targetModule !== null)) {
+    add(
+      'f2-ui-framework-import',
+      'packages/ui must not import next/* or modules/*; keep primitives route-agnostic.',
+    );
+  }
+
   const deepTarget =
     qualifiedDeepTarget(specifier, sourcePath) ?? relativeDeepTarget(specifier, sourcePath);
   if (deepTarget !== null) {
@@ -517,10 +597,10 @@ export function evaluateFile({ sourcePath, text }) {
   return warnings;
 }
 
-function formatWarnings(warnings) {
-  return warnings.map(
-    (warning) =>
-      `[WARN] ${warning.rule} — ${warning.sourcePath}:${warning.line} -> ${warning.specifier} (${warning.message})`,
+function formatFindings(findings) {
+  return findings.map(
+    (finding) =>
+      `[${isEnforcedRule(finding.rule) ? 'ERROR' : 'WARN'}] ${finding.rule} — ${finding.sourcePath}:${finding.line} -> ${finding.specifier} (${finding.message})`,
   );
 }
 
@@ -543,14 +623,24 @@ function runCheck() {
       compareStrings(left.specifier, right.specifier),
   );
 
-  process.stdout.write('architecture-boundary-check (report-only)\n');
+  const enforced = warnings.filter((warning) => isEnforcedRule(warning.rule)).length;
+  const reportOnly = warnings.length - enforced;
+  const exitCode = exitCodeForFindings(warnings);
+
+  process.stdout.write('architecture-boundary-check\n');
   process.stdout.write(`scanned: ${files.length} source files across ${SCAN_ROOTS.join(', ')}\n`);
-  for (const line of formatWarnings(warnings)) {
+  for (const line of formatFindings(warnings)) {
     process.stdout.write(`${line}\n`);
   }
-  process.stdout.write(`summary: ${warnings.length} forbidden edge warning(s)\n`);
-  process.stdout.write('result: PASS (report-only; exit 0)\n');
-  process.exitCode = 0;
+  process.stdout.write(
+    `summary: ${enforced} enforced F2 error(s), ${reportOnly} report-only warning(s)\n`,
+  );
+  process.stdout.write(
+    exitCode === 0
+      ? 'result: PASS (no enforced F2 violations; report-only warnings do not fail)\n'
+      : 'result: FAIL (enforced F2 forbidden edge)\n',
+  );
+  process.exitCode = exitCode;
 }
 
 function runSelfTest() {
@@ -821,6 +911,99 @@ function runSelfTest() {
       sourcePath: 'packages/database/src/client.ts',
       specifier: '@simplify-dev/database',
     },
+
+    // F2 enforced: third-party UI engines outside packages/ui/src/**, all subpaths.
+    { expect: 'f2-ui-engine-import', sourcePath: 'apps/web/app/page.tsx', specifier: 'cmdk' },
+    {
+      expect: 'f2-ui-engine-import',
+      sourcePath: 'modules/app/src/palette.ts',
+      specifier: 'cmdk/dynamic',
+    },
+    {
+      expect: 'f2-ui-engine-import',
+      sourcePath: 'modules/registry/src/menu.ts',
+      specifier: '@radix-ui/react-context-menu',
+    },
+    {
+      expect: 'f2-ui-engine-import',
+      sourcePath: 'apps/web/app/page.tsx',
+      specifier: 'lucide-react/icons/Home',
+    },
+    {
+      expect: 'f2-ui-engine-import',
+      sourcePath: 'apps/registry-api/src/app.ts',
+      specifier: 'lucide-react',
+    },
+    {
+      expect: 'f2-ui-engine-import',
+      sourcePath: 'packages/ui/test/dialog.test.ts',
+      specifier: '@radix-ui/react-dialog',
+    },
+    { expect: null, sourcePath: 'packages/ui/src/index.ts', specifier: 'cmdk' },
+    {
+      expect: null,
+      sourcePath: 'packages/ui/src/primitives/Icon/Icon.tsx',
+      specifier: 'lucide-react/icons/Home',
+    },
+    {
+      expect: null,
+      sourcePath: 'packages/ui/src/overlays/Dialog/Dialog.tsx',
+      specifier: '@radix-ui/react-dialog',
+    },
+
+    // F2 enforced: Motion belongs to modules/app, never to packages/ui.
+    {
+      expect: 'f2-ui-motion-import',
+      sourcePath: 'packages/ui/src/index.ts',
+      specifier: 'framer-motion',
+    },
+    {
+      expect: 'f2-ui-motion-import',
+      sourcePath: 'packages/ui/src/animations.ts',
+      specifier: 'motion/react',
+    },
+    {
+      expect: 'f2-ui-motion-import',
+      sourcePath: 'packages/ui/test/motion.test.ts',
+      specifier: 'motion',
+    },
+    { expect: null, sourcePath: 'modules/app/src/shell.ts', specifier: 'motion/react' },
+
+    // F2 enforced: tokens stay framework-independent.
+    {
+      expect: 'f2-token-framework-import',
+      sourcePath: 'packages/tokens/src/tokens.ts',
+      specifier: 'react',
+    },
+    {
+      expect: 'f2-token-framework-import',
+      sourcePath: 'packages/tokens/src/tokens.ts',
+      specifier: '@radix-ui/react-slot',
+    },
+    {
+      expect: 'f2-token-framework-import',
+      sourcePath: 'packages/tokens/test/tokens.test.ts',
+      specifier: 'lucide-react',
+    },
+    { expect: null, sourcePath: 'packages/tokens/src/tokens.ts', specifier: 'node:path' },
+
+    // F2 enforced: packages/ui stays route-agnostic and module-free.
+    {
+      expect: 'f2-ui-framework-import',
+      sourcePath: 'packages/ui/src/index.ts',
+      specifier: 'next/link',
+    },
+    {
+      expect: 'f2-ui-framework-import',
+      sourcePath: 'packages/ui/src/index.ts',
+      specifier: '@simplify-dev/module-core',
+    },
+    {
+      expect: 'f2-ui-framework-import',
+      sourcePath: 'packages/ui/src/index.ts',
+      specifier: '../../../modules/app/src/index',
+    },
+    { expect: null, sourcePath: 'packages/ui/src/index.ts', specifier: '@simplify-dev/tokens' },
   ];
 
   let failures = 0;
@@ -844,7 +1027,29 @@ function runSelfTest() {
     failures += 1;
   }
 
-  process.stdout.write(`self-test: ${cases.length + 1} cases, ${failures} failure(s)\n`);
+  // Enforced vs report-only classification and non-zero exit semantics.
+  const classificationCases = [
+    { actual: isEnforcedRule('f2-ui-engine-import'), expected: true },
+    { actual: isEnforcedRule('f2-ui-motion-import'), expected: true },
+    { actual: isEnforcedRule('f2-token-framework-import'), expected: true },
+    { actual: isEnforcedRule('f2-ui-framework-import'), expected: true },
+    { actual: isEnforcedRule('packages-to-modules'), expected: false },
+    { actual: exitCodeForFindings([{ rule: 'packages-to-modules' }]), expected: 0 },
+    { actual: exitCodeForFindings([{ rule: 'f2-ui-engine-import' }]), expected: 1 },
+  ];
+  for (const { actual, expected } of classificationCases) {
+    const passed = actual === expected;
+    process.stdout.write(
+      `${passed ? 'PASS' : 'FAIL'} enforced classification: got ${actual}, expected ${expected}\n`,
+    );
+    if (!passed) {
+      failures += 1;
+    }
+  }
+
+  process.stdout.write(
+    `self-test: ${cases.length + 1 + classificationCases.length} cases, ${failures} failure(s)\n`,
+  );
   process.exitCode = failures === 0 ? 0 : 1;
 }
 

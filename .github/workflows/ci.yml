@@ -43,13 +43,20 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      # Report-only until F2.4: findings are WARNINGS and do not fail the job.
-      - name: Architecture boundaries (report-only)
+      # F2 forbidden edges fail the job with a non-zero exit: third-party UI
+      # engines outside packages/ui/src, Motion in packages/ui, framework/UI
+      # imports in packages/tokens, and next/* or modules/* imports in packages/ui.
+      # Unrelated I-F1.1 legacy findings remain report-only WARNINGS until F7.
+      - name: Architecture boundaries (F2 enforced, legacy report-only)
         run: node scripts/checks/boundaries.mjs
+
+      - name: ESLint gate self-test
+        run: node scripts/checks/eslint-gates.self-test.mjs
 
       - name: Type-check
         run: pnpm typecheck
 
+      # Includes the root Vitest source-scan test in scripts/checks/.
       - name: Test
         run: pnpm test
 
