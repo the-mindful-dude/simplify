@@ -21,6 +21,16 @@ describe('createAppQueryClient', () => {
     expect(queries?.gcTime).toBe(5 * 60_000);
   });
 
+  it('applies the same complete defaults to every client without shared state', () => {
+    const first = createAppQueryClient();
+    const second = createAppQueryClient();
+
+    expect(first.getDefaultOptions()).toEqual({
+      queries: { staleTime: 30_000, gcTime: 5 * 60_000 },
+    });
+    expect(second.getDefaultOptions()).toEqual(first.getDefaultOptions());
+  });
+
   it('does not share cached data between clients', () => {
     const first = createAppQueryClient();
     const second = createAppQueryClient();

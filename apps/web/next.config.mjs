@@ -9,8 +9,8 @@ const nextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(currentDirectory, '../..'),
   transpilePackages: [
+    '@simplify-dev/module-core',
     '@simplify-dev/module-registry',
-    '@simplify-dev/registry',
     '@simplify-dev/tokens',
     '@simplify-dev/ui',
   ],

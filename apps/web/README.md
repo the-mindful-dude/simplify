@@ -5,7 +5,10 @@ redesigned application shell and sidebar are planned, not shipped.
 
 ## Boundaries
 
-- Consumes `@simplify-dev/registry` data; must not maintain a separate asset catalogue.
+- Consumes registry data through `@simplify-dev/module-registry`; the web composition root
+  reads it from the guarded `@simplify-dev/module-registry/server` adapter, which delegates
+  on-disk paths and validation to `@simplify-dev/registry`. The app must not maintain a
+  separate asset catalogue.
 - Renders through `@simplify-dev/ui` primitives and injects generated `--sd-*` tokens from
   `@simplify-dev/tokens` as `tokenCss`.
 - Must not import CLI internals.

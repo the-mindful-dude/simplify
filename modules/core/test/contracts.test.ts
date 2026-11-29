@@ -2,22 +2,59 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_ROUTES,
   RepositoryError,
+  type AppRoute,
   type AsyncState,
   type NavContribution,
   type Workspace,
 } from '../src/index.js';
 
-describe('APP_ROUTES', () => {
-  it('is a frozen set of application-relative paths', () => {
-    expect(Object.isFrozen(APP_ROUTES)).toBe(true);
-    expect(APP_ROUTES.home).toBe('/');
-    expect(APP_ROUTES.explore).toBe('/explore');
-    expect(APP_ROUTES.dashboard).toBe('/dashboard');
-    expect(APP_ROUTES.login).toBe('/login');
+const EXPECTED_ROUTES = {
+  home: '/',
+  explore: '/explore',
+  assetDetail: '/assets/[slug]',
+  collectionDetail: '/collections/[slug]',
+  compositionDetail: '/compositions/[slug]',
+  docs: '/docs',
+  dashboard: '/dashboard',
+  dashboardLibrary: '/dashboard/library',
+  dashboardCollections: '/dashboard/collections',
+  dashboardCompositions: '/dashboard/compositions',
+  dashboardPublishers: '/dashboard/publishers',
+  dashboardAnalytics: '/dashboard/analytics',
+  settings: '/dashboard/settings',
+  dashboardActivity: '/dashboard/activity',
+  dashboardProjects: '/dashboard/projects',
+  dashboardCredentials: '/dashboard/credentials',
+  login: '/login',
+  register: '/register',
+  forgotPassword: '/forgot-password',
+} as const;
 
-    for (const route of Object.values(APP_ROUTES)) {
+describe('APP_ROUTES', () => {
+  it('enumerates the complete public, auth and dashboard page set', () => {
+    expect(APP_ROUTES).toEqual(EXPECTED_ROUTES);
+
+    const routes: readonly AppRoute[] = Object.values(APP_ROUTES);
+    expect(routes).toHaveLength(19);
+  });
+
+  it('is frozen with distinct application-relative values', () => {
+    expect(Object.isFrozen(APP_ROUTES)).toBe(true);
+
+    const routes = Object.values(APP_ROUTES);
+    expect(new Set(routes).size).toBe(routes.length);
+
+    for (const route of routes) {
       expect(route.startsWith('/')).toBe(true);
     }
+  });
+
+  it('uses a [slug] pattern only for the three detail routes', () => {
+    const parameterized = Object.entries(APP_ROUTES)
+      .filter(([, route]) => route.includes('[slug]'))
+      .map(([key]) => key);
+
+    expect(parameterized).toEqual(['assetDetail', 'collectionDetail', 'compositionDetail']);
   });
 });
 

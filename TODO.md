@@ -1262,7 +1262,7 @@ All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`,
 
 ## Frontend and Platform Roadmap (approved 2026-11-28)
 
-These phases are planned, not complete. They follow the frontend-first sequence in `.agents/reports/T-002-PLAN.md`; do not report any F or P phase as complete until every criterion and gate below has been verified. Phase 8 remains open and blocked on GitHub App credentials.
+Phase F1 is complete and verified; all other F and P phases remain planned and incomplete. They follow the frontend-first sequence in `.agents/reports/T-002-PLAN.md`; do not report any remaining F or P phase as complete until every criterion and gate below has been verified. Phase 8 remains open and blocked on GitHub App credentials.
 
 Roadmap decisions from `DECISION-ROADMAP-002`:
 
@@ -1273,20 +1273,22 @@ Roadmap decisions from `DECISION-ROADMAP-002`:
 - `/register` is a truthful GitHub sign-up/sign-in entry point; `/forgot-password` states that password reset is unavailable under GitHub-only auth and offers GitHub sign-in and support guidance. No fake success states.
 - Phase 0 documentation work is an explicit coordinator lease of `TODO.md` to the documenter; the general `AGENTS.md` subagent restriction is unchanged outside that lease.
 
-### Phase F1 — Architecture and boundaries
+### Phase F1 — Architecture and boundaries (complete; evidence below)
 
 Owner: coder. Reviewer: reviewer. Depends: Phase 0.
 
 Acceptance (binary):
 
-- [ ] `APP_ROUTES` is extended to the full page set.
-- [ ] A production `QueryClientProvider` is wired from `createAppQueryClient()` and domain hooks are usable.
-- [ ] Boundary rules for auth, database, and registry-api edges are added and remain report-only until F7.
-- [ ] Bare anchors are replaced with design-system `Link`.
-- [ ] The unused dependency is resolved.
-- [ ] No domain module is created without real code.
+- [x] `APP_ROUTES` is extended to the full page set.
+- [x] A production `QueryClientProvider` is wired from `createAppQueryClient()` and domain hooks are usable.
+- [x] Boundary rules for auth, database, and registry-api edges are added and remain report-only until F7.
+- [x] Bare anchors are replaced with design-system `Link`.
+- [x] The unused dependency is resolved.
+- [x] No domain module is created without real code.
 
 Verification (plan): `pnpm typecheck`, `pnpm test`, `node scripts/checks/boundaries.mjs --self-test`, targeted Vitest for provider/route contracts.
+
+Verified completion (2026-11-29, `feat/web-and-platform-foundation`; verification performed before the local F1 commit): `APP_ROUTES` has 19 entries, including detail patterns and the activity, projects, and credentials routes (`modules/core/src/navigation.ts`). `AppProviders` creates a per-session client from `createAppQueryClient()` and wraps the app in `apps/web/app/layout.tsx`; `apps/web/test/app-providers.test.tsx` covers the provider defaults, per-instance cache, and route contract. `Link`/`NavLink` are exported from the `@simplify-dev/ui` public entry point and replace 9 bare anchors in `apps/web`. The unused direct `@simplify-dev/registry` dependency was removed from the `apps/web` manifest and `next.config.mjs`. `modules/` still contains only `core` and `registry`, both with real code and tests. New boundary rules cover the auth client, `apps/registry-api`, `@simplify-dev/database`, and `modules/core` edges and remain report-only until F7. Sign-offs: reviewer, architect, and ui-ux-designer APPROVED. Final gates: `pnpm format:check` PASS; `pnpm lint` 22/22; `pnpm typecheck` 22/22; `pnpm test` root 9/9 plus turbo 22/22 (UI 58/58, web 3/3); `pnpm build` 13/13; `node scripts/checks/boundaries.mjs --self-test` 61 cases/0 failures; boundary scan 201 files/0 warnings; `git diff --check` PASS. F2 and all later phases remain incomplete.
 
 ### Phase F2 — Design system foundation
 

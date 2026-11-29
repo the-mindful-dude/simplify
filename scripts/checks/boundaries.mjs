@@ -9,14 +9,24 @@
  *   - module-cross-internal:    one module importing another module's internal paths
  *   - domain-next-import:       domain modules importing next/* (only module-app and web may)
  *   - packages-to-modules:      packages/* or apps/registry-api importing any modules/* package
- *   - app-to-domain-module:     modules/app importing any domain module (registry, dashboard,
+ *   - app-to-domain-module:     modules/app importing any domain module (registry, auth, dashboard,
  *                               assets, collections, compositions, publishers, settings); app
  *                               receives NavContribution[] data from the composition root instead
  *   - deep-package-import:      cross-project import into another package/module's internal/ path
  *                               or arbitrary deep src/ path where a public entry exists
+ *   - auth-client-forbidden-import: browser-safe modules/auth importing database clients, Better
+ *                               Auth server config, secrets or next/* (the guarded ./server subpath
+ *                               is allowed to own the database and server adapter)
+ *   - registry-api-forbidden-import: apps/registry-api importing database clients, Better Auth
+ *                               server config or secrets; modules/* remains reported by the
+ *                               packages-to-modules rule
+ *   - database-forbidden-import: @simplify-dev/database importing modules/*, React, next/* or the
+ *                               registry asset model
+ *   - core-runtime-import:      modules/core importing filesystem/network I/O, auth SDKs, database
+ *                               clients or secrets
  *
  * Policy: WARN ONLY. The checker prints deterministic findings and always exits 0
- * on ordinary runs; F2.4 will decide whether to promote findings to failures.
+ * on ordinary runs; Phase F7 will decide whether to promote findings to failures.
  *
  * Usage: node scripts/checks/boundaries.mjs [--self-test]
  */
@@ -247,6 +257,63 @@ function projectName(relativePath) {
   return kind === 'modules' ? `module-${name}` : name;
 }
 
+/** Database clients and adapters that must stay behind guarded server boundaries. */
+function isDatabaseClientSpecifier(specifier, sourcePath) {
+  if (/^@simplify-dev\/database(?:\/|$)/.test(specifier)) {
+    return true;
+  }
+  if (/^(?:drizzle-orm|drizzle-kit|postgres|pg)(?:\/|$)/.test(specifier)) {
+    return true;
+  }
+  if (/^@better-auth\/drizzle-adapter(?:\/|$)/.test(specifier)) {
+    return true;
+  }
+  const resolved = resolvedRelativePath(specifier, sourcePath);
+  return resolved !== null && projectDirectory(resolved) === 'packages/database';
+}
+
+/** Config modules whose contents may contain credentials; never safe in browser code. */
+function isSecretSpecifier(specifier) {
+  return (
+    /^(?:dotenv|@dotenvx\/)/.test(specifier) ||
+    specifier === 'node:process' ||
+    /(?:^|\/)(?:secrets?|credentials?|env|environment)(?:\.[cm]?[jt]sx?)?(?:\/|$)/i.test(
+      specifier,
+    ) ||
+    /(?:^|\/)\.env(?:\.|$)/.test(specifier)
+  );
+}
+
+/** Better Auth server configuration; the documented browser client entry stays allowed. */
+function isBetterAuthServerSpecifier(specifier) {
+  if (/^@better-auth\//.test(specifier) || specifier === 'better-auth') {
+    return true;
+  }
+  const match = /^better-auth\/(.+)$/.exec(specifier);
+  return match !== null && !/^(?:react|client)(?:\/|$)/.test(match[1]);
+}
+
+/** The deliberate ./server subpath, directly or under src/, is the server-only auth edge. */
+function isAuthServerPath(sourcePath) {
+  if (!sourcePath.startsWith('modules/auth/')) {
+    return false;
+  }
+  const segments = sourcePath.slice('modules/auth/'.length).split('/');
+  return segments.some(
+    (segment, index) =>
+      segment === 'server' ||
+      (index === segments.length - 1 && /^server\.[cm]?[jt]sx?$/.test(segment)),
+  );
+}
+
+/** Test files are not browser entry points and may exercise server adapters with fakes. */
+function isTestSourcePath(sourcePath) {
+  return (
+    /(^|\/)(?:test|tests)(?:\/|$)/.test(sourcePath) ||
+    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(sourcePath)
+  );
+}
+
 /** Deep means an internal/ segment or a src/ path past the public index entry. */
 function isDeepSubpath(subpath) {
   const segments = subpath.split('/').filter(Boolean);
@@ -354,6 +421,67 @@ export function evaluateImport({ sourcePath, specifier }) {
       'app-to-domain-module',
       `modules/app must not depend on @simplify-dev/${targetModule}; domain contributions are passed as data from the composition root.`,
     );
+  }
+
+  if (kind === 'module:auth' && !isAuthServerPath(sourcePath) && !isTestSourcePath(sourcePath)) {
+    const forbidden =
+      isDatabaseClientSpecifier(specifier, sourcePath) ||
+      isBetterAuthServerSpecifier(specifier) ||
+      isSecretSpecifier(specifier) ||
+      /^next(?:\/|$)/.test(specifier);
+
+    if (forbidden) {
+      add(
+        'auth-client-forbidden-import',
+        'browser-safe modules/auth must not import database clients, Better Auth server config, secrets or next/*.',
+      );
+    }
+  }
+
+  if (kind === 'registry-api') {
+    const forbidden =
+      isDatabaseClientSpecifier(specifier, sourcePath) ||
+      isBetterAuthServerSpecifier(specifier) ||
+      isSecretSpecifier(specifier);
+
+    if (forbidden) {
+      add(
+        'registry-api-forbidden-import',
+        'apps/registry-api must not import database clients, Better Auth server config or secrets; use local JWKS verification.',
+      );
+    }
+  }
+
+  if (kind === 'package:database') {
+    const forbidden =
+      targetModule !== null ||
+      /^(?:react|react-dom)(?:\/|$)/.test(specifier) ||
+      /^next(?:\/|$)/.test(specifier) ||
+      /^@simplify-dev\/registry(?:\/|$)/.test(specifier);
+
+    if (forbidden) {
+      add(
+        'database-forbidden-import',
+        '@simplify-dev/database must not depend on modules/*, React, next/* or the registry asset model.',
+      );
+    }
+  }
+
+  if (kind === 'module:core') {
+    const forbidden =
+      /^(?:node:)?(?:fs|net|http2?|https|dgram|child_process|worker_threads|tls|dns)(?:\/|$)/.test(
+        specifier,
+      ) ||
+      /^(?:better-auth|@better-auth\/)/.test(specifier) ||
+      isDatabaseClientSpecifier(specifier, sourcePath) ||
+      isSecretSpecifier(specifier);
+
+    if (forbidden) {
+      add(
+        'core-runtime-import',
+        'modules/core must stay framework-independent: no filesystem/network I/O, auth SDKs, database clients or secrets.',
+      );
+    }
   }
 
   const deepTarget =
@@ -532,6 +660,166 @@ function runSelfTest() {
       expect: null,
       sourcePath: 'test/workspace.test.ts',
       specifier: '../packages/ui/src/index.js',
+    },
+
+    // modules/app: auth is a domain module and is passed as data, never imported.
+    {
+      expect: 'app-to-domain-module',
+      sourcePath: 'modules/app/src/shell.ts',
+      specifier: '@simplify-dev/module-auth',
+    },
+    {
+      expect: 'app-to-domain-module',
+      sourcePath: 'modules/app/src/shell.ts',
+      specifier: '../../auth/src/index',
+    },
+
+    // modules/auth client: DB/secrets/server config/next/* are forbidden; ./server is allowed.
+    {
+      expect: 'auth-client-forbidden-import',
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: '@simplify-dev/database',
+    },
+    {
+      expect: 'auth-client-forbidden-import',
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: '../config/secrets',
+    },
+    {
+      expect: 'auth-client-forbidden-import',
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: '@better-auth/drizzle-adapter',
+    },
+    {
+      expect: 'auth-client-forbidden-import',
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: 'better-auth',
+    },
+    {
+      expect: 'auth-client-forbidden-import',
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: 'next/headers',
+    },
+    {
+      expect: null,
+      sourcePath: 'modules/auth/src/client.ts',
+      specifier: 'better-auth/react',
+    },
+    {
+      expect: null,
+      sourcePath: 'modules/auth/server/index.ts',
+      specifier: '@simplify-dev/database',
+    },
+    {
+      expect: null,
+      sourcePath: 'modules/auth/src/server/repository.ts',
+      specifier: '@better-auth/drizzle-adapter',
+    },
+    {
+      expect: null,
+      sourcePath: 'modules/auth/test/session.test.ts',
+      specifier: '@simplify-dev/database',
+    },
+    {
+      expect: null,
+      sourcePath: 'modules/auth/src/session.ts',
+      specifier: '@simplify-dev/module-core',
+    },
+
+    // apps/registry-api: no DB/auth server config/secrets; jose JWKS and HMAC stay allowed.
+    {
+      expect: 'registry-api-forbidden-import',
+      sourcePath: 'apps/registry-api/src/auth.ts',
+      specifier: '@simplify-dev/database',
+    },
+    {
+      expect: 'registry-api-forbidden-import',
+      sourcePath: 'apps/registry-api/src/auth.ts',
+      specifier: 'drizzle-orm',
+    },
+    {
+      expect: 'registry-api-forbidden-import',
+      sourcePath: 'apps/registry-api/src/auth.ts',
+      specifier: '../../config/secrets',
+    },
+    {
+      expect: 'registry-api-forbidden-import',
+      sourcePath: 'apps/registry-api/src/auth.ts',
+      specifier: '@better-auth/drizzle-adapter',
+    },
+    { expect: null, sourcePath: 'apps/registry-api/src/auth.ts', specifier: 'jose' },
+    {
+      expect: null,
+      sourcePath: 'apps/registry-api/src/app.ts',
+      specifier: '@simplify-dev/registry',
+    },
+    { expect: null, sourcePath: 'apps/registry-api/src/webhook.ts', specifier: 'node:crypto' },
+
+    // modules/core: I/O, auth SDKs, DB clients and secrets are forbidden runtime dependencies.
+    {
+      expect: 'core-runtime-import',
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: 'node:fs/promises',
+    },
+    {
+      expect: 'core-runtime-import',
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: 'node:http',
+    },
+    {
+      expect: 'core-runtime-import',
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: 'better-auth',
+    },
+    {
+      expect: 'core-runtime-import',
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: 'drizzle-orm/pg-core',
+    },
+    {
+      expect: 'core-runtime-import',
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: '@simplify-dev/database',
+    },
+    { expect: null, sourcePath: 'modules/core/src/contracts.ts', specifier: 'node:path' },
+    {
+      expect: null,
+      sourcePath: 'modules/core/src/contracts.ts',
+      specifier: '@tanstack/react-query',
+    },
+
+    // @simplify-dev/database: only database tooling; no modules/*, React, next/* or registry model.
+    {
+      expect: 'database-forbidden-import',
+      sourcePath: 'packages/database/src/schema.ts',
+      specifier: '@simplify-dev/module-auth',
+    },
+    {
+      expect: 'database-forbidden-import',
+      sourcePath: 'packages/database/src/schema.ts',
+      specifier: 'react',
+    },
+    {
+      expect: 'database-forbidden-import',
+      sourcePath: 'packages/database/src/schema.ts',
+      specifier: 'next/headers',
+    },
+    {
+      expect: 'database-forbidden-import',
+      sourcePath: 'packages/database/src/schema.ts',
+      specifier: '../../../modules/auth/src/index',
+    },
+    {
+      expect: 'database-forbidden-import',
+      sourcePath: 'packages/database/src/schema.ts',
+      specifier: '@simplify-dev/registry',
+    },
+    { expect: null, sourcePath: 'packages/database/src/client.ts', specifier: 'drizzle-orm' },
+    { expect: null, sourcePath: 'packages/database/src/client.ts', specifier: 'postgres' },
+    {
+      expect: null,
+      sourcePath: 'packages/database/src/client.ts',
+      specifier: '@simplify-dev/database',
     },
   ];
 

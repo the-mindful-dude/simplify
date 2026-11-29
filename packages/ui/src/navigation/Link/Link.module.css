@@ -1,0 +1,45 @@
+/* A link composed into a control variant (for example Button asChild) already
+   carries its own visual contract via data-variant. Link styling must not win
+   over that contract through equal-specificity stylesheet order. */
+.root:not([data-variant]) {
+  box-sizing: border-box;
+  color: var(--sd-color-accent);
+  font-family: var(--sd-font-family-sans);
+  font-size: inherit;
+  line-height: var(--sd-font-leading-normal);
+  text-decoration: none;
+}
+
+.root:not([data-variant]):hover {
+  color: var(--sd-color-accent-hover);
+  text-decoration: underline;
+}
+
+.root:not([data-variant]):focus-visible {
+  outline: 2px solid var(--sd-color-border-focus);
+  outline-offset: 2px;
+}
+
+.nav:not([data-variant]) {
+  color: var(--sd-color-foreground-muted);
+  transition: color var(--sd-motion-duration-fast) var(--sd-motion-ease-standard);
+}
+
+.nav:not([data-variant]):hover {
+  color: var(--sd-color-foreground);
+  text-decoration-color: var(--sd-color-border-strong);
+}
+
+.nav[data-active='true']:not([data-variant]) {
+  color: var(--sd-color-foreground);
+  font-weight: var(--sd-font-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--sd-color-accent);
+  text-underline-offset: var(--sd-spacing-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav:not([data-variant]) {
+    transition-duration: var(--sd-motion-duration-instant);
+  }
+}

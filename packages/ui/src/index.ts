@@ -107,6 +107,9 @@ export type {
   TooltipTriggerProps,
 } from './overlays/Tooltip/Tooltip';
 
+export { Link, NavLink } from './navigation/Link/Link';
+export type { LinkProps, NavLinkProps } from './navigation/Link/Link';
+
 export { Tabs, TabsContent, TabsList, TabsRoot, TabsTrigger } from './navigation/Tabs/Tabs';
 export type {
   TabsContentProps,

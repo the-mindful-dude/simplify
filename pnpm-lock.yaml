@@ -74,18 +74,21 @@ importers:
 
   apps/web:
     dependencies:
+      '@simplify-dev/module-core':
+        specifier: workspace:*
+        version: link:../../modules/core
       '@simplify-dev/module-registry':
         specifier: workspace:*
         version: link:../../modules/registry
-      '@simplify-dev/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
       '@simplify-dev/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
       '@simplify-dev/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@tanstack/react-query':
+        specifier: ^5.108.4
+        version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -86,7 +86,7 @@ Hard rules:
 
 - Every interactive control rendered by `apps/web/**` or `modules/**` must come from `@simplify-dev/ui`'s public entry point. Bare native controls (`<select>`, `<option>`, `<input>`, `<textarea>`, `<button>`, `<a>`, `<dialog>`, `<details>`, `<summary>`) and hand-rolled menus/dropdowns are not permitted in pages or modules.
 - A design-system component may emit the underlying semantic element internally (for example `Button asChild` for anchors). Accessibility is provided by the component, not by ad hoc page markup.
-- Plain semantic elements in app code are limited to non-interactive content (`div`, `span`, headings, lists, `img`). Forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`; navigation uses `Button asChild`/`Breadcrumb`.
+- Plain semantic elements in app code are limited to non-interactive content (`div`, `span`, headings, lists, `img`). Forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`; navigation uses design-system `Link`/`NavLink`, `Button asChild`, or `Breadcrumb`.
 - Visual values come from `var(--sd-*)` tokens. No literal brand colors or hardcoded motion values outside the token source and its generated output.
 
 ### 4.3 Application shell and sidebar (ADR-013)

@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   Container,
+  Link,
   Separator,
   SplitView,
   Stack,
@@ -66,10 +67,10 @@ export function Hero({ snapshot }: HeroProps) {
                   size="lg"
                   trailing={<span aria-hidden="true">→</span>}
                 >
-                  <a href="#browse">Browse assets</a>
+                  <Link href="#browse">Browse assets</Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <a href="#libraries">Explore libraries</a>
+                  <Link href="#libraries">Explore libraries</Link>
                 </Button>
               </div>
 

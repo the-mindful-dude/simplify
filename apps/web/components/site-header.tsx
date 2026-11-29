@@ -1,4 +1,4 @@
-import { Badge, Button, Container, Text } from '@simplify-dev/ui';
+import { Badge, Button, Container, Link, Text } from '@simplify-dev/ui';
 
 import styles from '../styles/site-header.module.css';
 
@@ -13,25 +13,25 @@ export function SiteHeader({ assetCount, libraryCount, schemaVersion }: SiteHead
   return (
     <header className={styles.header} id="top">
       <Container size="full" className={styles.inner}>
-        <a className={styles.brand} href="#top" aria-label="simplify.dev, back to top">
+        <Link className={styles.brand} href="#top" aria-label="simplify.dev, back to top">
           <span className={styles.mark} aria-hidden="true" />
           <Text as="span" variant="body" weight="semibold" className={styles.brandText}>
             simplify<span className={styles.brandDot}>.dev</span>
           </Text>
-        </a>
+        </Link>
 
         <nav className={styles.nav} aria-label="Primary">
           <Button asChild variant="ghost" size="sm">
-            <a href="#browse">Browse</a>
+            <Link href="#browse">Browse</Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
-            <a href="#status">Status</a>
+            <Link href="#status">Status</Link>
           </Button>
           <Button asChild variant="ghost" size="sm" hiddenBelow="md">
-            <a href="#libraries">Libraries</a>
+            <Link href="#libraries">Libraries</Link>
           </Button>
           <Button asChild variant="ghost" size="sm" hiddenBelow="lg">
-            <a href="#sources">Sources</a>
+            <Link href="#sources">Sources</Link>
           </Button>
         </nav>
 
