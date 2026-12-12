@@ -28,6 +28,6 @@
   "dependencies": {
     "@simplify-dev/module-core": "workspace:*",
     "@simplify-dev/registry": "workspace:*",
-    "@tanstack/react-query": "^5.108.4"
+    "@tanstack/react-query": "^5.108.7"
   }
 }
