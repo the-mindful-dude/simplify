@@ -15,8 +15,8 @@
 }
 
 .trigger:focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
 }
 
 .content {
@@ -54,7 +54,7 @@
 }
 
 .item[data-disabled] {
-  opacity: 0.5;
+  opacity: var(--sd-opacity-disabled);
   cursor: not-allowed;
 }
 
@@ -84,25 +84,32 @@
 }
 
 .checkable {
-  padding-left: var(--sd-spacing-8);
+  padding-inline-start: var(--sd-spacing-8);
 }
 
 .indicatorSlot {
   position: absolute;
-  left: var(--sd-spacing-3);
+  inset-inline-start: var(--sd-spacing-3);
   color: var(--sd-color-accent);
 }
 
 .shortcut {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--sd-color-foreground-subtle);
   font-family: var(--sd-font-family-mono);
   font-size: var(--sd-font-size-xs);
 }
 
-.subTrigger::after {
-  content: '›';
-  margin-left: auto;
+.subTrigger {
+  justify-content: space-between;
+}
+
+.subTriggerLabel {
+  min-width: 0;
+}
+
+.subTriggerIcon {
+  margin-inline-start: auto;
   color: var(--sd-color-foreground-muted);
 }
 

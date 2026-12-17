@@ -1,0 +1,98 @@
+.trigger {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-height: var(--sd-control-size-md);
+  align-items: center;
+  justify-content: center;
+  gap: var(--sd-spacing-2);
+  padding: var(--sd-spacing-2) var(--sd-spacing-4);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-surface-raised);
+  color: var(--sd-color-foreground);
+  font-family: var(--sd-font-family-sans);
+  font-size: var(--sd-font-size-sm);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--sd-color-surface-hover);
+  border-color: var(--sd-color-border-strong);
+}
+
+.trigger:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+.anchor {
+  display: inline-block;
+}
+
+.content {
+  z-index: var(--sd-z-index-popover);
+  box-sizing: border-box;
+  min-width: 12rem;
+  max-width: 24rem;
+  padding: var(--sd-spacing-4);
+  border: 1px solid var(--sd-color-border-strong);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-surface-overlay);
+  box-shadow: 0 12px 32px var(--sd-color-overlay);
+  color: var(--sd-color-foreground);
+  font-family: var(--sd-font-family-sans);
+  font-size: var(--sd-font-size-sm);
+  line-height: var(--sd-font-leading-normal);
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: sd-popover-in var(--sd-motion-duration-fast) var(--sd-motion-ease-out);
+}
+
+.content:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+.arrow {
+  fill: var(--sd-color-surface-overlay);
+}
+
+.close {
+  display: inline-flex;
+  min-height: var(--sd-control-size-sm);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sd-spacing-2);
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-color-foreground-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--sd-color-accent-muted);
+  color: var(--sd-color-foreground);
+}
+
+.close:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+@keyframes sd-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}

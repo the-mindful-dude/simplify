@@ -1,3 +1,5 @@
+'use client';
+
 import { Slot, Slottable } from '@radix-ui/react-slot';
 import { forwardRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
@@ -8,12 +10,12 @@ import { visibilityAttributes } from '../../internal/responsive';
 import type { ResponsiveVisibilityProps } from '../../internal/responsive';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive' | 'link' | 'icon';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'cta';
 
-export interface ButtonProps
+interface ButtonBaseProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, ResponsiveVisibilityProps {
-  variant?: ButtonVariant;
   size?: ButtonSize;
   /** Disables interaction and shows the loading indicator. */
   loading?: boolean;
@@ -26,6 +28,22 @@ export interface ButtonProps
   asChild?: boolean;
   children?: ReactNode;
 }
+
+/**
+ * The `icon` variant is icon-only, so it must carry an explicit accessible
+ * name. Every other variant derives its name from its visible children.
+ */
+export type ButtonProps = Omit<ButtonBaseProps, 'variant'> &
+  (
+    | {
+        variant?: Exclude<ButtonVariant, 'icon'>;
+        label?: string;
+      }
+    | {
+        variant: 'icon';
+        label: string;
+      }
+  );
 
 /** A token-driven action control with loading, slot and `asChild` support. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -40,6 +58,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     asChild = false,
     className,
     children,
+    label,
     disabled = false,
     type = 'button',
     hiddenBelow,
@@ -66,8 +85,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     ...visibilityAttributes({ hiddenBelow, hiddenAbove, collapsedBelow }),
   };
 
+  if (process.env['NODE_ENV'] !== 'production' && variant === 'icon' && !label) {
+    console.warn(
+      '[Button] The "icon" variant requires a `label` prop so the control has an accessible name.',
+    );
+  }
+
   /** Compose the visual slots around the label supplied by the rendered element. */
-  const renderContent = (label: ReactNode) => (
+  const renderContent = (content: ReactNode) => (
     <>
       {loading ? (
         <Spinner size="sm" label={loadingLabel} />
@@ -76,7 +101,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           {leading}
         </span>
       ) : null}
-      <span className={styles.label}>{label}</span>
+      <span className={styles.label}>{content}</span>
       {!loading && trailing ? (
         <span className={styles.slot} aria-hidden="true">
           {trailing}
@@ -86,14 +111,34 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 
   if (asChild) {
+    const { onClick, onKeyDown, tabIndex, ...slotRest } = rest;
+
     return (
       <Slot
         ref={ref as Ref<HTMLElement>}
         className={classes}
         aria-busy={loading || undefined}
         aria-disabled={isDisabled || undefined}
+        aria-label={label}
+        tabIndex={isDisabled ? -1 : tabIndex}
+        onClick={(event: React.MouseEvent<HTMLElement>) => {
+          if (isDisabled) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          onClick?.(event as never);
+        }}
+        onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
+          if (isDisabled && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          onKeyDown?.(event as never);
+        }}
         {...attributes}
-        {...rest}
+        {...slotRest}
       >
         <Slottable child={children}>{renderContent}</Slottable>
       </Slot>
@@ -107,6 +152,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled}
       className={classes}
       aria-busy={loading || undefined}
+      aria-label={label}
       {...attributes}
       {...rest}
     >

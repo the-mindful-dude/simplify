@@ -19,7 +19,9 @@ function testStylesheet(css: string, prefix: string): string {
     .replace(/\.([A-Za-z_][\w-]*)/g, (_, name: string) => `.${prefix}-${name}`)
     .replaceAll(':hover', '[data-test-hover]')
     .replaceAll(':focus-visible', '[data-test-focus]')
-    .replaceAll('var(--sd-color-border-focus)', 'rgb(1, 2, 3)');
+    .replaceAll('var(--sd-color-border-focus)', 'rgb(1, 2, 3)')
+    .replaceAll('var(--sd-focus-width)', '2px')
+    .replaceAll('var(--sd-focus-offset)', '2px');
 }
 
 /** Inject Button CSS before Link CSS: the equal-specificity order from UI-002. */

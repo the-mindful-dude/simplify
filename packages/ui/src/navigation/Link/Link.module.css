@@ -16,8 +16,8 @@
 }
 
 .root:not([data-variant]):focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
 }
 
 .nav:not([data-variant]) {

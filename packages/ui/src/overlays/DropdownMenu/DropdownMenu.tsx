@@ -7,6 +7,7 @@ import { cn } from '../../internal/cn';
 import responsiveStyles from '../../internal/responsive.module.css';
 import { visibilityAttributes } from '../../internal/responsive';
 import type { ResponsiveVisibilityProps } from '../../internal/responsive';
+import { Icon } from '../../primitives/Icon/Icon';
 import styles from './DropdownMenu.module.css';
 
 export type DropdownMenuRootProps = ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root> &
@@ -181,13 +182,16 @@ export const DropdownMenuShortcut = forwardRef<HTMLSpanElement, DropdownMenuShor
 export const DropdownMenuSubTrigger = forwardRef<
   HTMLDivElement,
   ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger>
->(function DropdownMenuSubTrigger({ className, ...rest }, ref) {
+>(function DropdownMenuSubTrigger({ className, children, ...rest }, ref) {
   return (
     <DropdownMenuPrimitive.SubTrigger
       ref={ref}
       className={cn(styles.item, styles.subTrigger, className)}
       {...rest}
-    />
+    >
+      <span className={styles.subTriggerLabel}>{children}</span>
+      <Icon name="chevron-right" size="sm" className={styles.subTriggerIcon ?? ''} />
+    </DropdownMenuPrimitive.SubTrigger>
   );
 });
 

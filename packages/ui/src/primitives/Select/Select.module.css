@@ -1,0 +1,171 @@
+.trigger {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-block-size: var(--sd-control-size-md);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sd-spacing-2);
+  padding-inline: var(--sd-spacing-3);
+  padding-block: var(--sd-spacing-2);
+  text-align: start;
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-background-subtle);
+  color: var(--sd-color-foreground);
+  font-family: var(--sd-font-family-sans);
+  font-size: var(--sd-font-size-sm);
+  line-height: var(--sd-font-leading-tight);
+  cursor: pointer;
+  transition:
+    border-color var(--sd-motion-duration-fast) var(--sd-motion-ease-standard),
+    background-color var(--sd-motion-duration-fast) var(--sd-motion-ease-standard);
+}
+
+.trigger:hover:not(:disabled) {
+  background: var(--sd-color-surface-hover);
+  border-color: var(--sd-color-border-strong);
+}
+
+.trigger:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+.trigger[data-placeholder] {
+  color: var(--sd-color-foreground-subtle);
+}
+
+.trigger[data-invalid='true'] {
+  border-color: var(--sd-color-danger);
+}
+
+.trigger:disabled {
+  cursor: not-allowed;
+  opacity: var(--sd-opacity-disabled);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--sd-color-foreground-muted);
+}
+
+.content {
+  z-index: var(--sd-z-index-dropdown);
+  box-sizing: border-box;
+  min-inline-size: var(--radix-select-trigger-width);
+  max-block-size: var(--radix-select-content-available-height);
+  overflow: hidden;
+  border: 1px solid var(--sd-color-border-strong);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-surface-overlay);
+  box-shadow: 0 12px 32px var(--sd-color-overlay);
+  color: var(--sd-color-foreground);
+  font-family: var(--sd-font-family-sans);
+  transform-origin: var(--radix-select-content-transform-origin);
+  animation: sd-select-in var(--sd-motion-duration-fast) var(--sd-motion-ease-out);
+}
+
+.viewport {
+  padding: var(--sd-spacing-1);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--sd-spacing-2);
+  padding-block: var(--sd-spacing-2);
+  padding-inline-start: var(--sd-spacing-8);
+  padding-inline-end: var(--sd-spacing-3);
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-color-foreground);
+  font-size: var(--sd-font-size-sm);
+  line-height: var(--sd-font-leading-tight);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background: var(--sd-color-accent-muted);
+}
+
+.item[data-disabled] {
+  opacity: var(--sd-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.indicatorSlot {
+  position: absolute;
+  inset-inline-start: var(--sd-spacing-3);
+  display: inline-flex;
+  align-items: center;
+  color: var(--sd-color-accent);
+}
+
+.label {
+  padding-inline: var(--sd-spacing-3);
+  padding-block: var(--sd-spacing-2);
+  color: var(--sd-color-foreground-muted);
+  font-size: var(--sd-font-size-xs);
+  font-weight: var(--sd-font-weight-semibold);
+}
+
+.separator {
+  block-size: 1px;
+  margin-block: var(--sd-spacing-1);
+  background: var(--sd-color-border);
+}
+
+.group {
+  display: block;
+}
+
+.scrollButton {
+  display: flex;
+  height: var(--sd-spacing-6);
+  align-items: center;
+  justify-content: center;
+  color: var(--sd-color-foreground-muted);
+  cursor: default;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sd-spacing-2);
+  margin: 0;
+  color: var(--sd-color-danger);
+  font-family: var(--sd-font-family-sans);
+  font-size: var(--sd-font-size-xs);
+  line-height: var(--sd-font-leading-normal);
+}
+
+.message > svg {
+  flex: none;
+  margin-top: var(--sd-spacing-1);
+}
+
+@keyframes sd-select-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+
+  .trigger {
+    transition-duration: var(--sd-motion-duration-instant);
+  }
+}
