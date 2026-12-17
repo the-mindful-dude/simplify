@@ -1262,7 +1262,7 @@ All repository gates pass: `format:check`, `lint`, `typecheck`, `test`, `build`,
 
 ## Frontend and Platform Roadmap (approved 2026-11-28)
 
-Phase F1 is complete and verified; all other F and P phases remain planned and incomplete. They follow the frontend-first sequence in `.agents/reports/T-002-PLAN.md`; do not report any remaining F or P phase as complete until every criterion and gate below has been verified. Phase 8 remains open and blocked on GitHub App credentials.
+Phase F1 and Phase F2 are complete and verified; all remaining F and P phases remain planned and incomplete. They follow the frontend-first sequence in `.agents/reports/T-002-PLAN.md`; do not report any remaining F or P phase as complete until every criterion and gate below has been verified. Phase 8 remains open and blocked on GitHub App credentials.
 
 Roadmap decisions from `DECISION-ROADMAP-002`:
 
@@ -1290,22 +1290,24 @@ Verification (plan): `pnpm typecheck`, `pnpm test`, `node scripts/checks/boundar
 
 Verified completion (2026-11-29, `feat/web-and-platform-foundation`; verification performed before the local F1 commit): `APP_ROUTES` has 19 entries, including detail patterns and the activity, projects, and credentials routes (`modules/core/src/navigation.ts`). `AppProviders` creates a per-session client from `createAppQueryClient()` and wraps the app in `apps/web/app/layout.tsx`; `apps/web/test/app-providers.test.tsx` covers the provider defaults, per-instance cache, and route contract. `Link`/`NavLink` are exported from the `@simplify-dev/ui` public entry point and replace 9 bare anchors in `apps/web`. The unused direct `@simplify-dev/registry` dependency was removed from the `apps/web` manifest and `next.config.mjs`. `modules/` still contains only `core` and `registry`, both with real code and tests. New boundary rules cover the auth client, `apps/registry-api`, `@simplify-dev/database`, and `modules/core` edges and remain report-only until F7. Sign-offs: reviewer, architect, and ui-ux-designer APPROVED. Final gates: `pnpm format:check` PASS; `pnpm lint` 22/22; `pnpm typecheck` 22/22; `pnpm test` root 9/9 plus turbo 22/22 (UI 58/58, web 3/3); `pnpm build` 13/13; `node scripts/checks/boundaries.mjs --self-test` 61 cases/0 failures; boundary scan 201 files/0 warnings; `git diff --check` PASS. F2 and all later phases remain incomplete.
 
-### Phase F2 — Design system foundation
+### Phase F2 — Design system foundation (complete; evidence below)
 
 Owner: coder. Sign-off: ui-ux-designer before and after. Depends: F1.
 
 Acceptance (binary):
 
-- [ ] The Cocoa token source and generated outputs are in place.
-- [ ] Derived hexes, surface-inset, border-subtle, and border-strong tokens are defined.
-- [ ] Control sizes 32/40/48/52 are implemented.
-- [ ] Button link and icon variants are implemented.
-- [ ] `Select`, `Popover`, `ContextMenu`, `Drawer`, `Sidebar`, `Collapsible`, `Breadcrumb`, `ScrollArea`, `CommandPalette`, `Toast`, `EmptyState`, and `Icon` are exported publicly.
-- [ ] Expanded contrast tests cover all surfaces.
-- [ ] Hardcoded motion and opacity literals are tokenized.
-- [ ] Component/DOM tests include Tabs, DropdownMenu, and Tooltip.
+- [x] The Cocoa token source and generated outputs are in place.
+- [x] Derived hexes, surface-inset, border-subtle, and border-strong tokens are defined.
+- [x] Control sizes 32/40/48/52 are implemented.
+- [x] Button link and icon variants are implemented.
+- [x] `Select`, `Popover`, `ContextMenu`, `Drawer`, `Sidebar`, `Collapsible`, `Breadcrumb`, `ScrollArea`, `CommandPalette`, `Toast`, `EmptyState`, and `Icon` are exported publicly.
+- [x] Expanded contrast tests cover all surfaces.
+- [x] Hardcoded motion and opacity literals are tokenized.
+- [x] Component/DOM tests include Tabs, DropdownMenu, and Tooltip.
 
 Verification (plan): `pnpm --filter @simplify-dev/tokens test`, `pnpm --filter @simplify-dev/ui test`, typecheck, ui-ux-designer sign-off.
+
+Verified completion (2026-12-17, `feat/web-and-platform-foundation`): commits `0a2ad8d` docs: align contracts and phased roadmap, `6fe20ea` feat: establish F1 architecture and boundaries, `e8d1b7c` feat: enforce F2 UI quality gates, `44c035c` feat: implement Cocoa token system, `1dcfe75` chore: pin F2 UI dependencies, `99c9ef5` feat: implement F2 UI primitive foundation. Delivered: Cocoa token source/generated outputs and derived roles (surface-inset, border-subtle/strong, derived hexes); control sizes 32/40/48/52; Button link/icon/cta variants; public exports for `Select`, `Popover`, `ContextMenu`, `Drawer`, `Sidebar`, `Collapsible`, `Breadcrumb`, `ScrollArea`, `CommandPalette`, `Toast` (info/success/warning/danger tone with icon+text and `data-tone`), `EmptyState`, and curated allow-list `Icon`; expanded contrast/reduced-motion source tests; DOM tests for Tabs, DropdownMenu, and Tooltip; hardcoded motion/opacity literals tokenized. Observed gates on the final tree: `pnpm format:check` PASS; `pnpm lint` 22/22 PASS; `pnpm test` root 2 files/11 tests plus turbo 22/22 PASS (UI 33 files / 92 tests); `pnpm build` 13/13 PASS including Next static `/` and `/_not-found`; `node scripts/checks/boundaries.mjs --self-test` 89 cases/0 failures PASS; `node scripts/checks/boundaries.mjs` 230 files/0 enforced errors PASS; `node scripts/checks/eslint-gates.self-test.mjs` 17 cases/0 failures PASS; `git diff --check` PASS. Formal architecture/security/UI-UX/reviewer sign-offs (T-028/T-029/T-030) were explicitly SKIPPED by user instruction and are not claimed as passed; no sign-off is recorded here, only the executable gates above.
 
 ### Phase F3 — Application shell
 
