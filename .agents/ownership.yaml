@@ -1,0 +1,41 @@
+version: 1
+status: active
+owners:
+  '.agents/**': coordinator
+  'AGENTS.md': documenter
+  'TODO.md': documenter
+  'docs/**': documenter
+  'README.md': documenter
+  '**/README.md': documenter
+  'scripts/**': foundation
+  'eslint.config.mjs': foundation
+  'vitest.shared.ts': foundation
+  'turbo.json': foundation
+  'pnpm-workspace.yaml': foundation
+  '.github/workflows/**': foundation
+  'Dockerfile': foundation
+  'docker-compose.yml': foundation
+  '.env.example': foundation
+  '.gitignore': foundation
+  'apps/**': coder
+  'packages/**': coder
+  'modules/**': coder
+  'schemas/**': coder
+  'packages/ui/**': coder
+  'packages/tokens/**': coder
+  'packages/database/**': coder
+  'modules/auth/**': coder
+  'apps/registry-api/**': coder
+  'packages/github/**': coder
+  'apps/web/**': coder
+signoff_required:
+  ui: ui-ux-designer
+  security: security
+  architecture: architect
+  performance: performance
+notes:
+  - 'One mutating owner per task; coordinator claims an explicit lease in .agents/ledger.yaml before dispatch.'
+  - 'Read-only reviewers (reviewer, security, performance, architect, ui-ux-designer) receive no write leases.'
+  - 'packages/ui and packages/tokens changes require ui-ux-designer sign-off before integration.'
+  - 'apps/registry-api, modules/auth, packages/database, webhook/JWT changes require security sign-off.'
+  - 'TODO.md is leased to documenter only for T-003; the coordinator explicitly authorizes this bounded exception to AGENTS.md section 8.4.'
