@@ -13,6 +13,7 @@
     "clean": "rm -rf .next dist"
   },
   "dependencies": {
+    "@simplify-dev/module-app": "workspace:*",
     "@simplify-dev/module-core": "workspace:*",
     "@simplify-dev/module-registry": "workspace:*",
     "@simplify-dev/tokens": "workspace:*",

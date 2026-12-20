@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 import { AppProviders } from '../components/app-providers';
+import { AppShellClient } from '../components/app-shell-client';
 import '../styles/globals.css';
 
 export const metadata: Metadata = {
@@ -27,7 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <style>{tokenCss}</style>
       </head>
       <body>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          <AppShellClient>{children}</AppShellClient>
+        </AppProviders>
       </body>
     </html>
   );
