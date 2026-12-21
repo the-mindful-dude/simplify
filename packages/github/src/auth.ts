@@ -86,9 +86,15 @@ export function createGitHubAppClient(config: GitHubAppConfig): GitHubAppClient 
             'GitHub installation has no account identity.',
           );
         }
-        const accountType: GitHubInstallation['accountType'] =
-          'login' in account ? 'User' : 'Organization';
-        const accountLogin = 'login' in account ? account.login : account.slug;
+        const accountTypeValue = 'type' in account ? account.type : undefined;
+        if (accountTypeValue !== 'User' && accountTypeValue !== 'Organization') {
+          throw new GitHubIntegrationError(
+            'account_mismatch',
+            'GitHub installation account type is not supported.',
+          );
+        }
+        const accountType: GitHubInstallation['accountType'] = accountTypeValue;
+        const accountLogin = 'login' in account ? account.login : String(account.id);
         return {
           installationId: data.id,
           accountId: String(account.id),
