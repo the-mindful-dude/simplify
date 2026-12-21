@@ -75,8 +75,8 @@ This illustrates the intended shape; the current schema implementation still use
 - Published asset and library versions are immutable.
 - Removing an asset from a newer library release must not delete its previously published asset versions.
 
-## Repository and organization association
+## Repository source and organization ownership
 
-The repository is linked to a Simplify organization through an authorized GitHub App connection. The organization owns the library record. The repository remains the canonical source for the source code and history in the MVP.
+The Simplify organization owns the library record and connects a GitHub account as its GitHub integration. A repository is selected as the source for a specific library validation or publication operation; it is not permanently linked to the organization. The publication record captures the stable repository ID, exact commit SHA and manifest path. The repository remains the canonical source for the source code and history in the MVP.
 
 Repository identity and GitHub metadata are stored as source association data; GitHub-specific API types do not belong in the library manifest or core asset model.
