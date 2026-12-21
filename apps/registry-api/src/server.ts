@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
+import { closeServerPersistence } from '@simplify-dev/server-persistence/server';
 import { createRequestHandler } from './app.js';
 
 export function startServer(env: NodeJS.ProcessEnv = process.env) {
@@ -20,6 +21,22 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
     console.error('registry-api server error', error);
     process.exit(1);
   });
+
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    server.close((error) => {
+      void closeServerPersistence().finally(() => {
+        if (error) {
+          console.error('registry-api shutdown error', error);
+          process.exitCode = 1;
+        }
+      });
+    });
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 
   return server;
 }

@@ -1,0 +1,32 @@
+import {
+  closeDatabase,
+  createGitHubAccountConnectionStore as createDatabaseGitHubAccountConnectionStore,
+  createOrganizationStore as createDatabaseOrganizationStore,
+  createWebhookDeliveryStore as createDatabaseWebhookDeliveryStore,
+} from '@simplify-dev/database/server';
+
+import type {
+  GitHubAccountConnectionStore,
+  WebhookDeliveryStore,
+} from '@simplify-dev/github';
+import type { OrganizationStore } from '@simplify-dev/organizations';
+
+/**
+ * Private server composition boundary for PostgreSQL-backed domain ports.
+ * Provider and domain packages remain independent of database implementation.
+ */
+export function createOrganizationStore(connectionString?: string): OrganizationStore {
+  return createDatabaseOrganizationStore(connectionString);
+}
+
+export function createWebhookDeliveryStore(connectionString?: string): WebhookDeliveryStore {
+  return createDatabaseWebhookDeliveryStore(connectionString);
+}
+
+export function createGitHubAccountConnectionStore(
+  connectionString?: string,
+): GitHubAccountConnectionStore {
+  return createDatabaseGitHubAccountConnectionStore(connectionString);
+}
+
+export const closeServerPersistence = closeDatabase;

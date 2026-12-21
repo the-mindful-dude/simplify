@@ -2,12 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import {
   createGitHubWebhookHandler,
-  createPostgresWebhookDeliveryStore,
   GitHubIntegrationError,
   InMemoryWebhookDeliveryStore,
   loadWebhookReceiverConfig,
 } from '@simplify-dev/github';
 import type { WebhookDeliveryStore, WebhookEventPort } from '@simplify-dev/github';
+import { createWebhookDeliveryStore } from '@simplify-dev/server-persistence/server';
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
@@ -104,7 +104,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
   const deliveryStore =
     options.deliveryStore ??
     (env.DATABASE_URL
-      ? createPostgresWebhookDeliveryStore(env.DATABASE_URL)
+      ? createWebhookDeliveryStore(env.DATABASE_URL)
       : new InMemoryWebhookDeliveryStore());
   let handler: ReturnType<typeof createGitHubWebhookHandler> | undefined;
 
