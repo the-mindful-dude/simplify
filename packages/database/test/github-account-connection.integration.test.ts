@@ -93,7 +93,11 @@ describe.skipIf(!databaseUrl)('PostgreSQL GitHub account connection persistence'
       await expect(
         store.saveMany([
           { ...first, status: 'revoked', updatedAt: new Date(Date.now() + 2000).toISOString() },
-          { ...second, status: 'invalid' as never, updatedAt: new Date(Date.now() + 2000).toISOString() },
+          {
+            ...second,
+            status: 'invalid' as never,
+            updatedAt: new Date(Date.now() + 2000).toISOString(),
+          },
         ]),
       ).rejects.toBeDefined();
 

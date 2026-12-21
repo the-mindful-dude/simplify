@@ -5,10 +5,7 @@ import {
   createWebhookDeliveryStore as createDatabaseWebhookDeliveryStore,
 } from '@simplify-dev/database/server';
 
-import type {
-  GitHubAccountConnectionStore,
-  WebhookDeliveryStore,
-} from '@simplify-dev/github';
+import type { GitHubAccountConnectionStore, WebhookDeliveryStore } from '@simplify-dev/github';
 import type { OrganizationStore } from '@simplify-dev/organizations';
 
 /**
