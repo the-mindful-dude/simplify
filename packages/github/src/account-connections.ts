@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
+
 import { GitHubIntegrationError } from './errors.js';
-import type { GitHubAppClient, GitHubInstallation, GitHubRepositorySummary } from './ports.js';
+import type {
+  GitHubAppClient,
+  GitHubInstallation,
+  GitHubRepositorySummary,
+} from './ports.js';
 
 export type GitHubAccountType = 'User' | 'Organization';
 export type GitHubAccountConnectionStatus = 'active' | 'suspended' | 'revoked' | 'disconnected';
@@ -26,6 +31,7 @@ export interface GitHubAccountConnectionStore {
 export interface ConnectGitHubAccountInput {
   readonly organizationId: string;
   readonly installationId: number;
+  /** Account identity returned by the verified GitHub App installation callback. */
   readonly expectedAccountId: string;
   readonly expectedAccountType: GitHubAccountType;
 }
@@ -40,7 +46,10 @@ export interface GitHubAccountConnectionServiceOptions {
 function organizationIdOf(value: string): string {
   const id = value.trim();
   if (!id || id.length > 128) {
-    throw new GitHubIntegrationError('payload_invalid', 'A valid Simplify organization ID is required.');
+    throw new GitHubIntegrationError(
+      'payload_invalid',
+      'A valid Simplify organization ID is required.',
+    );
   }
   return id;
 }
@@ -51,10 +60,16 @@ function verifyInstallation(
   accountType: GitHubAccountType,
 ): void {
   if (installation.accountId !== accountId || installation.accountType !== accountType) {
-    throw new GitHubIntegrationError('account_mismatch', 'The GitHub App installation does not match the account approved by the connection flow.');
+    throw new GitHubIntegrationError(
+      'account_mismatch',
+      'The GitHub App installation does not match the account approved by the connection flow.',
+    );
   }
   if (installation.suspended) {
-    throw new GitHubIntegrationError('installation_suspended', 'The GitHub App installation is suspended.');
+    throw new GitHubIntegrationError(
+      'installation_suspended',
+      'The GitHub App installation is suspended.',
+    );
   }
 }
 
@@ -74,13 +89,18 @@ export class GitHubAccountConnectionService {
   async connect(input: ConnectGitHubAccountInput): Promise<GitHubAccountConnection> {
     const organizationId = organizationIdOf(input.organizationId);
     if (!Number.isSafeInteger(input.installationId) || input.installationId <= 0) {
-      throw new GitHubIntegrationError('payload_invalid', 'A valid GitHub App installation ID is required.');
+      throw new GitHubIntegrationError(
+        'payload_invalid',
+        'A valid GitHub App installation ID is required.',
+      );
     }
+
     const installation = await this.appClient.getInstallation(input.installationId);
     verifyInstallation(installation, input.expectedAccountId, input.expectedAccountType);
 
     const previous = await this.store.findByOrganizationId(organizationId);
-    const sameAccount = previous?.githubAccountId === installation.accountId &&
+    const sameAccount =
+      previous?.githubAccountId === installation.accountId &&
       previous.accountType === installation.accountType;
     const timestamp = this.now().toISOString();
     const connection: GitHubAccountConnection = {
@@ -94,6 +114,7 @@ export class GitHubAccountConnectionService {
       connectedAt: sameAccount ? previous.connectedAt : timestamp,
       updatedAt: timestamp,
     };
+
     await this.store.save(connection);
     return connection;
   }
@@ -106,14 +127,20 @@ export class GitHubAccountConnectionService {
     const organizationId = organizationIdOf(organizationInput);
     const previous = await this.store.findByOrganizationId(organizationId);
     if (!previous) {
-      throw new GitHubIntegrationError('account_connection_not_found', 'The organization has no GitHub account connection.');
+      throw new GitHubIntegrationError(
+        'account_connection_not_found',
+        'The organization has no GitHub account connection.',
+      );
     }
     if (previous.status === 'disconnected') return previous;
 
     let status: GitHubAccountConnectionStatus = 'active';
     try {
       const installation = await this.appClient.getInstallation(previous.installationId);
-      if (installation.accountId !== previous.githubAccountId || installation.accountType !== previous.accountType) {
+      if (
+        installation.accountId !== previous.githubAccountId ||
+        installation.accountType !== previous.accountType
+      ) {
         status = 'revoked';
       } else if (installation.suspended) {
         status = 'suspended';
@@ -125,7 +152,12 @@ export class GitHubAccountConnectionService {
         throw error;
       }
     }
-    const updated = { ...previous, status, updatedAt: this.now().toISOString() };
+
+    const updated: GitHubAccountConnection = {
+      ...previous,
+      status,
+      updatedAt: this.now().toISOString(),
+    };
     await this.store.save(updated);
     return updated;
   }
@@ -134,9 +166,13 @@ export class GitHubAccountConnectionService {
     const organizationId = organizationIdOf(organizationInput);
     const previous = await this.store.findByOrganizationId(organizationId);
     if (!previous) {
-      throw new GitHubIntegrationError('account_connection_not_found', 'The organization has no GitHub account connection.');
+      throw new GitHubIntegrationError(
+        'account_connection_not_found',
+        'The organization has no GitHub account connection.',
+      );
     }
     if (previous.status === 'disconnected') return previous;
+
     const timestamp = this.now().toISOString();
     const updated: GitHubAccountConnection = {
       ...previous,
@@ -154,10 +190,16 @@ export class GitHubAccountConnectionService {
   ): Promise<GitHubAccountConnection> {
     const connection = await this.inspect(organizationInput);
     if (expectedConnectionId && connection.id !== expectedConnectionId) {
-      throw new GitHubIntegrationError('account_connection_inactive', 'The selected GitHub account connection is no longer current.');
+      throw new GitHubIntegrationError(
+        'account_connection_inactive',
+        'The selected GitHub account connection is no longer current.',
+      );
     }
     if (connection.status !== 'active') {
-      throw new GitHubIntegrationError('account_connection_inactive', 'The organization GitHub account connection is not active.');
+      throw new GitHubIntegrationError(
+        'account_connection_inactive',
+        'The organization GitHub account connection is not active.',
+      );
     }
     return connection;
   }
