@@ -1,174 +1,188 @@
 # Product Scope
 
-Status: Approved. Source of truth: `docs/MODEL.md`.
+Status: Current product contract. Detailed implementation work is tracked in GitHub Issues #14–#24.
 
-## 1. Purpose
+## 1. Product definition
 
-This document defines the initial product scope for simplify.dev. It establishes the
-vocabulary used by the registry,
-CLI, GitHub integration, and web application.
+Simplify is a developer platform for discovering, inspecting, composing, publishing and installing reusable software assets.
 
-## 2. Asset Categories
+The product addresses the gap between finding code and integrating it reliably. An installable asset must communicate its identity, supported targets, dependencies, configuration, installation behavior, documentation, preview and source provenance.
 
-simplify.dev distributes seven related categories:
+Simplify is not a code-hosting service, GitHub replacement, package-manager replacement, general-purpose application host, social network or runtime that consuming applications must load.
 
-| Category      | Responsibility                                                                   |
-| ------------- | -------------------------------------------------------------------------------- |
-| UI Components | Reusable visual primitives with accessible behavior and stable APIs.             |
-| Blocks        | Functional interface compositions built from components and logic.               |
-| Logic         | Framework-independent behavior and state management.                             |
-| Integrations  | Adapters that connect assets to external services and technologies.              |
-| Recipes       | Ready-to-configure combinations of existing assets.                              |
-| Templates     | Application starting points composed from existing assets.                       |
-| Libraries     | Distributable collections of related assets with their own identity and history. |
+## 2. Core product loop
 
-Categories are not interchangeable. An implementation must declare exactly one category.
-A block must not be published as a component, and a recipe must not contain a duplicated
-implementation of the assets it combines.
+1. Discover a public asset or recipe without authentication.
+2. Inspect its implementation, compatibility, dependencies, documentation, preview and release history.
+3. Install it into an existing project through a copyable CLI command.
+4. Compose independently usable assets into a feature through a recipe.
+5. Publish and maintain assets from an authorized source repository.
 
-## 3. Asset vs Library
+The website and CLI consume the same registry contracts. Neither maintains a separate catalog or a separate interpretation of asset metadata.
 
-An **asset** is an independently installable implementation with a stable identity,
-version, category, manifest, and file mappings.
+## 3. Asset vocabulary
 
-A **library** is a distributable collection of related assets. A library has:
+Assets remain the primary public vocabulary. Preserve these names:
 
-- A unique identity.
-- A connected source repository.
-- Its own version history.
-- One or more assets.
-- Metadata, documentation, and licensing.
-- Declared dependencies and compatibility.
-- A publishing configuration.
+| Asset kind | Responsibility |
+| --- | --- |
+| UI components | Reusable visual primitives with accessible behavior and stable APIs. |
+| Blocks | Functional interface compositions built from components and behavior contracts. |
+| Logic | Reusable behavior, state machines and domain-independent algorithms. |
+| Integrations | Adapters implementing explicit contracts for external services or runtimes. |
+| Recipes | Documented compositions of other assets, configuration and integration relationships. |
+| Templates | Application or substantial feature starting points composed from reusable assets. |
 
-A library may contain multiple assets, and each asset must remain independently
-identifiable and installable where appropriate. The registry must represent both
-individual assets and multi-asset libraries.
+Asset kinds have specialized metadata, but all assets share a stable common identity, version, publisher, source, target, dependency, documentation, preview, integrity and installation contract.
 
-## 4. Category Relationships
+Adding a new specialized asset kind must not require hardcoded per-asset handling across the registry, website, API and CLI. Type-specific behavior belongs behind schema-validated extension contracts and optional handlers.
 
-- A **block** may depend on one or more **logic** assets and one or more **UI components**.
-- A **logic** asset must not depend on UI components or React rendering details.
-- An **integration** implements a declared interface or adapter contract owned by a logic
-  asset or block. The core implementation must not import the integration.
-- A **recipe** composes existing assets and coordinates their installation. It must not
-  duplicate their implementations.
-- A **template** composes existing assets where possible and must not reimplement them.
-- A **library** groups assets but does not change their individual identities.
+## 4. Asset, library, recipe and source repository
 
-Dependency direction is defined in `technical-standards.md`.
+An **asset** is an independently identifiable and versioned unit that can be discovered and installed according to its declared capabilities.
 
-## 5. Installation Modes
+A **library** is a distributable collection of related assets. A library may release several assets together, but each asset retains its own identity and remains independently usable where its manifest declares an installable implementation.
 
-| Mode    | What is installed                                                  | Where implementation lives                                         |
-| ------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Package | A versioned package through the project's package manager.         | Inside the installed package; consumed through its public API.     |
-| Source  | Versioned source files copied into the project.                    | Inside the consuming project; owned and editable by the developer. |
-| Hybrid  | Source files plus declared package dependencies and configuration. | Source in the project, stable dependencies as packages.            |
+A **recipe** is an asset that composes other assets. It references dependency identities and version constraints, describes the role of each dependency, declares capability bindings and configuration, and provides structured documentation. A recipe must not copy or fork the implementation of the assets it composes.
 
-Requirements:
+A **source repository** is an author's normal Git repository. It may contain a complete application, a library, one asset or several assets. A repository becomes a Simplify source only after it is authorized, linked to an organization and declares the asset manifests it publishes. A repository is not automatically an installable asset merely because it contains source code.
 
-- Assets declare which modes they support.
-- The installer must not silently choose a mode that the asset does not support.
-- Package installation must respect the detected package manager and lockfile.
-- Source installation must track installed files, versions, and hashes.
-- Hybrid installation must be the preferred mode for many functional blocks and
-  integrations.
-- Installation must never require copying every dependency into the project. Dependencies
-  that are better maintained as packages remain external.
+## 5. Recipe requirements
 
-## 6. Initial Ecosystem
+Recipes are first-class publishable assets, not metadata-only bundles.
 
-The initial supported ecosystem is:
+A recipe must describe:
+- The outcome and intended use.
+- Required and optional assets with version constraints.
+- The responsibility of each asset in the composition.
+- Capability and adapter connections.
+- Required configuration and environment variables.
+- Installation ordering and declarative setup.
+- Supported targets and compatibility.
+- Alternatives and replacement points.
+- Preview scenarios for the integrated result.
+- Structured usage documentation.
 
-- TypeScript
-- React
-- Next.js
+Structured recipe documentation must support an overview, architecture, contents, prerequisites, installation, configuration, environment variables, asset relationships, usage examples, customization, replacement of providers or persistence adapters, troubleshooting, limitations, security considerations and upgrade notes.
 
-The registry, manifest format, and installer must remain extensible to other languages and
-frameworks. An asset may declare multiple implementation targets while retaining one
-logical identity. TypeScript, React, and Next.js receive the earliest and deepest support.
+A complete AI-agent recipe may compose a chat block, durable conversation/agent logic, a transport or model integration and a persistence adapter. Each dependency must also be independently publishable and installable.
 
-## 7. Initial Validation Asset Set
+## 6. GitHub-first MVP source of truth
 
-The following assets validate the platform end to end:
+For the MVP, GitHub is authoritative for source code, manifests, repository history and exact source revisions.
 
-1. UI primitives.
-2. Agent Chat block.
-3. Chat logic / controller.
-4. Vercel AI SDK integration.
-5. PostgreSQL conversation-storage integration.
-6. Dashboard Shell block.
+Simplify owns the registry identity, discovery metadata, validation results, preview metadata, publication records, immutable distribution and installation experience. Registry caches and artifacts are derived from a specific GitHub repository and commit and retain that provenance.
 
-These assets must prove that simplify.dev can distribute complete, composable features
-rather than only visual components.
+A user authenticates with GitHub, links the GitHub identity to a Simplify user, selects a Simplify organization and authorizes repository access. The repository is explicitly associated with that organization. A declared root library manifest or explicit manifest-path configuration identifies the assets available for publishing.
 
-## 8. Application-Owned Responsibilities
+After the repository is linked:
+- Push events synchronize configured development state for the declared assets.
+- Tags/releases or explicit authorized actions drive stable publication.
+- Repeated events are idempotent.
+- Every synchronized state is tied to an exact commit.
+- Ordinary pushes never overwrite immutable stable releases.
+- Repository rename, transfer, permission revocation or deletion updates connection state without rewriting old publications.
 
-Unless an asset explicitly provides a configurable implementation, the consuming
-application remains responsible for:
+GitHub is an MVP source adapter, not a core registry dependency. The asset domain must not import GitHub SDK types or require GitHub concepts in asset identity.
 
-- Authentication.
-- Authorization.
-- User permissions.
-- Credentials and secrets.
-- Business rules.
-- Database ownership.
-- Deployment configuration.
-- Application-specific persistence policies.
-- Data protection and retention policies.
+## 7. No filesystem asset discovery
 
-Integrations may make these responsibilities easier to implement, but they must not hide
-or silently assume them.
+Production registry discovery and ingestion must never scan local directories or recursively walk a server filesystem to find assets.
 
-## 9. Official vs External Assets
+The authoritative source path is:
+1. Resolve a linked repository and exact commit through the GitHub adapter.
+2. Read the explicitly declared library manifest.
+3. Read only asset manifest paths declared by that manifest.
+4. Read only implementation, documentation and preview files declared by validated manifests.
+5. Validate content and record the result against the commit SHA.
 
-- **Official** assets are maintained by simplify.dev and may receive a verified status.
-- **External** assets are published by independent developers and are treated as
-  third-party code.
-- A `reviewed` or `verified` status must only be assigned after an actual review process.
-- A successful GitHub Actions run means validation and publishing completed; it does not
-  imply trust or review.
-- The web application must clearly distinguish official, community, verified, deprecated,
-  and compromised assets.
-- Every asset must declare publisher identity, license, and attribution.
+A local `registry/` directory or filesystem-backed resolver may be retained only as an isolated test fixture or explicit local tooling mode. It is not a production data source, a fallback for API outages or a method of catalog discovery.
 
-## 10. simplify.dev and GitHub Boundary
+`packages/ui` is Simplify's own platform UI implementation. It must not be scanned, ingested, indexed or published as registry content. An independently authored UI asset may use similar technologies, but it needs its own explicit manifest and publication intent.
 
-GitHub manages source code, branches, commits, tags, releases, pull requests, reviews, and
-GitHub Actions workflows.
+## 8. Organization ownership
 
-simplify.dev manages:
+A Simplify organization is the primary ownership, membership, authorization and private-visibility boundary.
 
-- Registry metadata.
-- Asset and library identity.
-- Discovery.
-- Validation.
-- Immutable distribution artifacts.
-- Installation.
-- Installation tracking.
+Users may have personal publishing namespaces, but organization-owned assets, libraries, recipes and repository links belong to the organization and survive member departure.
 
-The registry must not depend on GitHub-specific concepts. GitHub is the primary and
-recommended development environment, not a permanent architectural requirement.
+GitHub identity and GitHub App installation authorization are separate:
+- GitHub OAuth/login establishes the user's linked identity.
+- GitHub App installation authorizes access to selected repositories.
+- Simplify membership and roles authorize operations on Simplify organization data.
 
-## 11. Non-Goals
+A browser-local workspace selector is not a tenancy or authorization mechanism. Workspaces may be introduced later as optional organizational containers, but they are not required for MVP ownership.
 
-simplify.dev is not:
+## 9. Previews are mandatory
 
-- Just a component library.
-- A collection of static templates.
-- A replacement for GitHub.
-- A replacement for React, Next.js, or other ecosystems.
-- A system that forces a single backend or application architecture.
-- A runtime that every consuming application must load.
+Preview is a core registry capability. A published asset must declare a preview appropriate to its kind and target.
 
-## 12. Acceptance Criteria
+- UI components and blocks require an interactive visual preview of the actual implementation.
+- Recipes require a preview of the composed result.
+- Logic and integration assets require a meaningful contract harness, controlled demonstration or executable scenario rather than a fabricated visual.
+- Preview fixtures must not require production credentials or access to private consumer services.
 
-- Every category has a defined responsibility and required metadata.
-- Asset and library identities are distinct and stable.
-- Category dependency relationships are explicit.
-- All three installation modes are defined, including where implementation lives.
-- The initial ecosystem and validation asset set are fixed.
-- Application-owned responsibilities are explicit.
-- Official and external asset requirements are explicit.
-- The GitHub boundary and GitHub-agnostic registry requirement are explicit.
+Untrusted preview code must execute behind a deliberate isolation boundary with resource limits, no ambient user session, no secrets and restricted network access. A basic iframe is not sufficient if code still executes with the privileges of the main application origin.
+
+## 10. Public website and authenticated Studio
+
+The public website provides the product landing page, registry exploration, asset and recipe details, publisher/library pages, documentation, previews and copyable CLI commands. Public content must be available without authentication unless its visibility is private.
+
+Studio is a separate authenticated experience for organization selection, assets, libraries, recipes, drafts, previews, releases, repository connections, synchronization status, members and organization settings.
+
+The public site must not mount the authenticated dashboard shell. Public navigation and Studio navigation have separate route and layout ownership. Every visible navigation destination must resolve to a real route.
+
+## 11. Installation modes
+
+| Mode | Behavior |
+| --- | --- |
+| Package | Install a versioned package through the consuming project's package manager. |
+| Source | Copy declared source files into the consuming project. |
+| Hybrid | Copy selected source files and install declared external package dependencies. |
+
+The installer must use registry-declared metadata, resolve dependencies, produce a reviewable plan, verify artifact integrity, protect user changes and track installed versions and hashes. It must never execute arbitrary registry scripts or overwrite secrets.
+
+## 12. Platform UI and registry assets
+
+`packages/ui` is the platform's internal design-system package. It supplies the components used by the Simplify website and Studio. It is not another public registry asset category, a registry content directory or a source repository to ingest automatically.
+
+Public registry assets are authored and published independently with explicit manifests, source provenance and publication intent. The platform UI may be separately packaged by an author in the future, but that is a distinct publication decision and not an automatic consequence of its presence in the monorepo.
+
+## 13. Themes
+
+Cocoa / Burnt Apricot remains the default Simplify platform theme. The platform supports multiple named palettes. Theme identity and appearance mode are separate preferences.
+
+Components consume semantic tokens, never theme-specific raw color values. Theme changes must preserve accessible contrast and semantic status colors. Website theme preferences and token assets installed into consuming applications are separate concerns.
+
+## 14. Logic and integration isolation
+
+- UI components own presentation and interaction semantics, not application business rules.
+- Blocks compose UI and behavior interfaces without embedding provider-specific logic.
+- Logic assets are framework-independent unless explicitly declared otherwise.
+- Integrations implement declared adapter contracts and remain replaceable.
+- Recipes compose assets declaratively; they do not contain special per-recipe registry or installer branches.
+- Application authentication, authorization, secrets, business policies and data ownership remain with the consuming application unless a specific asset explicitly provides an opt-in integration.
+
+## 15. Initial ecosystem and non-goals
+
+The initial implementation focuses on TypeScript, React and Next.js. The asset model and registry contracts remain extensible to other languages and frameworks.
+
+Simplify is not:
+- A replacement for GitHub or general-purpose source hosting.
+- A replacement for npm, pnpm or other package managers.
+- A mandatory application runtime.
+- A general-purpose no-code app builder.
+- A social network or issue tracker.
+
+## 16. Acceptance criteria
+
+- Assets remain the stable user-facing concept and existing asset names are preserved.
+- Recipes are independently versioned assets with structured documentation and real composition semantics.
+- GitHub is the MVP source of truth for source code and repository history.
+- Production registry discovery uses explicit GitHub manifest paths, never local filesystem scanning.
+- Organization ownership and membership define authorization.
+- Preview is required for publication, with a type-appropriate implementation and isolation.
+- Public browsing is anonymous and separate from authenticated Studio.
+- Cocoa is the default among multiple named themes.
+- Platform UI is explicitly separated from registry content.
+- The website, API and CLI consume the same asset contracts.
