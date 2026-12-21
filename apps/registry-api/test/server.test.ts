@@ -14,6 +14,7 @@ import type {
   WebhookEventPort,
 } from '@simplify-dev/github';
 import { createRequestHandler, MAX_PAYLOAD_BYTES } from '../src/app.js';
+import { createGitHubWebhookEventHandlers } from '../src/server.js';
 import { buildSignedWebhookRequest, webhookFixture } from '../src/dev/local-signed-request.js';
 
 const secret = 'local-webhook-secret';
@@ -117,6 +118,25 @@ afterEach(async () => {
 });
 
 describe('registry-api HTTP boundary', () => {
+  it('requires a database before enabling production lifecycle processing', () => {
+    expect(() => createGitHubWebhookEventHandlers({ NODE_ENV: 'production' })).toThrow(
+      'DATABASE_URL is required',
+    );
+  });
+
+  it('requires complete GitHub App credentials in production', () => {
+    expect(() =>
+      createGitHubWebhookEventHandlers({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://simplify:simplify@localhost:5432/simplify',
+      }),
+    ).toThrow('GitHub App configuration is required in production');
+  });
+
+  it('keeps local webhook development available without production integrations', () => {
+    expect(createGitHubWebhookEventHandlers({ NODE_ENV: 'development' })).toBeUndefined();
+  });
+
   it('accepts a signed delivery with only the webhook secret configured', async () => {
     const port = await startTestServer({
       env: {

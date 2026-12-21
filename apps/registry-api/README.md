@@ -7,7 +7,11 @@ Node.js HTTP service for registry transport and GitHub webhook ingestion. The cu
 - `GET /healthz` — process health response.
 - `POST /webhooks/github` — signature-verified GitHub webhook ingestion.
 
-The current request handler defaults to an in-memory webhook delivery store unless a store is explicitly injected. Durable delivery persistence, full retry orchestration, public registry read endpoints, authenticated publishing endpoints and immutable artifact distribution are not implemented by this service yet.
+When `DATABASE_URL` is configured, webhook delivery claims and organization GitHub account connections use PostgreSQL. The production server wires signed installation lifecycle events to the durable connection store and rejects production startup when the database or complete GitHub App configuration is missing. Local development can still use the in-memory webhook adapter when no database is configured.
+
+The installation lifecycle adapter applies suspend, unsuspend and deletion events to every Simplify organization connected through the installation. Its database writes are transactional; a failed write cannot leave organizations sharing an installation with inconsistent connection status.
+
+This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution.
 
 ## Intended responsibilities
 
@@ -28,6 +32,19 @@ The current request handler defaults to an in-memory webhook delivery store unle
 - Must not scan local/server filesystems or recursively scan repositories to discover assets.
 - Must never execute repository or registry-provided code in the API process.
 - Webhook authentication remains signature-based and separate from end-user sign-in.
+
+## Configuration
+
+Production requires:
+
+- `DATABASE_URL`
+- `GITHUB_APP_ID`
+- `GITHUB_APP_PRIVATE_KEY`
+- `GITHUB_APP_CLIENT_ID`
+- `GITHUB_APP_CLIENT_SECRET`
+- `GITHUB_APP_WEBHOOK_SECRET`
+
+The server closes the shared PostgreSQL pool when the HTTP server closes. Database migrations remain an explicit deployment operation; startup does not migrate the database.
 
 ## Tracking
 

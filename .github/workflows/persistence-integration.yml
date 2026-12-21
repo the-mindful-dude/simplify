@@ -9,7 +9,6 @@ on:
       - 'packages/database/**'
       - 'packages/organizations/**'
       - 'packages/github/**'
-      - 'packages/server-persistence/**'
       - 'apps/registry-api/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -19,7 +18,6 @@ on:
       - 'packages/database/**'
       - 'packages/organizations/**'
       - 'packages/github/**'
-      - 'packages/server-persistence/**'
       - 'apps/registry-api/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -89,11 +87,13 @@ jobs:
           pnpm --filter @simplify-dev/schemas build
           pnpm --filter @simplify-dev/organizations build
           pnpm --filter @simplify-dev/database build
+          pnpm --filter @simplify-dev/github build
 
-      - name: Type-check persistence packages
+      - name: Type-check persistence and API packages
         run: |
           pnpm --filter @simplify-dev/database typecheck
           pnpm --filter @simplify-dev/github typecheck
+          pnpm --filter @simplify-dev/registry-api typecheck
 
       - name: Run real PostgreSQL integration tests
         run: pnpm --filter @simplify-dev/database test
