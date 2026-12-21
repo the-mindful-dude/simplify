@@ -1,24 +1,30 @@
 # ADR-017 — Database and migrations boundary
 
-- **Task/ADR:** T-003 / ADR-017
-- **Status:** Accepted — user decision (2026-11-28); architect approved the landed diff.
-- **Owners:** user decision; coordinator documentation
-- **Source:** newly accepted contract from `.agents/reports/T-002-A-amendments.md`.
+- **Status:** Accepted; organization ownership amendment recorded by ADR-023 on 2026-12-21.
+- **Scope retained:** Server-only persistence ownership, PostgreSQL/Drizzle boundaries and explicit migrations.
+- **Scope superseded:** User-scoped workspace ownership.
 
 ## Context
 
-Auth tables, installation state, webhook delivery state, and workspaces need durable persistence. The previous local-only `Workspace` contract must be superseded by a user-scoped, authorized model when persistence lands, without making frontend modules own database concerns.
+Accounts, organization membership, repository associations, publication records, webhook delivery state and other durable platform data require persistence. The earlier local-only workspace contract and subsequent user-scoped workspace proposal do not represent the current organization-first product model.
 
 ## Decision
 
-Create one private package, `@simplify-dev/database`, as the sole owner of Postgres connection lifecycle, Drizzle schema, generated migrations, and migration execution. It depends only on database tooling and runtime drivers, exposes a narrow public entry point, and must not depend on `modules/*`, React, `next/*`, or the registry asset model. Migrations are generated and reviewed as artifacts and applied by an explicit manual command; applications must not auto-migrate at startup.
+Create one private package, `@simplify-dev/database`, as the sole owner of PostgreSQL connection lifecycle, Drizzle schema, generated migrations and migration execution.
 
-Auth tables are defined once in this package and consumed through the `modules/auth/server` adapter. Per user decision, workspaces become user-scoped and are persisted in this package with per-user authorization; the previous local-only `Workspace` contract is superseded once Phase P3 lands, while fixture-backed local workspaces remain permitted before then.
+It must:
+- Expose a narrow server-only interface.
+- Own persistence tables and migrations for authentication, organizations, membership, repository connections, publication/synchronization state and durable webhook delivery state.
+- Avoid dependencies on `modules/*`, React, `next/*` and the registry asset model.
+- Use explicit migration generation, review and application.
+- Never auto-migrate at application startup.
+
+Organizations are the primary ownership and authorization boundary. Users gain access through organization membership and roles. Organization-owned assets, libraries, recipes and repository associations survive individual member departure.
+
+A workspace may be introduced later as an optional container within an organization. It is not a required MVP tenant, is not user-scoped ownership and must not be used as an authorization boundary.
+
+Authentication is owned by the auth module; its server-only adapter consumes the database package. GitHub App repository authorization remains distinct from end-user authentication.
 
 ## Consequences
 
-Schema and migration ownership have one boundary, startup behavior stays predictable, and workspace authorization becomes part of the persistence contract rather than a frontend convention. Migration output must be reviewed, and fixture-backed workspaces remain an explicit pre-P3 allowance rather than a shipped production policy.
-
-## Contract note
-
-This is a newly accepted contract, not a transcription of a deleted ADR. The decision text above is the exact clause supplied in `.agents/reports/T-002-A-amendments.md`.
+Persistence models organization membership and permissions directly. The previous user-scoped workspace assumptions must not be carried into the production schema. Migration output must be reviewed, and authorization behavior must be tested for cross-organization access, revoked membership and role changes.
