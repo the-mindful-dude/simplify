@@ -45,7 +45,7 @@ A **library** is a distributable collection of related assets. A library may rel
 
 A **recipe** is an asset that composes other assets. It references dependency identities and version constraints, describes the role of each dependency, declares capability bindings and configuration, and provides structured documentation. A recipe must not copy or fork the implementation of the assets it composes.
 
-A **source repository** is an author's normal Git repository. It may contain a complete application, a library, one asset or several assets. A repository becomes a Simplify source only after it is authorized, linked to an organization and declares the asset manifests it publishes. A repository is not automatically an installable asset merely because it contains source code.
+A **source repository** is an author's normal Git repository. It may contain a complete application, a library, one asset or several assets. A repository is selected as a source for a specific validation or publication operation through the organization's connected GitHub account. Selection does not create a permanent repository-to-organization link. The selected source must declare the asset manifests included in that operation. A repository is not automatically an installable asset merely because it contains source code.
 
 ## 5. Recipe requirements
 
@@ -90,7 +90,7 @@ GitHub is an MVP source adapter, not a core registry dependency. The asset domai
 Production registry discovery and ingestion must never scan local directories or recursively walk a server filesystem to find assets.
 
 The authoritative source path is:
-1. Resolve a linked repository and exact commit through the GitHub adapter.
+1. Resolve the organization's connected GitHub account, then select an authorized repository and exact commit through the GitHub adapter.
 2. Read the explicitly declared library manifest.
 3. Read only asset manifest paths declared by that manifest.
 4. Read only implementation, documentation and preview files declared by validated manifests.
@@ -104,7 +104,7 @@ A local `registry/` directory or filesystem-backed resolver may be retained only
 
 A Simplify organization is the primary ownership, membership, authorization and private-visibility boundary.
 
-Users may have personal publishing namespaces, but organization-owned assets, libraries, recipes and repository links belong to the organization and survive member departure.
+Users may have personal publishing namespaces, but organization-owned assets, libraries, recipes and publication records belong to the organization and survive member departure.
 
 GitHub identity and GitHub App installation authorization are separate:
 - GitHub OAuth/login establishes the user's linked identity.
@@ -128,7 +128,7 @@ Untrusted preview code must execute behind a deliberate isolation boundary with 
 
 The public website provides the product landing page, registry exploration, asset and recipe details, publisher/library pages, documentation, previews and copyable CLI commands. Public content must be available without authentication unless its visibility is private.
 
-Studio is a separate authenticated experience for organization selection, assets, libraries, recipes, drafts, previews, releases, repository connections, synchronization status, members and organization settings.
+Studio is a separate authenticated experience for organization selection, assets, libraries, recipes, drafts, previews, releases, GitHub account connection, repository discovery and publication history, members and organization settings.
 
 The public site must not mount the authenticated dashboard shell. Public navigation and Studio navigation have separate route and layout ownership. Every visible navigation destination must resolve to a real route.
 
