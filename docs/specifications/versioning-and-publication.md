@@ -1,12 +1,14 @@
 # Versioning and Publication
 
-Status: target publication contract. GitHub synchronization and immutable publication work is tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17) and [#19](https://github.com/the-mindful-dude/simplify/issues/19).
+Status: target publication contract. GitHub account integration and explicit publication are tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17) and [#19](https://github.com/the-mindful-dude/simplify/issues/19).
 
 ## Source and publication model
 
-For the MVP, GitHub is authoritative for source code, manifests and history. Simplify stores validated metadata and immutable distribution artifacts derived from a repository and exact source commit.
+For the MVP, GitHub is authoritative for source code, manifests and history. Each Simplify organization connects a GitHub account as its integration. Repositories are selected per publication; they are not permanently linked as the organization's GitHub connection.
 
-A repository push may create or update development synchronization state for explicitly declared assets. A stable publication requires an authorized release operation and successful validation. Ordinary pushes must never mutate an existing stable release.
+Studio, CLI or a configured GitHub Actions workflow explicitly initiates publication. The selected branch, tag or release reference is resolved to an exact source commit SHA. Every manifest and file read uses that SHA. Ordinary pushes do not automatically synchronize assets or mutate registry development state.
+
+A GitHub Release/tag event may initiate publication only when the organization has explicitly configured that repository/ref as a publication source and the event satisfies the same authorization and validation pipeline. The event itself is not an authorization grant.
 
 ## Asset and library versions
 
@@ -16,28 +18,31 @@ A library release does not erase independent asset version history. Updating one
 
 ## Publication provenance
 
-Each publication record captures:
+Each immutable publication record captures:
 - Asset and optional library identity.
 - Asset version and optional library release version.
-- Publisher and owning organization.
-- Stable GitHub repository identity and repository URL.
-- Explicit manifest path.
-- Exact source commit SHA.
-- Release marker where applicable.
+- Publisher and owning Simplify organization.
+- Organization GitHub account connection ID used for authorization.
+- Stable GitHub repository ID and owner/name/URL snapshot.
+- Explicit manifest path(s).
+- Requested ref and resolved exact source commit SHA.
+- Optional GitHub tag/release ID and URL as provenance, not as mutable source identity.
 - Publication timestamp and actor.
 - Validation and preview results.
 - Artifact/file integrity metadata.
 - Visibility and immutable publication state.
 
-## Immutability
+Repository provenance belongs to the publication record. It must not be modeled as a permanent repository link owned by the organization. A repository may be selected repeatedly and its name/URL may change without changing prior publication identity.
+
+## Immutability and disconnection
 
 Published versions are immutable. Corrections require a new version. Repeated requests for the same publication are idempotent and cannot create duplicate records or silently replace existing content.
 
-The registry must preserve enough validated artifact content to serve an already published version even if the source repository is later renamed, transferred, deleted or made inaccessible, subject to legal and security requirements.
+The registry must preserve enough validated artifact content to serve an already published version even if the GitHub account is disconnected, the installation is revoked, or the repository is renamed, transferred, deleted or made inaccessible, subject to legal and security requirements. Disconnection blocks future source operations; it does not erase historical provenance or invalidate published artifacts.
 
 ## Development snapshots
 
-Development snapshots record the source repository, configured ref, exact commit SHA, asset identity and creation time. They are distinguishable from stable releases and never participate in stable version resolution unless a consumer explicitly selects a development snapshot through a supported workflow.
+Development snapshots are not created automatically from ordinary pushes. If a future or explicitly configured workflow creates a development snapshot, it must be initiated by an authorized operation and record the source repository, exact commit SHA, asset identity, actor and creation time. Such snapshots are distinct from stable releases and never participate in stable version resolution unless a consumer explicitly selects them through a supported workflow.
 
 ## Validation gates
 
@@ -51,6 +56,7 @@ A release is not publishable until:
 - Required preview scenarios build and pass.
 - File and artifact integrity metadata is generated.
 - Publisher and organization authorization is verified.
+- The connected GitHub account and GitHub App installation can access the selected repository at publication time.
 
 ## Lifecycle
 
