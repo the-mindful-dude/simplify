@@ -1,6 +1,6 @@
 # @simplify-dev/module-app
 
-Private frontend application-shell module. It owns the authenticated Studio shell, organization-aware navigation composition, sidebar state and command/mobile navigation hosts. It is not a published package or registry asset.
+Private frontend application-shell module. It owns the authenticated Studio shell, organization-aware navigation composition, sidebar state and command/mobile navigation hosts. Organization GitHub account settings and publication history are separate Studio domains; the shell does not own their integration logic. It is not a published package or registry asset.
 
 ## Current implementation
 
@@ -16,7 +16,7 @@ The current workspace fixtures are local UI scaffolding. They do not represent a
 
 ## Target Studio behavior
 
-The authenticated Studio uses organization context. Organization membership and authorization are loaded from server/API contracts. A client-side preference may remember the last selected organization, but cannot grant or imply access.
+The authenticated Studio uses organization context. Organization membership and authorization are loaded from server/API contracts. A client-side preference may remember the last selected organization, but cannot grant or imply access. GitHub account connection management belongs to organization settings; repository discovery and selection belong to publication flows. Do not present repositories as permanently connected to the organization.
 
 Public website routes use a separate public layout and must not be wrapped in `AppShell`. The module must not own public landing-page navigation or registry-specific business rules.
 
