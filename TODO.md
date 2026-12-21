@@ -162,7 +162,7 @@ Tracking: [#22 — Build separate public discovery and authenticated Studio expe
 - [ ] Implement durable asset, recipe, library and publisher detail routes. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [ ] Render structured documentation, previews and copyable installation commands. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [ ] Implement Studio organization selection and organization-scoped navigation. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
-- [ ] Implement asset, library, recipe, repository and release management surfaces. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement asset, library, recipe, GitHub account settings, repository selection and release management surfaces. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [ ] Remove dead navigation routes and implement real empty/loading/error/blocked states. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [ ] Add responsive browser tests for public and authenticated route groups. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 
