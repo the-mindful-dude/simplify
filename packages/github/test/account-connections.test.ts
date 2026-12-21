@@ -135,6 +135,7 @@ describe('organization GitHub account connection lifecycle', () => {
   it('applies signed installation deletion and suspension lifecycle events', async () => {
     const { connections } = setup();
     await connections.connect(input);
+    client.installation = { ...client.installation, suspended: true };
     await expect(
       connections.applyInstallationLifecycleEvent({
         event: 'installation',
@@ -172,6 +173,7 @@ describe('organization GitHub account connection lifecycle', () => {
       accountType: 'Organization',
       repositoryIds: [],
     });
+    client.installation = { ...client.installation, suspended: false };
     await expect(
       connections.applyInstallationLifecycleEvent({
         event: 'installation',

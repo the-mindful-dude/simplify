@@ -6,6 +6,7 @@ import type {
   GitHubInstallation,
   GitHubRepositorySummary,
   InstallationLifecycleEvent,
+  WebhookEventPort,
 } from './ports.js';
 
 export type GitHubAccountType = 'User' | 'Organization';
@@ -300,4 +301,15 @@ export class InMemoryGitHubAccountConnectionStore implements GitHubAccountConnec
   async save(connection: GitHubAccountConnection): Promise<void> {
     this.connections.set(connection.organizationId, connection);
   }
+}
+
+/** Adapts installation webhooks to the organization connection lifecycle service. */
+export function createGitHubAccountConnectionEventPort(
+  connections: GitHubAccountConnectionService,
+): Pick<WebhookEventPort, 'onInstallationLifecycle'> {
+  return {
+    onInstallationLifecycle: async (event) => {
+      await connections.applyInstallationLifecycleEvent(event);
+    },
+  };
 }
