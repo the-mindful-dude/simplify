@@ -223,7 +223,10 @@ describe('organization GitHub account connection lifecycle', () => {
         accountType: 'Organization',
         repositoryIds: [],
       }),
-    ).resolves.toMatchObject([{ organizationId: 'org_123', status: 'revoked' }, { organizationId: 'org_456', status: 'revoked' }]);
+    ).resolves.toMatchObject([
+      { organizationId: 'org_123', status: 'revoked' },
+      { organizationId: 'org_456', status: 'revoked' },
+    ]);
   });
 
   it('rejects installation webhook account identity mismatches', async () => {
