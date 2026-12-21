@@ -73,15 +73,11 @@ For the MVP, GitHub is authoritative for source code, manifests, repository hist
 
 Simplify owns the registry identity, discovery metadata, validation results, preview metadata, publication records, immutable distribution and installation experience. Registry caches and artifacts are derived from a specific GitHub repository and commit and retain that provenance.
 
-A user authenticates with GitHub, links the GitHub identity to a Simplify user, selects a Simplify organization and authorizes repository access. The repository is explicitly associated with that organization. A declared root library manifest or explicit manifest-path configuration identifies the assets available for publishing.
+A Simplify organization connects a GitHub account (user or GitHub organization) as its GitHub integration. That account connection provides the context for repository discovery and GitHub App authorization; it is not a repository association. GitHub OAuth identity, organization membership and GitHub App installation authorization remain distinct.
 
-After the repository is linked:
-- Push events synchronize configured development state for the declared assets.
-- Tags/releases or explicit authorized actions drive stable publication.
-- Repeated events are idempotent.
-- Every synchronized state is tied to an exact commit.
-- Ordinary pushes never overwrite immutable stable releases.
-- Repository rename, transfer, permission revocation or deletion updates connection state without rewriting old publications.
+An authorized organization member selects a repository for a validation or publication operation. A declared root library manifest or explicit manifest-path configuration identifies the assets included in that operation. The selected branch, tag or release ref is resolved once to an exact commit SHA, and all source reads use that immutable revision.
+
+Publishing is explicit through Studio, CLI or a configured GitHub Actions workflow. A GitHub Release/tag event may initiate publication only under an explicit organization publication configuration and the same authorization and validation pipeline. Ordinary pushes do not automatically synchronize development state or publish assets. Repository rename, transfer, account disconnection, permission revocation or deletion cannot rewrite old publication provenance or invalidate stored immutable artifacts.
 
 GitHub is an MVP source adapter, not a core registry dependency. The asset domain must not import GitHub SDK types or require GitHub concepts in asset identity.
 
