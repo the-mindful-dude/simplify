@@ -10,6 +10,7 @@ on:
       - 'packages/organizations/**'
       - 'packages/github/**'
       - 'packages/server-persistence/**'
+      - 'packages/server-persistence/**'
       - 'apps/registry-api/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

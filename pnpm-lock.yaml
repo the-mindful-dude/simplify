@@ -71,6 +71,9 @@ importers:
       '@simplify-dev/github':
         specifier: workspace:*
         version: link:../../packages/github
+      '@simplify-dev/server-persistence':
+        specifier: workspace:*
+        version: link:../../packages/server-persistence
 
   apps/web:
     dependencies:
@@ -198,9 +201,6 @@ importers:
       '@octokit/rest':
         specifier: ^21.1.0
         version: 21.1.1
-      '@simplify-dev/database':
-        specifier: workspace:*
-        version: link:../database
       '@simplify-dev/schemas':
         specifier: workspace:^
         version: link:../../schemas
@@ -220,6 +220,18 @@ importers:
       ajv-formats:
         specifier: ^3.0.1
         version: 3.0.1(ajv@8.20.0)
+
+  packages/server-persistence:
+    dependencies:
+      '@simplify-dev/database':
+        specifier: workspace:*
+        version: link:../database
+      '@simplify-dev/github':
+        specifier: workspace:*
+        version: link:../github
+      '@simplify-dev/organizations':
+        specifier: workspace:*
+        version: link:../organizations
 
   packages/tokens: {}
 
