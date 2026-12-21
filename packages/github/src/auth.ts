@@ -98,11 +98,18 @@ export function createGitHubAppClient(config: GitHubAppConfig): GitHubAppClient 
         };
       } catch (error) {
         if (error instanceof GitHubIntegrationError) throw error;
-        throw new GitHubIntegrationError(
-          'installation_not_found',
-          `GitHub App installation ${installationId} is not accessible.`,
-          { cause: error },
-        );
+        const status =
+          typeof error === 'object' && error !== null && 'status' in error
+            ? (error as { status?: unknown }).status
+            : undefined;
+        if (status === 404) {
+          throw new GitHubIntegrationError(
+            'installation_not_found',
+            `GitHub App installation ${installationId} does not exist or is no longer accessible.`,
+            { cause: error },
+          );
+        }
+        throw authFailure('Could not inspect the GitHub App installation.', error);
       }
     },
 

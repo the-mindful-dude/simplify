@@ -107,6 +107,32 @@ describe('organization GitHub account connection lifecycle', () => {
     });
   });
 
+  it('supports a GitHub user account as the organization integration', async () => {
+    const client = new FakeClient();
+    client.installation = {
+      ...client.installation,
+      accountId: '9002',
+      accountType: 'User',
+      account: 'maintainer',
+    };
+    const { connections } = setup(client);
+    await expect(
+      connections.connect({ ...input, expectedAccountId: '9002', expectedAccountType: 'User' }),
+    ).resolves.toMatchObject({ accountType: 'User', accountLogin: 'maintainer' });
+  });
+
+  it('does not mark a connection revoked when installation inspection fails transiently', async () => {
+    const client = new FakeClient();
+    const { connections } = setup(client);
+    await connections.connect(input);
+    client.getInstallation = async () => {
+      throw new GitHubIntegrationError('auth_failed', 'GitHub API temporarily unavailable');
+    };
+
+    await expect(connections.inspect('org_123')).rejects.toMatchObject({ code: 'auth_failed' });
+  });
+
+
   it('marks a missing installation revoked and blocks repository discovery', async () => {
     const client = new FakeClient();
     const { connections } = setup(client);
