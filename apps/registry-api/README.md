@@ -1,16 +1,35 @@
 # @simplify-dev/registry-api
 
-Hosted registry API service. This service is the deployment target for hosted registry
-operations such as GitHub webhook ingestion and publishing coordination.
+Node.js HTTP service for registry transport and GitHub webhook ingestion. The current implementation is an early webhook/health boundary, not the complete hosted registry API.
+
+## Current endpoints
+
+- `GET /healthz` — process health response.
+- `POST /webhooks/github` — signature-verified GitHub webhook ingestion.
+
+The current request handler defaults to an in-memory webhook delivery store unless a store is explicitly injected. Durable delivery persistence, full retry orchestration, public registry read endpoints, authenticated publishing endpoints and immutable artifact distribution are not implemented by this service yet.
+
+## Intended responsibilities
+
+- Versioned public registry reads and discovery.
+- Version/versioned manifest and declared artifact retrieval.
+- Authorized publication and validation coordination.
+- GitHub webhook ingestion and synchronization orchestration.
+- Stable error contracts, pagination, rate limits and cache behavior.
 
 ## Boundaries
 
-- Depends on `@simplify-dev/github` for GitHub App authentication and webhook handling.
-- Must not import web application internals.
-- Must not own the core asset model.
-- Registry storage details remain behind client and resolver interfaces.
+- Depends on registry and GitHub integration contracts.
+- Must not import frontend `modules/*`, React UI or Better Auth server internals.
+- Must not own or redefine the provider-neutral asset model.
+- Must enforce public/private visibility and organization authorization at the API boundary.
+- GitHub source reads occur through the GitHub adapter at exact commits and explicit manifest paths.
+- Must not scan local/server filesystems or recursively scan repositories to discover assets.
+- Must never execute repository or registry-provided code in the API process.
+- Webhook authentication remains signature-based and separate from end-user sign-in.
 
-## Status
+## Tracking
 
-Provides hosted registry API endpoints, including GitHub webhook ingestion. Durable
-storage and publishing coordination are introduced in later work.
+- [#17](https://github.com/the-mindful-dude/simplify/issues/17) — GitHub organization linking and automatic repository synchronization.
+- [#19](https://github.com/the-mindful-dude/simplify/issues/19) — hosted registry API and distribution.
+- [#21](https://github.com/the-mindful-dude/simplify/issues/21) — organization authorization.
