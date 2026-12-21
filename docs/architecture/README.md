@@ -61,6 +61,7 @@ and are recoverable only from git history. ADR-016…020 were accepted by user d
 | [ADR-024](./ADR-024-mandatory-isolated-asset-previews.md)          | Require type-appropriate previews and isolated execution for untrusted assets.                                                                 | Accepted               |
 | [ADR-025](./ADR-025-public-discovery-and-authenticated-studio.md)  | Separate anonymous public discovery from the authenticated organization Studio.                                                               | Accepted               |
 | [ADR-026](./ADR-026-multiple-platform-themes.md)                  | Support multiple named palettes with Cocoa as the default and mode independent from theme.                                                     | Accepted               |
+| [ADR-027](ADR-027-organization-github-account-and-publication-scoped-repositories.md) | Organization GitHub account connection and publication-scoped repositories | Accepted |
 
 ADR-007…015 were ratified as Accepted on 2026-11-24 (user: "proceed"); the original ratification
 record was deleted at `cbaeacd` and is recoverable only from git history. Their binding rules are summarized in
