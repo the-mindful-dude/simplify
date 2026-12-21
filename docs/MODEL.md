@@ -19,13 +19,13 @@ Simplify consists of:
 1. A registry and distribution service for asset identity, discovery, versions, validation and immutable artifacts.
 2. A CLI for project detection, dependency resolution, asset installation, validation and publishing workflows.
 3. A public website for anonymous discovery, structured documentation, previews and copyable installation commands.
-4. An authenticated Studio for organization-owned assets, recipes, repositories, releases and membership.
-5. A GitHub integration for MVP source synchronization, repository authorization and release automation.
+4. An authenticated Studio for organization-owned assets, recipes, GitHub account integration, publishing and membership.
+5. A GitHub integration for organization-level account connection, repository discovery, publication source access and webhooks.
 6. A token-driven platform design system with multiple named themes, using Cocoa / Burnt Apricot as the default.
 
 **GitHub is the MVP source of truth for source code, manifests and repository history.** Simplify derives validated catalog metadata, previews and immutable distribution artifacts from explicitly declared repository content at exact commit SHAs. It does not replace GitHub or host general-purpose source repositories.
 
-A user can link a GitHub identity to a Simplify account, connect an authorized repository to a Simplify organization and publish assets from a normal project. The repository must explicitly declare which assets it publishes. Pushes can synchronize those declared assets automatically; stable releases remain separately authorized and immutable.
+Each Simplify organization connects a GitHub account as its GitHub integration. Authorized members discover repositories through that account and select a repository/ref for an individual validation or publication operation. The selected repository explicitly declares the assets included in the operation. Publishing is initiated explicitly through Studio, CLI or configured GitHub Actions; ordinary pushes do not automatically synchronize or publish assets. Each release records its repository and exact immutable commit provenance.
 
 The central objective is to make substantial, well-engineered software reusable and composable, and to make the path from discovering an asset to integrating it into a real project predictable.
 
@@ -69,13 +69,13 @@ Libraries should be developed and maintained using familiar software development
 
 A developer should be able to:
 
-1. Create a library from an existing GitHub repository or create a new repository for it.
-2. Add simplify.dev metadata and organize its assets.
-3. Continue developing locally or through GitHub's development tools.
-4. Commit and push changes using normal Git workflows.
-5. Use GitHub Actions to validate and publish library versions.
-6. Connect the repository to a simplify.dev account.
-7. Make published assets discoverable and installable through the registry.
+1. Connect a GitHub account to a Simplify organization.
+2. Discover an existing repository through that account or create a new repository using GitHub's own tools.
+3. Add Simplify metadata and organize its assets in the repository.
+4. Continue developing locally or through GitHub's development tools.
+5. Commit and push changes using normal Git workflows.
+6. Select the repository and exact source revision when validating or publishing a release through Studio, CLI or configured GitHub Actions.
+7. Make immutable published assets discoverable and installable through the registry.
 
 This approach gives developers ownership of their source code and lets them benefit from GitHub's existing collaboration, review, automation, and version-control features.
 
@@ -645,21 +645,13 @@ The Action should fail clearly when validation or publication fails.
 
 ### 5.8 Automatic Synchronization
 
-Once a repository is linked to a Simplify organization and its explicit asset declarations have been validated, configured GitHub push events should automatically synchronize the declared assets.
+GitHub is connected at the Simplify organization level through a GitHub account (user or GitHub organization). Repository selection happens per validation or publication operation; it does not create a permanent repository-to-organization link.
 
-Synchronization is pinned to the exact commit SHA from the event. It reads only declared manifest and file paths, validates the source and records development synchronization state. Repeated delivery of the same event/commit is idempotent. Out-of-order events must not regress the active synchronized state.
+Studio, CLI and configured GitHub Actions explicitly initiate publication. A selected branch, tag or release ref is resolved once to an exact commit SHA. The source adapter reads only explicitly declared manifests and their declared files at that commit. Ordinary pushes do not automatically synchronize assets, create development snapshots or publish releases.
 
-Development synchronization and stable publication are separate:
-- Configured pushes may produce development snapshots for declared assets.
-- Stable releases require an authorized Git tag/release or explicit publication operation.
-- A normal push must never overwrite or masquerade as a stable release.
-- A stable version is immutable and corrections require a new version.
+A GitHub Release/tag webhook may initiate publication only when an explicit organization-level publication configuration enables that repository/ref. The event is a trigger, not an authorization grant. The same organization permissions, GitHub account connection, App installation access and validation gates apply.
 
-Relevant webhook events may include push, tag creation, release publication, repository rename, repository transfer, repository deletion and installation permission changes.
-
-Webhooks must be authenticated, bounded, idempotent and resilient to retries and out-of-order delivery. Simplify must verify repository and installation identity and enforce the linked Simplify organization's authorization independently of GitHub permissions.
-
-A failed synchronization must be visible and safely retryable. Revoked permissions or deleted repositories affect future synchronization but do not silently remove the provenance or content of already published versions.
+Webhook processing must be authenticated, bounded, idempotent and resilient to retries and out-of-order delivery. Account disconnection, installation revocation or repository deletion blocks future source operations but does not erase the provenance or immutable content of already published versions.
 
 ### 5.9 GitHub Features Remain Available
 
@@ -1636,7 +1628,7 @@ Updating one asset implementation must not require unrelated asset implementatio
 
 ### 13.1.1 Explicit source declarations and no filesystem discovery
 
-For the MVP, the production source adapter reads GitHub repositories linked to Simplify organizations. A root library manifest explicitly lists asset manifest paths. The source adapter reads only those manifests and the file paths they declare at an exact commit SHA.
+For the MVP, the production source adapter reads GitHub repositories selected through a Simplify organization's connected GitHub account. A root library manifest explicitly lists asset manifest paths. The source adapter reads only those manifests and the file paths they declare at an exact commit SHA.
 
 Production registry discovery must never:
 - Scan server-local or repository-local filesystems to discover assets.
@@ -1646,7 +1638,7 @@ Production registry discovery must never:
 
 Local filesystem fixtures are allowed only in isolated tests or explicit local authoring tooling. They are not a production registry source.
 
-The registry stores derived validated metadata and immutable artifacts with repository, manifest-path, commit and integrity provenance. GitHub-specific API types remain inside the source adapter.
+The registry stores derived validated metadata and immutable artifacts with organization, GitHub account connection, selected repository, manifest-path, commit and integrity provenance. GitHub-specific API types remain inside the source adapter.
 
 ### 13.2 Documentation Extensibility
 
@@ -1986,14 +1978,12 @@ Goal: Establish a stable foundation for describing and distributing assets.
 Implement:
 
 - GitHub App registration and authorization.
-- Repository selection and connection.
-- Existing repository import.
-- New repository initialization workflow.
-- Library manifest generation.
-- Repository-to-library association.
-- Commit and tag tracking.
-- Basic webhook processing.
-- GitHub Actions publishing workflow.
+- Organization-level GitHub account connection.
+- Repository discovery through the connected account.
+- Per-publication repository/ref/manifest selection.
+- Library manifest generation and validation.
+- Exact commit resolution and provenance.
+- Explicit publication workflow and optional configured release webhooks.
 - Scoped publishing authentication.
 
 Goal: Make GitHub the primary environment for creating, maintaining, and publishing libraries.
@@ -2139,7 +2129,7 @@ The platform should make it practical to assemble substantial application functi
 
 A developer should be able to:
 
-1. Create a library from an existing GitHub repository or start a new one.
+1. Connect a GitHub account to a Simplify organization, then select a repository for the release.
 2. Organize the library into reusable assets.
 3. Develop and maintain its source code using normal Git workflows.
 4. Validate changes through GitHub Actions.
