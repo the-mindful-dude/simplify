@@ -24,8 +24,6 @@ export interface WebhookResult {
   readonly action?: string;
 }
 
-const stableReleaseEvents = new Set(['create', 'release']);
-
 function readRefType(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) {
     return undefined;
