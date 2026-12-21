@@ -1,27 +1,24 @@
-# ADR-012 — RegistryRepository port and one canonical registry artifact layout
+# ADR-012 — Registry repository boundary and artifact layout
 
-- **Task/ADR:** T-003 / ADR-012
-- **Status:** Accepted (ratified; amended 2026-11-27 to the implemented `source-v1`-only resolver)
-- **Date:** 2026-11-23
-- **Owners:** architect
-- **Source:** transcribed from `cbaeacd^:.agents/decisions/ADR-012-registry-repository-and-artifact-layout.md`.
+- **Status:** Accepted, amended by ADR-021 on 2026-12-21.
+- **Original decision:** One canonical source-v1 path resolver and a server-only repository adapter.
+- **Current scope:** Retain the source-v1 resolver only for isolated test fixtures and explicit local tooling; it is not the production registry source.
 
 ## Context
 
-Three competing manifest path conventions existed. The checked-in source layout is `registry/<category>/<name>/@<version>/asset.json`, while old client tooling built doubled or versionless `assets/.../manifest.json` paths. Web filesystem access now lives behind a guarded server adapter that delegates path rules to `@simplify-dev/registry`.
+The original implementation introduced a checked-in local registry layout and a filesystem-backed web adapter. The product's MVP source-of-truth decision now requires GitHub-backed source resolution and explicitly prohibits production filesystem discovery.
 
 ## Decision
 
-- `@simplify-dev/registry` owns one `RegistryArtifactResolver` with exactly one layout, `source-v1`; any other discriminator is rejected with `UNSUPPORTED_ARTIFACT_LAYOUT`.
-- The canonical source layout is `registry/<category>/<name>/@<version>/asset.json`; no published on-disk layout is defined. Published distribution is URL-based and independent of the source tree.
-- `modules/registry` owns the client-safe `RegistryRepository` port and the real adapter behind a `server-only` `./server` subpath. The adapter must not build a second filesystem path or independently re-validate manifests.
-- The former web FS/path logic moves behind the port; unknown layouts have no compatibility shim. CLI consumption is covered against the checked-in `ui/button@1.0.0` manifest.
-- `published-v1` is deferred until a superseding ADR defines the format, real immutable artifacts exist, a pipeline validates releases, provenance/integrity is recorded, and contract tests cover all consumers.
+- The registry domain owns provider-neutral asset contracts, validation, dependency resolution and repository interfaces.
+- Production registry ingestion reads from the GitHub source adapter at an exact commit SHA.
+- A repository's root library manifest explicitly lists the asset manifests that may be ingested.
+- The GitHub adapter reads only the declared manifest paths and the files declared by validated manifests.
+- Production code must not recursively scan local filesystems or repository trees to discover assets.
+- The checked-in `registry/` directory and `OnDiskRegistryRepository` may remain only as explicit test fixtures or local development tooling. They are never a production fallback for registry discovery, indexing or distribution.
+- `modules/registry` owns frontend query/view contracts and consumes the registry API. It must not own production source discovery or filesystem access.
+- Published artifacts are immutable derived outputs tied to repository identity, manifest path, exact commit SHA and integrity metadata. Their delivery does not depend on the source repository's current state.
 
 ## Consequences
 
-One path authority and one validation authority replace three conventions; server-only I/O is enforced and CLI/web paths converge. There is no layout compatibility shim, so migration must be staged and verified. `apps/registry-api` and GitHub integration are untouched.
-
-## Transcription note
-
-This is a concise summary of the recovered decision intent, including the 2026-11-27 amendment. It does not add requirements beyond the deleted ADR; the original remains recoverable only from git history.
+The previous filesystem adapter is transitional implementation code, not the product's registry architecture. Removing it from the production path requires the remote API/source provider and fixture boundaries to be implemented and tested. Existing path-safety protections remain relevant to local authoring and installation, but they do not justify local registry discovery.
