@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { ORGANIZATION_ROLES, OrganizationAuthorizationError } from './model.js';
 import type {
   AuthorizationDecision,
-  OrganizationAuditAction,
   OrganizationAuditEvent,
   OrganizationMembership,
   OrganizationPermission,
