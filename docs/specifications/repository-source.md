@@ -1,52 +1,63 @@
-# Repository Source and Synchronization Contract
+# Repository Source and Publication Contract
 
-Status: MVP contract. GitHub adapter and automatic synchronization are tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17); extensible source and manifest resolution are tracked in [#15](https://github.com/the-mindful-dude/simplify/issues/15).
+Status: MVP contract. GitHub account integration and publishing are tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17); extensible source and manifest resolution are tracked in [#15](https://github.com/the-mindful-dude/simplify/issues/15).
 
 ## Source of truth
 
-For the MVP, GitHub is authoritative for repository source code, manifests and commit history. Simplify derives validated registry metadata, previews and immutable distribution artifacts from a linked repository and exact commit SHA.
+For the MVP, GitHub is authoritative for source code, manifests and commit history. Simplify derives validated registry metadata, previews and immutable distribution artifacts from an explicitly selected repository and exact commit SHA.
 
 The core asset contract remains provider-neutral. GitHub repository IDs, installation tokens, webhook payloads and API response shapes belong to the GitHub adapter.
 
-## Link association
+## Organization account connection
 
-A repository link connects:
-- A GitHub repository identity.
-- A Simplify organization.
-- A library/source record.
-- The explicitly declared manifest paths.
-- Authorized synchronization/release policy.
-- Connection and last-synchronized status.
+Each Simplify organization connects a GitHub account (user or GitHub organization) as its GitHub integration. This connection is used to discover repositories and establish the account context for GitHub App authorization.
 
-The link is created or approved by a Simplify organization member with permission to manage repository connections. GitHub authorization alone does not grant Simplify organization membership.
+The organization connection stores stable GitHub account identity, installation metadata, granted permissions, connection state and audit information. It is not a permanent association with a particular repository.
+
+User OAuth identity, Simplify organization membership, the organization's GitHub account connection and GitHub App installation authorization are separate concepts. All applicable checks must pass before a publication source can be read.
+
+## Repository source selection
+
+An authorized organization member selects a repository for a validation or publication operation. The selection records:
+- The owning Simplify organization and its GitHub account connection.
+- Stable GitHub repository ID and owner/name/URL snapshot.
+- Requested branch, tag or release reference.
+- Resolved immutable commit SHA.
+- Explicit root library manifest path or asset manifest path set.
+- Optional release marker and publication policy.
+- Initiating actor and authorization decision.
+
+Repository selection is not a permanent organization/repository link. Do not create repository-link records as the organization's primary GitHub integration. The same repository may be used for many publications; each publication retains its own immutable source snapshot.
 
 ## Explicit manifest declarations
 
-A repository must declare its Simplify assets through a root library manifest or an explicit set of manifest paths. Simplify reads only:
+A selected repository must declare its Simplify assets through a root library manifest or an explicit set of manifest paths. Simplify reads only:
 - The declared library manifest.
 - The explicitly referenced asset manifests.
 - Files declared by validated asset manifests, such as implementation, structured documentation and preview content.
 
 Simplify does not recursively scan repository contents for unknown manifests. It does not infer asset categories from folders. It does not scan local server directories to build the production registry.
 
-## Synchronization
+## Explicit publication
 
-Each synchronization is bound to an immutable commit SHA. The GitHub adapter reads declared content at that commit and passes normalized data into the registry validation pipeline.
+Studio, CLI and configured GitHub Actions invoke the same authorized publication pipeline. A branch, tag or release reference is resolved once to a commit SHA. Every manifest and file read is pinned to that SHA.
 
-Configured push events may update development synchronization state. Stable releases require an authorized tag/release or explicit publication operation and must pass all publication gates.
+Ordinary pushes do not automatically synchronize assets or mutate development snapshots. A GitHub Release/tag event may initiate publication only when an explicit organization configuration enables that repository/ref and publication policy. The event does not bypass organization authorization or validation.
 
-Synchronization is idempotent. Duplicate events must not create duplicate snapshots or releases. Out-of-order events must not move the active synchronized state backwards. Repository rename, transfer, deletion and permission revocation update connection state but do not rewrite existing immutable publication records.
+Publication is idempotent and immutable. A repeated request for the same version and same source content returns the existing result; a conflicting content payload is rejected. Corrections require a new version.
 
-## Security
+## Security and lifecycle
 
-- Verify webhook signatures.
-- Validate repository and installation identity.
-- Enforce Simplify organization authorization.
+- Verify webhook signatures before accepting event-triggered publication requests.
+- Validate installation and repository identity against the organization's connected GitHub account.
+- Enforce Simplify organization authorization independently.
 - Use least-privilege permissions and short-lived installation tokens.
 - Treat all repository content as untrusted.
 - Do not execute source, workflow or install scripts during ingestion.
 - Bound file count, content size, fetch time and API concurrency.
 - Record failures and permit safe retries.
+- Account disconnection or installation revocation blocks future source reads and publications.
+- Previously published artifacts and provenance remain available according to Simplify visibility and legal/security policy.
 
 ## Test fixtures
 
