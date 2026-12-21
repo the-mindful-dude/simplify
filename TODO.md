@@ -78,6 +78,7 @@ Tracking: [#21 — Implement organization-first identity, membership and authori
 
 - [x] Establish the organization as the asset, library, recipe and repository ownership boundary. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Separate GitHub identity linking from GitHub App installation authorization. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Specify organization, membership, role, repository-link and authorization boundaries. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement persistent organizations, users, memberships and roles. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement organization-scoped publisher namespaces and visibility. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement server-side permission checks for asset editing, repository linking, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
@@ -122,6 +123,7 @@ Tracking: [#18 — Build the mandatory isolated asset preview system](https://gi
 Tracking: [#19 — Implement the public registry API and GitHub-backed distribution layer](https://github.com/the-mindful-dude/simplify/issues/19)
 
 - [x] Define the API/source boundary and public versus private access requirements. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [x] Document the shared versioned public API, resource surface, caching, errors and authorization requirements. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [x] Define the mutable discovery projection versus immutable version/artifact separation. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement the versioned public API for search, assets, versions, libraries, publishers and recipes. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement GitHub-backed source resolution at immutable commits. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
