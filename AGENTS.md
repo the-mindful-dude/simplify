@@ -95,11 +95,11 @@ The following decisions are established architectural constraints:
 | Module format         | ESM only                                                                                                 |
 | Styling               | CSS custom properties + CSS Modules                                                                      |
 | Headless UI           | Radix UI                                                                                                 |
-| Registry distribution | Static versioned metadata and artifacts first                                                            |
+| Registry source | GitHub-backed source of truth for MVP; derived catalog and immutable published artifacts |
 | GitHub authorization  | GitHub App for repository integration; GitHub App OAuth credentials for end-user sign-in (user decision) |
 | End-user auth         | Better Auth through private `modules/auth` with a server-only adapter                                    |
 | Persistence           | Postgres through Drizzle in private `@simplify-dev/database`; migrations are explicit                    |
-| Visual direction      | Cocoa / Burnt Apricot, dark mode only, token-driven                                                      |
+| Visual direction      | Cocoa / Burnt Apricot default; multiple named themes with semantic tokens                 |
 
 Exact versions are pinned in repository configuration.
 
@@ -193,7 +193,7 @@ Mandatory rules:
 
 - `modules/core` is framework-independent: no React, no `next/*`, no filesystem or network I/O. Only `modules/app` and `apps/web` may import `next/*`.
 
-- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
+- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. It consumes the registry API/domain client and must not own production filesystem discovery. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
 
 - `modules/auth` is the only module allowed to own end-user authentication contracts. Its client surface must be safe for browser import; its `./server` subpath must be guarded by `server-only`, own all Better Auth server configuration, and be the only frontend module permitted to depend on `@simplify-dev/database` and `@better-auth/drizzle-adapter`.
 
@@ -203,7 +203,7 @@ Mandatory rules:
 
 - GitHub App authorization and Better Auth GitHub OAuth are distinct responsibilities even when the same GitHub App credentials are reused: the former authorizes repository integration, the latter authenticates end users. Credentials must not be exposed to browser code.
 
-- The `Workspace` contract is user-scoped once authentication exists; it must be persisted through `@simplify-dev/database` and authorized per user. Fixture-backed local workspaces are permitted only before Phase P3.
+- Organization is the primary ownership and authorization boundary. Organization membership and roles are persisted through `@simplify-dev/database`. Workspaces are optional organizational containers, not a user-scoped tenancy model.
 
 - Framework-independent logic must not import React, UI components, or framework-specific code.
 
@@ -417,9 +417,43 @@ The following rules are ratified architecture contracts (ADR-007–015 plus ADR-
 
 - `modules/app` owns the shell and navigation policy (`AppShell`, `AppSidebar`, `navConfig`, the workspace-switcher data contract, sidebar action definitions, `useSidebarState`, `CommandPaletteHost`). `packages/ui` owns only generic presentational primitives (`Sidebar`, `Collapsible`, `ContextMenu`, `Breadcrumb`, `ScrollArea`, `Drawer`, `Tooltip`) with no route knowledge.
 - Domain modules contribute `NavContribution[]` data through the composition root; they never export sidebar components or import `modules/app`.
-- The redesigned sidebar **must be collapsible** and expose declarative groups, keyboard-accessible item context menus and a local workspace switcher (fixture/persisted preference behind injected storage; no server or account linkage).
+- The authenticated Studio navigation must be organization-aware and expose declarative groups and keyboard-accessible actions. Organization selection and membership are server-backed; localStorage may persist only the user's last selected organization as a preference, never authorization.
 - Collapse/hover reveal animation uses CSS transitions driven by `--sd-motion-*` tokens plus `prefers-reduced-motion`. Motion for React is reserved for orchestrated shell/command-palette transitions in `modules/app`, gated by a shared reduced-motion guard; it is not the sidebar hover mechanism.
 - There is one `navConfig` and one set of sidebar actions; no per-page sidebar, menu or duplicate nav state. Mobile navigation uses the `Drawer` primitive, never a native `dialog` or `details` element.
+
+## 4.9 MVP product, source and asset constraints
+
+These constraints supersede conflicting earlier scaffolding language and apply to all product, documentation, schema and implementation work.
+
+### Product and ownership
+- Simplify is a developer platform for discovering, inspecting, composing, publishing and installing reusable software assets. Preserve the asset vocabulary: UI components, blocks, logic, integrations, recipes and templates.
+- Libraries group assets; they are not another asset kind. Recipes are first-class assets that reference independently published assets, declare compatibility/capability bindings and provide structured usage documentation.
+- A Simplify organization is the ownership, membership, authorization and private-visibility boundary. GitHub identity linking and GitHub App repository installation are separate concerns.
+- Public discovery, documentation and public previews must work without authentication. The authenticated Studio is a separate application experience and must not be mounted globally around public routes.
+
+### GitHub-backed MVP source of truth
+- GitHub is the MVP source of truth for source code, manifests and repository history. Each synchronization/publication is bound to an exact commit SHA.
+- A linked repository must explicitly declare its library and asset manifests. Production ingestion reads only the root manifest, listed asset manifests and files declared by validated manifests through the GitHub adapter.
+- Never recursively scan repository trees for arbitrary manifests. Never scan a server/local filesystem or a checked-in registry directory to discover production assets.
+- Local filesystem registry fixtures may be used only by isolated tests or explicit local authoring tools. They are not a production fallback or catalog source.
+- Push synchronization is automatic only for repositories already linked to an authorized Simplify organization and only for explicitly declared assets. Stable publication remains separately authorized and immutable.
+
+### UI and registry separation
+- `packages/ui` is the platform's own design-system/UI implementation used by the website and Studio. It is not a registry asset library and must never be auto-discovered, indexed or published as registry content.
+- A separately authored UI asset requires its own manifest and explicit publication intent.
+- Registry, API, CLI and website behavior must be driven by common asset contracts; do not add per-asset or per-recipe conditional logic to shared platform code.
+
+### Preview and themes
+- Preview is a required publication/discovery capability. UI components and blocks require interactive visual previews; recipes require a composed preview; logic and integrations require a meaningful contract harness or controlled demonstration.
+- Untrusted preview content must run in an isolated environment without access to application sessions, secrets or privileged server resources. An iframe alone is not an isolation guarantee.
+- Cocoa / Burnt Apricot remains the default Simplify platform theme. Multiple named palettes are supported; theme identity and appearance mode are separate. Components consume semantic tokens, not palette-specific raw colors.
+
+### Logic isolation
+- Logic assets must not import UI frameworks or provider SDKs unless explicitly declared as a framework-specific adapter.
+- UI and blocks consume stable behavior/controller contracts.
+- Integrations implement declared interfaces and remain replaceable.
+- Recipes compose assets through metadata and capabilities; shared systems must not contain special-case behavior for individual recipes.
+- Updating one asset must not require touching unrelated assets or categories unless a shared public contract changes.
 
 ### 5\. Repository Structure
 
