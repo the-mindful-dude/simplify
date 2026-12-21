@@ -44,6 +44,13 @@ export interface GitHubPublicationSourceServiceOptions {
 
 const shaPattern = /^[0-9a-f]{40,64}$/i;
 
+function hasControlCharacters(value: string): boolean {
+  return Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x20 || code === 0x7f;
+  });
+}
+
 function validatePaths(paths: readonly string[]): readonly string[] {
   if (!Array.isArray(paths) || paths.length === 0 || paths.length > 100) {
     throw new GitHubIntegrationError(
@@ -59,7 +66,7 @@ function validatePaths(paths: readonly string[]): readonly string[] {
       path.length > 512 ||
       path.startsWith('/') ||
       path.includes('\\') ||
-      /[\u0000-\u001f]/.test(path) ||
+      hasControlCharacters(path) ||
       path.split('/').some((part) => part === '' || part === '.' || part === '..') ||
       !path.endsWith('.json') ||
       path.includes('*')
@@ -80,7 +87,7 @@ function validatePaths(paths: readonly string[]): readonly string[] {
 
 function validateRef(ref: string): string {
   const value = ref.trim();
-  if (!value || value.length > 255 || value.startsWith('-') || /[\u0000-\u001f]/.test(value)) {
+  if (!value || value.length > 255 || value.startsWith('-') || hasControlCharacters(value)) {
     throw new GitHubIntegrationError(
       'repository_ref_not_found',
       'A valid branch, tag or commit ref is required.',
