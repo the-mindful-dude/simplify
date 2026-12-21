@@ -2023,7 +2023,7 @@ Implement:
 
 - Shared design tokens.
 - CSS token generation.
-- Dark-only release theme; a future light theme is additive.
+- Multiple named themes are supported through semantic tokens, with Cocoa / Burnt Apricot as the default and theme identity separate from appearance mode.
 - Core UI package.
 - Accessible primitives.
 - Component customization APIs.
