@@ -1,22 +1,32 @@
 # Registry Specifications
 
-This directory documents the public contracts implemented by `@simplify-dev/schemas` and
-validated by `@simplify-dev/registry`.
+This directory defines the public contracts for Simplify assets, recipes, libraries, source synchronization, previews, versioning and installation.
 
-| Document                                                           | Contract                            |
-| ------------------------------------------------------------------ | ----------------------------------- |
-| [`asset-manifest.md`](./asset-manifest.md)                         | Asset identity, targets, and files. |
-| [`library-manifest.md`](./library-manifest.md)                     | Library identity and asset listing. |
-| [`dependency-model.md`](./dependency-model.md)                     | Registry and package dependencies.  |
-| [`installation-metadata.md`](./installation-metadata.md)           | Modes, environment, and setup.      |
-| [`versioning-and-publication.md`](./versioning-and-publication.md) | Releases and snapshots.             |
-| [`project-configuration.md`](./project-configuration.md)           | `simplify.config.json`.             |
-| [`registry-index.md`](./registry-index.md)                         | Discovery index.                    |
+| Document | Contract |
+| --- | --- |
+| [Asset Manifest](./asset-manifest.md) | Common asset identity, kinds, targets, dependencies, content, installation, documentation, preview and provenance. |
+| [Library Manifest](./library-manifest.md) | Explicit repository declaration of assets and manifest paths. |
+| [Recipe Manifest](./recipe-manifest.md) | Compositions of independent assets and structured recipe documentation. |
+| [Dependency Model](./dependency-model.md) | Registry and external package dependencies, versions and compatibility. |
+| [Installation Metadata](./installation-metadata.md) | Package/source/hybrid modes, environment, setup and safe configuration. |
+| [Preview Contract](./preview-contract.md) | Type-appropriate previews, immutable version binding and isolation requirements. |
+| [Repository Source](./repository-source.md) | GitHub-backed MVP source, explicit manifest declarations and synchronization. |
+| [Versioning and Publication](./versioning-and-publication.md) | Development snapshots, stable releases, provenance and immutable artifacts. |
+| [Project Configuration](./project-configuration.md) | Consuming-project configuration. |
+| [Registry Index](./registry-index.md) | Mutable discovery projection derived from validated GitHub-backed publications. |
 
-Manifests use JSON Schema draft 2020-12. The canonical schema objects and TypeScript types
-live in `schemas/src` and are published through `@simplify-dev/schemas`. Runtime validation
-is provided by `@simplify-dev/registry` so the schema package has no runtime dependencies.
+## Schema ownership
 
-All external input must be validated at the boundary. Validation failures are reported with
-an instance path, a keyword, and an actionable message; secrets and local paths must never
-appear in validation output.
+Canonical schema objects and TypeScript types live in `schemas/src` and are published through `@simplify-dev/schemas`. Runtime validation belongs at trusted domain boundaries and is provided by `@simplify-dev/registry` and the relevant ingestion adapters.
+
+The specifications describe target public contracts. Where the current schema implementation has not caught up with a target contract, the document identifies that gap and its tracking issue. Do not treat a specification update as evidence that the corresponding runtime behavior is already implemented.
+
+## Validation and source rules
+
+- Validate external manifests and repository content at ingestion boundaries.
+- GitHub is the MVP source of truth for repository source code, manifests and history.
+- Production ingestion reads only explicitly declared repository paths at an exact commit SHA.
+- Never recursively scan repository trees or local filesystems to discover production assets.
+- Local filesystem fixtures are limited to explicit test/local-tooling contexts.
+- Keep GitHub API types out of provider-neutral asset and recipe schemas.
+- Validation errors must be actionable and must not disclose secrets, credentials or local filesystem paths.
