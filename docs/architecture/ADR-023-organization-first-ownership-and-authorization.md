@@ -30,6 +30,14 @@ GitHub account permissions alone do not grant Simplify organization permissions.
 
 Personal publishing namespaces may exist for individual creators. Workspaces may be added later as optional organizational containers, but are not a required MVP ownership entity and are never an authorization boundary.
 
+## Membership authorization implementation
+
+The framework-independent `@simplify-dev/organizations` package owns the role/permission matrix and membership lifecycle rules. Its service supports authorization decisions, invitation creation and acceptance, role changes and membership removal. Membership mutations and audit events are issued through one transaction contract.
+
+The transaction contract requires serializable organization membership changes (or an organization-row lock) so concurrent owner removals/demotions cannot violate the last-active-owner invariant. The service does not treat GitHub identity or installation access as Simplify membership. Invitation acceptance must be invoked with the authenticated session user ID; transport adapters must not accept an arbitrary invitee identity from an untrusted request body.
+
+This package is a domain implementation, not a production persistence adapter. PostgreSQL schema, migrations, durable transactions, session integration and API route enforcement remain required.
+
 ## Consequences
 
 The database and API must model organization membership, the organization's GitHub account connection, GitHub App installation authorization, publication source snapshots and immutable publication records as distinct concepts. A disconnected GitHub account blocks future repository discovery and publication but does not transfer ownership, delete organization assets or invalidate already published releases.

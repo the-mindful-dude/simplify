@@ -183,6 +183,8 @@ importers:
         specifier: workspace:^
         version: link:../../schemas
 
+  packages/organizations: {}
+
   packages/interaction: {}
 
   packages/registry:

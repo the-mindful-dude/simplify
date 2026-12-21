@@ -1,11 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-  OrganizationAuthorizationError,
-} from './model.js';
+import { ORGANIZATION_ROLES, OrganizationAuthorizationError } from './model.js';
 import type {
   AuthorizationDecision,
-  MembershipStatus,
   OrganizationAuditAction,
   OrganizationAuditEvent,
   OrganizationMembership,
@@ -120,6 +117,9 @@ export class OrganizationMembershipService {
     const organizationId = requiredId(input.organizationId, 'Organization ID');
     const actorUserId = requiredId(input.userId, 'Actor user ID');
     const inviteeUserId = requiredId(input.inviteeUserId, 'Invitee user ID');
+    if (!ORGANIZATION_ROLES.includes(input.role)) {
+      throw new OrganizationAuthorizationError('invalid_input', 'A valid organization role is required.');
+    }
     if (actorUserId === inviteeUserId) {
       throw new OrganizationAuthorizationError(
         'invalid_input',
@@ -153,14 +153,13 @@ export class OrganizationMembershipService {
 
       const timestamp = this.now().toISOString();
       const membership: OrganizationMembership = {
-        id: previous?.id ?? this.createId(),
+        id: this.createId(),
         organizationId,
         userId: inviteeUserId,
         role: input.role,
         status: 'pending',
-        createdAt: previous?.createdAt ?? timestamp,
+        createdAt: timestamp,
         updatedAt: timestamp,
-        ...(previous?.acceptedAt ? { acceptedAt: previous.acceptedAt } : {}),
       };
       await transaction.saveMembership(membership);
       await this.audit(transaction, {
@@ -219,6 +218,9 @@ export class OrganizationMembershipService {
     const organizationId = requiredId(actorInput.organizationId, 'Organization ID');
     const actorUserId = requiredId(actorInput.userId, 'Actor user ID');
     const subjectUserId = requiredId(subjectInput, 'Subject user ID');
+    if (!ORGANIZATION_ROLES.includes(nextRole)) {
+      throw new OrganizationAuthorizationError('invalid_input', 'A valid organization role is required.');
+    }
 
     return this.store.transaction(async (transaction) => {
       await requirePermission(
@@ -265,9 +267,20 @@ export class OrganizationMembershipService {
         { organizationId, userId: actorUserId },
         'members.remove',
       );
+      const actor = await requirePermission(
+        transaction,
+        { organizationId, userId: actorUserId },
+        'members.remove',
+      );
       const previous = activeMembership(
         await transaction.findMembership(organizationId, subjectUserId),
       );
+      if (actor.role !== 'owner' && (previous.role === 'owner' || previous.role === 'admin')) {
+        throw new OrganizationAuthorizationError(
+          'permission_denied',
+          'Only an organization owner can remove another owner or admin.',
+        );
+      }
       if (previous.role === 'owner') {
         await this.assertAnotherActiveOwner(transaction, organizationId, subjectUserId);
       }
@@ -324,4 +337,4 @@ export class OrganizationMembershipService {
   }
 }
 
-export type { MembershipStatus };
+

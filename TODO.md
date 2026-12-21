@@ -79,6 +79,7 @@ Tracking: [#21 — Implement organization-first identity, membership and authori
 - [x] Establish the organization as the asset, library, recipe, GitHub account integration and publication ownership boundary. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Separate GitHub identity linking from GitHub App installation authorization. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Specify organization, membership, role, organization GitHub account connection and publication provenance boundaries. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Implement the framework-independent membership/role authorization domain, invitation acceptance, owner safeguards and transaction-bound audit events. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement persistent organizations, users, memberships and roles. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement organization-scoped publisher namespaces and visibility. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement server-side permission checks for asset editing, GitHub account connection management, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
