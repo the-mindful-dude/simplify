@@ -208,12 +208,15 @@ describe('webhook lifecycle dispatch', () => {
       release: { draft: false, prerelease: false },
     });
 
-    await expect(handle(published, headers('release', 'release-published-1', published))).resolves
-      .toMatchObject({ stableReleaseCandidate: true, action: 'release_published' });
-    await expect(handle(prerelease, headers('release', 'release-prerelease-1', prerelease))).resolves
-      .toMatchObject({ stableReleaseCandidate: false });
-    await expect(handle(edited, headers('release', 'release-edited-1', edited))).resolves
-      .toMatchObject({ stableReleaseCandidate: false });
+    await expect(
+      handle(published, headers('release', 'release-published-1', published)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: true, action: 'release_published' });
+    await expect(
+      handle(prerelease, headers('release', 'release-prerelease-1', prerelease)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: false });
+    await expect(
+      handle(edited, headers('release', 'release-edited-1', edited)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: false });
   });
 
   it('dispatches a repository lifecycle event to the injected port', async () => {
