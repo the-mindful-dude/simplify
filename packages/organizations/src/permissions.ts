@@ -47,10 +47,7 @@ const ROLE_PERMISSIONS: Readonly<Record<OrganizationRole, ReadonlySet<Organizati
     'assets.validate',
     'private_assets.read',
   ]),
-  member: new Set([
-    'organization.read',
-    'private_assets.read',
-  ]),
+  member: new Set(['organization.read', 'private_assets.read']),
 };
 
 export function roleHasPermission(

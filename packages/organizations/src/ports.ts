@@ -1,7 +1,4 @@
-import type {
-  OrganizationAuditEvent,
-  OrganizationMembership,
-} from './model.js';
+import type { OrganizationAuditEvent, OrganizationMembership } from './model.js';
 
 /**
  * A transaction must provide serializable membership mutations for a single

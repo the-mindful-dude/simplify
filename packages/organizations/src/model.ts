@@ -1,10 +1,4 @@
-export const ORGANIZATION_ROLES = [
-  'owner',
-  'admin',
-  'publisher',
-  'maintainer',
-  'member',
-] as const;
+export const ORGANIZATION_ROLES = ['owner', 'admin', 'publisher', 'maintainer', 'member'] as const;
 
 export type OrganizationRole = (typeof ORGANIZATION_ROLES)[number];
 
@@ -42,10 +36,7 @@ export interface OrganizationMembership {
 }
 
 export type OrganizationAuditAction =
-  | 'membership.invited'
-  | 'membership.accepted'
-  | 'membership.role_changed'
-  | 'membership.removed';
+  'membership.invited' | 'membership.accepted' | 'membership.role_changed' | 'membership.removed';
 
 export interface OrganizationAuditEvent {
   readonly id: string;
@@ -61,10 +52,7 @@ export interface AuthorizationDecision {
   readonly allowed: boolean;
   readonly permission: OrganizationPermission;
   readonly reason:
-    | 'allowed'
-    | 'membership_not_found'
-    | 'membership_not_active'
-    | 'permission_denied';
+    'allowed' | 'membership_not_found' | 'membership_not_active' | 'permission_denied';
   readonly membership?: OrganizationMembership;
 }
 
@@ -80,10 +68,7 @@ export class OrganizationAuthorizationError extends Error {
     | 'invalid_membership_transition'
     | 'invalid_input';
 
-  constructor(
-    code: OrganizationAuthorizationError['code'],
-    message: string,
-  ) {
+  constructor(code: OrganizationAuthorizationError['code'], message: string) {
     super(message);
     this.name = 'OrganizationAuthorizationError';
     this.code = code;

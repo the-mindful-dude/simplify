@@ -36,9 +36,7 @@ function requiredId(value: string, label: string): string {
   return normalized;
 }
 
-function activeMembership(
-  membership: OrganizationMembership | undefined,
-): OrganizationMembership {
+function activeMembership(membership: OrganizationMembership | undefined): OrganizationMembership {
   if (!membership) {
     throw new OrganizationAuthorizationError(
       'membership_not_found',
@@ -118,7 +116,10 @@ export class OrganizationMembershipService {
     const actorUserId = requiredId(input.userId, 'Actor user ID');
     const inviteeUserId = requiredId(input.inviteeUserId, 'Invitee user ID');
     if (!ORGANIZATION_ROLES.includes(input.role)) {
-      throw new OrganizationAuthorizationError('invalid_input', 'A valid organization role is required.');
+      throw new OrganizationAuthorizationError(
+        'invalid_input',
+        'A valid organization role is required.',
+      );
     }
     if (actorUserId === inviteeUserId) {
       throw new OrganizationAuthorizationError(
@@ -133,10 +134,7 @@ export class OrganizationMembershipService {
         { organizationId, userId: actorUserId },
         'members.invite',
       );
-      if (
-        actor.role !== 'owner' &&
-        (input.role === 'owner' || input.role === 'admin')
-      ) {
+      if (actor.role !== 'owner' && (input.role === 'owner' || input.role === 'admin')) {
         throw new OrganizationAuthorizationError(
           'permission_denied',
           'Only an organization owner can invite an owner or admin.',
@@ -219,7 +217,10 @@ export class OrganizationMembershipService {
     const actorUserId = requiredId(actorInput.userId, 'Actor user ID');
     const subjectUserId = requiredId(subjectInput, 'Subject user ID');
     if (!ORGANIZATION_ROLES.includes(nextRole)) {
-      throw new OrganizationAuthorizationError('invalid_input', 'A valid organization role is required.');
+      throw new OrganizationAuthorizationError(
+        'invalid_input',
+        'A valid organization role is required.',
+      );
     }
 
     return this.store.transaction(async (transaction) => {
@@ -256,7 +257,10 @@ export class OrganizationMembershipService {
     });
   }
 
-  async removeMember(actorInput: MembershipActor, subjectInput: string): Promise<OrganizationMembership> {
+  async removeMember(
+    actorInput: MembershipActor,
+    subjectInput: string,
+  ): Promise<OrganizationMembership> {
     const organizationId = requiredId(actorInput.organizationId, 'Organization ID');
     const actorUserId = requiredId(actorInput.userId, 'Actor user ID');
     const subjectUserId = requiredId(subjectInput, 'Subject user ID');
@@ -331,5 +335,3 @@ export class OrganizationMembershipService {
     await transaction.appendAuditEvent(event);
   }
 }
-
-

@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  OrganizationAuthorizationError,
-  OrganizationMembershipService,
-} from '../src/index.js';
-import type {
-  OrganizationAuditEvent,
-  OrganizationMembership,
-} from '../src/index.js';
+import { OrganizationAuthorizationError, OrganizationMembershipService } from '../src/index.js';
+import type { OrganizationAuditEvent, OrganizationMembership } from '../src/index.js';
 import type { OrganizationStore, OrganizationTransaction } from '../src/ports.js';
 
 class TransactionalMemoryStore implements OrganizationStore {
@@ -177,9 +171,9 @@ describe('organization membership and authorization', () => {
       inviteeUserId: 'invitee',
       role: 'publisher',
     });
-    await expect(
-      service.acceptInvitation('org-a', 'different-user'),
-    ).rejects.toMatchObject({ code: 'invitation_not_found' });
+    await expect(service.acceptInvitation('org-a', 'different-user')).rejects.toMatchObject({
+      code: 'invitation_not_found',
+    });
     await expect(service.acceptInvitation('org-a', 'invitee')).resolves.toMatchObject({
       status: 'active',
       acceptedAt: '2026-12-21T13:00:00.000Z',
@@ -192,7 +186,11 @@ describe('organization membership and authorization', () => {
 
   it('requires an owner to change roles and prevents demoting the last owner', async () => {
     await expect(
-      service.changeMemberRole({ organizationId: 'org-a', userId: 'admin-1' }, 'member-1', 'publisher'),
+      service.changeMemberRole(
+        { organizationId: 'org-a', userId: 'admin-1' },
+        'member-1',
+        'publisher',
+      ),
     ).rejects.toMatchObject({ code: 'permission_denied' });
     await expect(
       service.changeMemberRole({ organizationId: 'org-a', userId: 'owner-1' }, 'owner-1', 'admin'),
