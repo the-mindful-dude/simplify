@@ -10,8 +10,7 @@ beforeAll(() => {
       unobserve() {}
       disconnect() {}
     }
-    // @ts-expect-error - jsdom test polyfill
-    globalThis.ResizeObserver = ResizeObserver;
+        globalThis.ResizeObserver = ResizeObserver;
   }
   if (!window.HTMLElement.prototype.scrollIntoView) {
     window.HTMLElement.prototype.scrollIntoView = () => {};
