@@ -262,11 +262,6 @@ export class OrganizationMembershipService {
     const subjectUserId = requiredId(subjectInput, 'Subject user ID');
 
     return this.store.transaction(async (transaction) => {
-      await requirePermission(
-        transaction,
-        { organizationId, userId: actorUserId },
-        'members.remove',
-      );
       const actor = await requirePermission(
         transaction,
         { organizationId, userId: actorUserId },

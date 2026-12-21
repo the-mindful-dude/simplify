@@ -209,6 +209,15 @@ describe('organization membership and authorization', () => {
     ).resolves.toMatchObject({ role: 'admin' });
   });
 
+  it('prevents admins from removing owners or other admins', async () => {
+    await expect(
+      service.removeMember({ organizationId: 'org-a', userId: 'admin-1' }, 'owner-1'),
+    ).rejects.toMatchObject({ code: 'permission_denied' });
+    await expect(
+      service.removeMember({ organizationId: 'org-a', userId: 'admin-1' }, 'admin-1'),
+    ).rejects.toMatchObject({ code: 'permission_denied' });
+  });
+
   it('prevents removal of the final owner and permits an owner handoff', async () => {
     await expect(
       service.removeMember({ organizationId: 'org-a', userId: 'owner-1' }, 'owner-1'),
