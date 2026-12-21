@@ -84,6 +84,7 @@ jobs:
 
       - name: Build persistence dependency chain
         run: |
+          pnpm --filter @simplify-dev/schemas build
           pnpm --filter @simplify-dev/organizations build
           pnpm --filter @simplify-dev/database build
 
