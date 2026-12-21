@@ -6,7 +6,7 @@
 
 ## Context
 
-Accounts, organization membership, repository associations, publication records, webhook delivery state and other durable platform data require persistence. The earlier local-only workspace contract and subsequent user-scoped workspace proposal do not represent the current organization-first product model.
+Accounts, organization membership, organization GitHub account connections, publication source snapshots, immutable publication records, webhook delivery state and other durable platform data require persistence. The earlier local-only workspace contract and subsequent user-scoped workspace proposal do not represent the current organization-first product model.
 
 ## Decision
 
@@ -14,12 +14,12 @@ Create one private package, `@simplify-dev/database`, as the sole owner of Postg
 
 It must:
 - Expose a narrow server-only interface.
-- Own persistence tables and migrations for authentication, organizations, membership, repository connections, publication/synchronization state and durable webhook delivery state.
+- Own persistence tables and migrations for authentication, organizations, membership, organization GitHub account connections, publication source snapshots and immutable publication state and durable webhook delivery state.
 - Avoid dependencies on `modules/*`, React, `next/*` and the registry asset model.
 - Use explicit migration generation, review and application.
 - Never auto-migrate at application startup.
 
-Organizations are the primary ownership and authorization boundary. Users gain access through organization membership and roles. Organization-owned assets, libraries, recipes and repository associations survive individual member departure.
+Organizations are the primary ownership and authorization boundary. Users gain access through organization membership and roles. Organization-owned assets, libraries, recipes and publication records survive individual member departure.
 
 A workspace may be introduced later as an optional container within an organization. It is not a required MVP tenant, is not user-scoped ownership and must not be used as an authorization boundary.
 
