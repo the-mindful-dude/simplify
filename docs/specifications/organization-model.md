@@ -1,12 +1,12 @@
 # Organization and Authorization Model
 
-Status: target MVP tenancy contract. Organization identity, membership and authorization are tracked in [#21](https://github.com/the-mindful-dude/simplify/issues/21); repository linking and synchronization are tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17).
+Status: target MVP tenancy contract. Organization identity and authorization are tracked in [#21](https://github.com/the-mindful-dude/simplify/issues/21); GitHub account integration and publishing are tracked in [#17](https://github.com/the-mindful-dude/simplify/issues/17).
 
 ## 1. Purpose
 
 Simplify organizations are the ownership, membership, authorization and private-visibility boundary for team-owned assets and publishing.
 
-A GitHub account is a linked identity and repository authorization provider. It is not a Simplify organization and does not automatically confer Simplify permissions.
+Each Simplify organization connects a GitHub account as its GitHub integration. Repositories are selected as source targets for individual publication operations; a repository is not the organization's GitHub connection or ownership boundary.
 
 ## 2. Core entities
 
@@ -25,25 +25,29 @@ A Simplify ownership and authorization container. An organization has a stable I
 Organizations own:
 - Organization publisher namespaces.
 - Assets, libraries, recipes and templates.
-- Repository/source connections.
-- Publication and synchronization records.
+- The organization's GitHub account connection configuration.
+- Publication, validation and audit records.
 - Private collections and associated policies.
 
 Organization ownership survives member removal or departure.
 
-### Membership
+### Organization GitHub account connection
 
-A relationship between a user and an organization. Membership has a role, status, invited/accepted timestamps and audit history. Removing a user revokes their organization permissions but does not transfer ownership of the organization's content.
+A connection between one Simplify organization and one GitHub account identity (a GitHub user or GitHub organization). It is the organization-level integration context used to discover repositories and request GitHub App access.
 
-### Repository installation
+Persist the stable GitHub account ID, login/name snapshot, account type, GitHub App installation ID(s), granted permissions, connection status, connected-by actor, timestamps, last successful authorization check and revocation/disconnection metadata. Treat mutable account names and URLs as display metadata, not identity keys.
 
-A GitHub App installation that grants the integration access to a selected set of GitHub repositories. It is external authorization state and is not equivalent to organization membership.
+The connection does not permanently associate every accessible repository with the Simplify organization. It does not grant Simplify organization membership or roles.
 
-### Repository link
+### GitHub App installation
 
-An explicit relationship between a GitHub repository, a Simplify organization and a library/source record. It includes stable GitHub repository ID, current owner/name/URL metadata, installation association, configured refs, explicit manifest declaration, synchronization status and last processed commit.
+A GitHub App installation that grants technical access to repositories within its installation scope. It is distinct from user OAuth identity, the organization's account connection and Simplify membership. Installation permissions and repository selection must be checked at operation time.
 
-A repository link is created or disconnected only by a member with the required organization permission and valid GitHub App authorization.
+### Publication source selection
+
+A source selection made by an authorized member for a specific validation or publication operation. It records the GitHub repository's stable ID, owner/name/URL snapshot, selected ref, resolved commit SHA, explicit manifest path(s), optional tag/release reference and the organization GitHub account connection used for authorization.
+
+This is operation/release provenance, not a permanent repository-to-organization link. A repository can be selected for multiple publications, including publications by different Simplify organizations when each has independently valid authorization.
 
 ### Publisher namespace
 
@@ -55,7 +59,11 @@ Asset and library identities are separate from source repositories. One reposito
 
 ### Publication record
 
-An immutable record of a published asset/library version, linked to an organization/publisher, exact GitHub commit, manifest path, validation results and artifact integrity.
+An immutable record of a published asset/library version, linked to an organization/publisher, exact GitHub repository identity, commit SHA, manifest path, release reference, validation results and artifact integrity. It remains owned by the organization independently of the continued availability of the source connection.
+
+### Membership
+
+A relationship between a user and an organization. Membership has a role, status, invited/accepted timestamps and audit history. Removing a user revokes their organization permissions but does not transfer ownership of the organization's content.
 
 ## 3. Roles and permissions
 
@@ -64,73 +72,65 @@ The MVP should define a small role set and enforce permissions at the API/domain
 | Role | Responsibility |
 | --- | --- |
 | Owner | Full organization control, ownership-sensitive operations and deletion/transfer policy. |
-| Admin | Manage members, settings and repository connections; administer assets and releases. |
+| Admin | Manage members, settings and the GitHub account connection; administer assets and releases. |
 | Publisher | Create/validate assets and publish authorized releases. |
-| Maintainer | Manage assigned assets, documentation, previews and development synchronization. |
+| Maintainer | Manage assigned assets, documentation, previews and drafts. |
 | Member | Read organization information and access assets permitted by visibility policy. |
 
-Roles are policy presets, not the authorization implementation. Sensitive operations should use explicit permission checks such as:
+Suggested explicit permissions include:
 - `organization.read`
 - `organization.settings.manage`
-- `members.invite`
-- `members.remove`
-- `repositories.connect`
-- `repositories.disconnect`
-- `repositories.sync`
-- `assets.create`
-- `assets.update`
-- `assets.validate`
-- `assets.publish`
-- `assets.deprecate`
+- `members.invite` and `members.remove`
+- `github.account.connect` and `github.account.disconnect`
+- `assets.create`, `assets.update` and `assets.validate`
+- `assets.publish` and `assets.deprecate`
 - `private_assets.read`
 
-The API must not rely only on UI visibility. Every protected operation checks current membership, role/permission, organization ownership and relevant GitHub repository authorization.
+Repository discovery and publication additionally require valid GitHub account/installation access. Do not model repository link/unlink permissions as organization ownership operations.
 
-## 4. GitHub identity versus repository authorization
+## 4. GitHub identity, account connection and repository authorization
 
-Three independent facts may be required for an operation:
+An operation may require all of the following independent facts:
 
-1. The user is authenticated as a Simplify user with a linked GitHub identity.
-2. The user has an active membership and the appropriate role in the target Simplify organization.
-3. The GitHub App installation can access the repository and the repository is explicitly linked to that organization.
+1. The user is authenticated as a Simplify user; a linked GitHub OAuth identity may be used for sign-in.
+2. The user has active membership and the appropriate permission in the target Simplify organization.
+3. The target organization has a valid GitHub account connection.
+4. A GitHub App installation authorized through that account can access the selected repository.
+5. The selected repository/ref resolves to the requested exact commit and declared manifest paths.
 
-None of these facts substitutes for the others.
-
-GitHub OAuth sign-in and GitHub App installation authorization remain separate flows, even if they share an application registration. Installation tokens and secrets are server-only.
+None of these facts substitutes for the others. GitHub OAuth sign-in and GitHub App installation authorization remain separate flows, even if they share an application registration. Installation tokens and secrets are server-only.
 
 ## 5. Visibility and public discovery
 
 Public assets can be browsed without authentication. Private assets require authorized organization membership and the relevant read permission. Internal assets may be restricted to specified organization roles or integrations.
 
-A public API must not reveal private asset identifiers, existence, documentation, preview descriptors, repository URLs or artifacts to unauthorized users.
-
 A public asset can be published by an organization while source code remains in a private GitHub repository. Simplify stores derived publication artifacts and provenance; access to those artifacts follows the asset's Simplify visibility policy.
 
 ## 6. Workspace position
 
-A workspace is not an MVP ownership or authorization entity.
+A workspace is not an MVP ownership or authorization entity. It may later be introduced as an optional organizational container for projects, collections or workflows. If implemented, it belongs to an organization and never replaces organization membership.
 
-It may be introduced later as an optional organizational container for grouping projects, collections or workflows. If implemented, it belongs to an organization. It must not replace organization membership or become an alternative ownership boundary.
-
-The existing localStorage workspace selector is only a development UI fixture. It carries no authority and must not be used to make security decisions.
+The existing localStorage workspace selector is only a development UI fixture. It carries no authority and must not be used for security decisions.
 
 ## 7. Authorization invariants
 
 - Every organization-owned record has an explicit organization owner.
 - A user cannot read, modify, publish or administer records in another organization without explicit access.
 - Removing membership revokes future access immediately according to session policy.
-- Repository association requires both Simplify permission and GitHub App repository access.
-- A repository cannot be linked to conflicting organization/library ownership records.
+- Connecting or disconnecting a GitHub account requires an authorized organization role.
+- Repository access is checked through the connected account's GitHub App installation for each source operation.
+- Repository selection does not create a permanent organization/repository ownership link.
+- A publication records an immutable source repository ID and commit SHA.
+- Disconnecting GitHub blocks future source operations but does not delete or invalidate prior publications.
 - Organization content survives member departure.
 - Private metadata and artifacts are never served from a public shared cache.
 - Ownership changes and privileged actions are auditable.
-- GitHub repository transfer, rename, deletion or permission revocation changes source connection state, not the owner of already published Simplify assets.
 
 ## 8. Implementation boundaries
 
 - Authentication provider/session handling belongs in the auth boundary.
 - Organization membership and permissions belong in the identity/organization domain.
 - PostgreSQL schema and migrations belong in the database package.
-- GitHub OAuth and App installation access belong in the GitHub integration.
-- Repository authorization and Simplify authorization are both checked by API/domain services.
-- Frontend Studio code consumes safe organization/member projections and cannot connect directly to database internals.
+- GitHub OAuth, account connection and App installation access belong in the GitHub integration.
+- Publication source selection and provenance belong to the publication/registry domain.
+- Frontend Studio code consumes safe organization/member/connection projections and cannot connect directly to database internals.
