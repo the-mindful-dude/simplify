@@ -219,26 +219,29 @@ A library may contain UI components, blocks, logic, integrations, recipes or tem
 
 A library should have:
 - A unique identity and publisher.
-- A connected source repository for the MVP.
+- An organization-owned publishing policy.
 - A version history and release policy.
 - One or more explicitly declared asset manifests.
 - Shared metadata, maintainers, licensing and documentation.
 - Declared compatibility and publishing configuration.
 
-A library release may group several compatible assets, but it must not collapse their identities or erase their independent version history. Repository membership is a source/collection relationship; it is not a substitute for asset identity.
+A library release may group several compatible assets, but it must not collapse their identities or erase their independent version history. Repository membership is a source/collection relationship captured by a publication, not a substitute for asset identity.
 
 ### 3.8 Organizations, publishers and ownership
 
 A Simplify organization is the primary ownership, membership, authorization and private-visibility boundary.
 
-Users authenticate to Simplify and may link a GitHub identity. They create or join organizations and receive permissions through organization membership and roles. Organization-owned assets, libraries, recipes and repository connections remain owned by the organization when an individual member leaves.
+Users authenticate to Simplify and may link a GitHub OAuth identity. They create or join organizations and receive permissions through organization membership and roles. Organization-owned assets, libraries, recipes and publication records remain owned by the organization when an individual member leaves.
 
-GitHub OAuth identity and GitHub App repository installation are separate:
-- OAuth links the GitHub identity to a Simplify user.
-- GitHub App installation authorizes access to selected repositories.
+Each Simplify organization connects a GitHub account (user or GitHub organization) as its GitHub integration. The account connection is the context for repository discovery and GitHub App authorization; it is not a repository association.
+
+GitHub OAuth identity, organization GitHub account connection and GitHub App installation are separate:
+- OAuth links an external identity to a Simplify user.
+- The organization connection identifies the GitHub account integrated with the Simplify organization.
+- GitHub App installation authorizes technical access to repositories in its scope.
 - Simplify organization membership and roles authorize operations against Simplify data.
 
-A repository link belongs to an authorized Simplify organization. A GitHub username or GitHub permission does not automatically grant Simplify organization permissions.
+Repositories are selected for individual validation or publication operations. A repository is not permanently linked as the organization's primary GitHub connection. Every publication records its selected repository and exact commit provenance.
 
 Personal publishing namespaces may be supported for individual creators. Workspaces may be added later as optional containers within an organization, but are not required for MVP ownership and are never an authorization boundary.
 
@@ -269,9 +272,9 @@ The registry must not contain hardcoded behavior for every individual asset or r
 
 #### MVP source boundary
 
-GitHub is the authoritative source for MVP source code, manifests and repository history. Simplify derives registry records and distribution artifacts from a linked repository and an exact commit SHA.
+GitHub is the authoritative source for MVP source code, manifests and repository history. Each Simplify organization connects a GitHub account as its GitHub integration. Authorized members select repositories for individual validation and publication operations; repository selection does not create a permanent repository-to-organization link.
 
-A repository's root library manifest explicitly lists the asset manifests it publishes. Ingestion reads only the declared root manifest, the explicitly listed asset manifests and the files those validated manifests declare.
+A root library manifest explicitly lists the asset manifests included in a publication. Ingestion reads only the declared root manifest, explicitly listed asset manifests and the files those validated manifests declare. Every source read is pinned to an exact commit SHA resolved from the selected ref.
 
 Production registry discovery must never:
 - Scan local/server filesystems to discover assets.
@@ -285,7 +288,7 @@ GitHub-specific API types and installation tokens remain in the GitHub adapter. 
 
 #### Immutable publication and derived data
 
-The search index and catalog are mutable projections. Versioned manifests and published artifacts are immutable. Every publication retains source repository identity, manifest path, exact commit SHA, publisher, validation result and integrity metadata.
+The search index and catalog are mutable projections. Versioned manifests and published artifacts are immutable. Every publication retains the organization GitHub account connection used for authorization, selected source repository identity, manifest path, exact commit SHA, publisher, validation result and integrity metadata.
 
 A published version must remain retrievable even if the source repository later changes or becomes inaccessible, subject to legal and security requirements. The registry must never serve the current repository state as though it were an older immutable version.
 
@@ -340,7 +343,7 @@ Studio is the organization-oriented management environment. It should provide:
 - Asset, library and recipe authoring.
 - Drafts, validation and preview status.
 - Release and publication history.
-- Repository connections and synchronization status.
+- Organization GitHub account connection, repository discovery and publication history.
 - Members, roles and organization settings.
 
 Studio operations are authorized by server-side organization membership and permissions. Hiding a navigation item is not an authorization mechanism.
@@ -351,25 +354,23 @@ The web application and CLI use the same registry and installation definitions. 
 
 ### 4.4 GitHub Integration
 
-GitHub is the primary source-control and library-development environment for simplify.dev.
+GitHub is the primary source-control and library-development environment for Simplify.
 
-The integration should allow developers to connect repositories to their simplify.dev accounts and publish libraries through familiar GitHub workflows.
+Each Simplify organization connects a GitHub account as its GitHub integration. The connection enables repository discovery and GitHub App authorization; repositories are selected per validation or publication operation rather than permanently linked to the organization.
 
 It is responsible for:
 
-- GitHub account authorization.
-- Repository discovery and selection.
-- Repository-to-library association.
-- Initial library setup.
-- Repository metadata synchronization.
-- Commit and tag tracking.
-- GitHub Actions publishing workflows.
-- Release synchronization.
-- Publishing validation.
-- Webhook processing.
-- Repository access and permission management.
+- Organization-level GitHub account connect, inspect, reconnect and disconnect.
+- GitHub App installation authorization and permission checks.
+- Repository discovery through the connected account.
+- Reading explicit manifest paths at exact commits.
+- Resolving branch, tag and release references to immutable commit SHAs.
+- Supplying source provenance to the publication pipeline.
+- Explicit publishing workflows from Studio, CLI and configured GitHub Actions.
+- Optional Release/tag webhook triggers under explicit organization policy.
+- Account, installation and repository lifecycle event processing.
 
-The integration should not attempt to replace GitHub's Git functionality.
+Ordinary pushes do not automatically synchronize registry assets or publish releases. The integration should not attempt to replace GitHub's Git functionality.
 
 Developers should continue using GitHub for commits, branches, pull requests, code reviews, issues, releases, and collaboration.
 
@@ -395,22 +396,23 @@ The integration should be designed around repository ownership, reproducible pub
 
 ### 5.1 Connecting GitHub
 
-A user authenticates to Simplify with a supported GitHub identity flow, links that identity to a Simplify user and selects a Simplify organization they are authorized to manage. The user then installs or authorizes the Simplify GitHub App for selected repositories and links a repository to the chosen organization.
+A user authenticates to Simplify and selects an organization they are authorized to manage. An authorized owner/admin connects a GitHub account (user or GitHub organization) as the organization's GitHub integration. The account connection is not a repository link.
 
 The connection flow should:
 1. Authenticate the user and resolve their Simplify account.
 2. Let the user select or create an authorized Simplify organization.
-3. Authorize the GitHub App for selected repositories using least-privilege permissions.
-4. Let an authorized organization member select a repository and link it to the organization.
-5. Inspect the repository's explicitly declared root library manifest or configured manifest paths.
-6. Read and validate only the asset manifests declared by the root manifest.
-7. Display detected assets, compatibility, validation and synchronization status.
+3. Connect the GitHub account to that organization with an explicit consent and authorization flow.
+4. Install or authorize the Simplify GitHub App for the account using least-privilege permissions.
+5. Discover repositories accessible through the connected account and App installation.
+6. Let an authorized publisher select a repository, ref and explicit manifest paths for a validation/publication operation.
+7. Resolve the selected ref to an exact commit SHA and read only the declared manifest and file paths.
+8. Display validation results and a publication preview before the authorized publish action.
 
-GitHub identity and GitHub App repository installation are separate concerns. A user being able to sign in with GitHub does not grant access to a Simplify organization or authorize a repository link. Simplify organization membership and roles are checked independently.
+GitHub OAuth identity, organization account connection and GitHub App installation are separate concerns. A user being able to sign in with GitHub does not grant access to a Simplify organization or authorize a publication. Simplify organization membership and roles are checked independently.
 
 Production repository ingestion must not recursively scan repository contents for arbitrary manifests and must not discover assets through local filesystem directories. The source adapter reads declared manifest and file paths at a specific GitHub commit SHA.
 
-Repository access is limited to the permissions required by the integration. Developers and organization owners can disconnect repositories or revoke GitHub App access. Revocation updates source connection state but does not silently rewrite previously published immutable versions.
+Disconnecting the organization's GitHub account or revoking App access blocks future source operations but does not silently rewrite historical publication provenance or invalidate already published immutable artifacts.
 
 ### 5.2 Creating a Library from GitHub
 
@@ -521,24 +523,25 @@ Each asset should have its own manifest describing its implementation and instal
 
 ### 5.5 Source of Truth
 
-For the MVP, the connected GitHub repository is the canonical source for library and asset source code, manifests and history. Simplify derives validated registry metadata, preview artifacts and immutable distribution artifacts from a repository and exact commit SHA.
+For the MVP, GitHub is the canonical source for library and asset source code, manifests and history. Each Simplify organization connects a GitHub account as its integration. Authorized members select repositories for individual validation and publication operations.
 
-Each synchronized or published asset version records:
-- Stable GitHub repository identity and URL.
+Each published asset version records:
 - Simplify organization and publisher identity.
+- Organization GitHub account connection ID used for authorization.
+- Stable GitHub repository identity and owner/name snapshot.
 - Explicit asset manifest path within the source repository.
-- Exact source commit SHA.
+- Requested ref and exact resolved source commit SHA.
 - Git tag or release when applicable.
 - Asset and optional library version.
 - Publication timestamp and authorized actor.
 - Validation and preview results.
 - Published artifact/source snapshot references and integrity metadata.
 
-The repository's root library manifest explicitly declares which asset manifests belong to the library. Ingestion reads only the root manifest, the listed asset manifests and the implementation, documentation and preview files those validated manifests declare.
+The repository's root library manifest explicitly declares which asset manifests belong to the publication. Ingestion reads only the root manifest, listed asset manifests and implementation, documentation and preview files those validated manifests declare. All reads are pinned to the exact commit SHA.
 
 Production registry discovery must never scan local/server filesystems, recursively scan repository trees for arbitrary manifests, infer assets from folder names or use the checked-in `registry/` directory as a production catalog. Local filesystem fixtures are permitted only for isolated tests or explicit local authoring tools.
 
-The registry must not depend on a repository's current ref to serve an older published version. Published versions are immutable and must remain reproducible even if the repository changes, a branch is deleted, or the repository becomes inaccessible, subject to legal and security requirements.
+The registry must not depend on a repository's current ref to serve an older published version. Published versions are immutable and must remain reproducible even if the repository changes, a branch is deleted, the organization disconnects its GitHub account, or the repository becomes inaccessible, subject to legal and security requirements.
 
 GitHub-specific SDK types and webhook payloads remain inside the GitHub adapter; the core asset model stays provider-neutral.
 
@@ -1001,22 +1004,22 @@ The publishing process should validate the manifest, verify referenced files, ch
 
 ### 7.4 Publishing a Library
 
-A library should be published from a known repository state.
+A library should be published from a known, immutable repository state. Publishing is an explicit action initiated through Studio, CLI or a configured GitHub Actions workflow.
 
 The recommended workflow is:
-
 1. Develop the library locally or through GitHub.
-2. Commit and push changes to the connected repository.
-3. Run validation through GitHub Actions.
-4. Create a Git tag or GitHub release for the intended version.
-5. Trigger the simplify.dev publishing workflow.
-6. Validate the library and its assets.
-7. Publish an immutable version to the registry.
-8. Make the published version available for discovery and installation.
+2. Commit and push changes using normal Git workflows.
+3. Connect the author's GitHub account to the target Simplify organization if it is not already connected.
+4. Select the source repository, branch/tag/release ref and explicit manifest paths for this publication.
+5. Resolve the selected ref to an exact commit SHA.
+6. Run the same authorization, manifest, dependency, compatibility, documentation and preview validation pipeline.
+7. Confirm publication with the required organization permission.
+8. Publish an immutable version to the registry.
+9. Make the published version available for discovery and installation.
 
-The simplify.dev website should display the publishing status and the corresponding GitHub commit, tag, or release.
+Ordinary pushes do not automatically synchronize registry assets or publish releases. A GitHub Release/tag event may initiate the same publication pipeline only when an explicit organization-level configuration enables that repository/ref. The event does not bypass authorization or validation.
 
-Publishing should not require developers to manually upload every source file through the website.
+The Simplify website should display publication status and the corresponding GitHub repository, exact commit, tag/release and actor. Publishing should not require developers to manually upload every source file through the website.
 
 ### 7.5 Library Versioning
 
@@ -1097,7 +1100,8 @@ Each library should have a dedicated page containing:
 
 - Library description and documentation.
 - Publisher information.
-- Connected GitHub repository.
+- Organization GitHub account connection status.
+- Source repositories used by published releases.
 - Available assets.
 - Latest published version.
 - Version history.
