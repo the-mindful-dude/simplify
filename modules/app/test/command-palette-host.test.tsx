@@ -10,7 +10,7 @@ beforeAll(() => {
       unobserve() {}
       disconnect() {}
     }
-        globalThis.ResizeObserver = ResizeObserver;
+    globalThis.ResizeObserver = ResizeObserver;
   }
   if (!window.HTMLElement.prototype.scrollIntoView) {
     window.HTMLElement.prototype.scrollIntoView = () => {};
