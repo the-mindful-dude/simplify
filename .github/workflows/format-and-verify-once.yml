@@ -1,0 +1,105 @@
+name: One-time format and verification
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - '.github/workflows/format-and-verify-once.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: one-time-format-and-verify-dev
+  cancel-in-progress: false
+
+jobs:
+  format-and-verify:
+    name: Format, verify and persist the cleaned tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: simplify
+          POSTGRES_USER: simplify
+          POSTGRES_PASSWORD: simplify
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U simplify -d simplify"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://simplify:simplify@localhost:5432/simplify
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Format and commit the current implementation
+        run: |
+          pnpm format
+          git add -A
+          git rm -f .github/workflows/format-and-verify-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "No formatting changes were required."
+            exit 0
+          fi
+          git commit -m "style: format current implementation"
+          git push origin HEAD:dev
+
+      - name: Verify formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Enforce architecture boundaries
+        run: node scripts/checks/boundaries.mjs
+
+      - name: Verify ESLint gates
+        run: node scripts/checks/eslint-gates.self-test.mjs
+
+      - name: Verify migration consistency and apply migrations
+        run: |
+          pnpm --filter @simplify-dev/database db:generate
+          if [ -n "$(git status --porcelain -- packages/database/drizzle)" ]; then
+            git status --short -- packages/database/drizzle
+            echo "Generated migration metadata differs from the committed schema."
+            exit 1
+          fi
+          pnpm --filter @simplify-dev/database db:migrate
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Run complete test suite
+        run: pnpm test
+
+      - name: Run PostgreSQL integration suite explicitly
+        run: pnpm --filter @simplify-dev/database test
+
+      - name: Build all workspace packages
+        run: pnpm build
+
+      - name: Build production web container
+        run: docker build --target runner -t simplify-web:ci .
