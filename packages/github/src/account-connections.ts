@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { GitHubIntegrationError } from './errors.js';
-import type { GitHubAppClient, GitHubInstallation, GitHubRepositorySummary } from './ports.js';
+import type {
+  GitHubAppClient,
+  GitHubInstallation,
+  GitHubRepositorySummary,
+  InstallationLifecycleEvent,
+} from './ports.js';
 
 export type GitHubAccountType = 'User' | 'Organization';
 export type GitHubAccountConnectionStatus = 'active' | 'suspended' | 'revoked' | 'disconnected';
@@ -21,6 +26,7 @@ export interface GitHubAccountConnection {
 
 export interface GitHubAccountConnectionStore {
   findByOrganizationId(organizationId: string): Promise<GitHubAccountConnection | undefined>;
+  findByInstallationId(installationId: number): Promise<readonly GitHubAccountConnection[]>;
   save(connection: GitHubAccountConnection): Promise<void>;
 }
 
@@ -158,6 +164,77 @@ export class GitHubAccountConnectionService {
     return updated;
   }
 
+  /**
+   * Applies signed GitHub installation lifecycle events to every Simplify
+   * organization using that installation. Repository-access events are not
+   * connection changes; repository discovery always reads the live installation.
+   */
+  async applyInstallationLifecycleEvent(
+    event: InstallationLifecycleEvent,
+  ): Promise<readonly GitHubAccountConnection[]> {
+    if (event.event !== 'installation' || event.installationId === undefined) return [];
+
+    const connections = await this.store.findByInstallationId(event.installationId);
+    const updatedConnections: GitHubAccountConnection[] = [];
+
+    for (const previous of connections) {
+      if (previous.status === 'disconnected') {
+        updatedConnections.push(previous);
+        continue;
+      }
+      if (
+        (event.accountId && event.accountId !== previous.githubAccountId) ||
+        (event.accountType && event.accountType !== previous.accountType)
+      ) {
+        throw new GitHubIntegrationError(
+          'account_mismatch',
+          'The installation webhook account does not match the stored organization connection.',
+        );
+      }
+
+      let status = previous.status;
+      if (event.action === 'deleted') {
+        status = 'revoked';
+      } else if (event.action === 'suspend') {
+        status = 'suspended';
+      } else if (event.action === 'unsuspend') {
+        try {
+          const installation = await this.appClient.getInstallation(previous.installationId);
+          verifyInstallation(installation, previous.githubAccountId, previous.accountType);
+          status = 'active';
+        } catch (error) {
+          if (error instanceof GitHubIntegrationError && error.code === 'installation_not_found') {
+            status = 'revoked';
+          } else if (
+            error instanceof GitHubIntegrationError &&
+            error.code === 'installation_suspended'
+          ) {
+            status = 'suspended';
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        updatedConnections.push(previous);
+        continue;
+      }
+
+      if (status === previous.status) {
+        updatedConnections.push(previous);
+        continue;
+      }
+      const updated: GitHubAccountConnection = {
+        ...previous,
+        status,
+        updatedAt: this.now().toISOString(),
+      };
+      await this.store.save(updated);
+      updatedConnections.push(updated);
+    }
+
+    return updatedConnections;
+  }
+
   async disconnect(organizationInput: string): Promise<GitHubAccountConnection> {
     const organizationId = organizationIdOf(organizationInput);
     const previous = await this.store.findByOrganizationId(organizationId);
@@ -212,6 +289,12 @@ export class InMemoryGitHubAccountConnectionStore implements GitHubAccountConnec
 
   async findByOrganizationId(organizationId: string): Promise<GitHubAccountConnection | undefined> {
     return this.connections.get(organizationId);
+  }
+
+  async findByInstallationId(installationId: number): Promise<readonly GitHubAccountConnection[]> {
+    return [...this.connections.values()].filter(
+      (connection) => connection.installationId === installationId,
+    );
   }
 
   async save(connection: GitHubAccountConnection): Promise<void> {

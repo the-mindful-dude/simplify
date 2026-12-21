@@ -259,6 +259,29 @@ describe('webhook lifecycle dispatch', () => {
     ]);
   });
 
+  it('normalizes installation account id and type for lifecycle authorization', async () => {
+    const port = new RecordingEventPort();
+    const { handle } = handlerWith(port);
+    const body = JSON.stringify({
+      action: 'deleted',
+      installation: {
+        id: 9,
+        account: { id: 101, login: 'simplify-dev', type: 'Organization' },
+      },
+    });
+
+    await handle(body, headers('installation', 'installation-identity-1', body));
+
+    expect(port.installationEvents).toMatchObject([
+      {
+        installationId: 9,
+        account: 'simplify-dev',
+        accountId: '101',
+        accountType: 'Organization',
+      },
+    ]);
+  });
+
   it('dispatches installation_repositories added and removed ids', async () => {
     const port = new RecordingEventPort();
     const { handle } = handlerWith(port);

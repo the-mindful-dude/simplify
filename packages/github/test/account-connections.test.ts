@@ -132,6 +132,98 @@ describe('organization GitHub account connection lifecycle', () => {
     await expect(connections.inspect('org_123')).rejects.toMatchObject({ code: 'auth_failed' });
   });
 
+  it('applies signed installation deletion and suspension lifecycle events', async () => {
+    const { connections } = setup();
+    await connections.connect(input);
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'suspend',
+        installationId: 77,
+        accountId: '9001',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).resolves.toMatchObject([{ status: 'suspended' }]);
+    await expect(connections.requireActiveConnection('org_123')).rejects.toMatchObject({
+      code: 'account_connection_inactive',
+    });
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'deleted',
+        installationId: 77,
+        accountId: '9001',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).resolves.toMatchObject([{ status: 'revoked' }]);
+  });
+
+  it('revalidates an installation before restoring a suspended connection', async () => {
+    const client = new FakeClient();
+    const { connections } = setup(client);
+    await connections.connect(input);
+    await connections.applyInstallationLifecycleEvent({
+      event: 'installation',
+      action: 'suspend',
+      installationId: 77,
+      accountId: '9001',
+      accountType: 'Organization',
+      repositoryIds: [],
+    });
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'unsuspend',
+        installationId: 77,
+        accountId: '9001',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).resolves.toMatchObject([{ status: 'active' }]);
+  });
+
+  it('does not reconnect disconnected organizations or react to repository-scope events', async () => {
+    const { connections } = setup();
+    await connections.connect(input);
+    await connections.disconnect('org_123');
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'unsuspend',
+        installationId: 77,
+        accountId: '9001',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).resolves.toMatchObject([{ status: 'disconnected' }]);
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation_repositories',
+        action: 'removed',
+        installationId: 77,
+        repositoryIds: ['12345'],
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('rejects installation webhook account identity mismatches', async () => {
+    const { connections } = setup();
+    await connections.connect(input);
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'deleted',
+        installationId: 77,
+        accountId: 'other-account',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).rejects.toMatchObject({ code: 'account_mismatch' });
+    await expect(connections.inspect('org_123')).resolves.toMatchObject({ status: 'active' });
+  });
+
   it('marks a missing installation revoked and blocks repository discovery', async () => {
     const client = new FakeClient();
     const { connections } = setup(client);

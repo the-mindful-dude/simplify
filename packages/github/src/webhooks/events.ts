@@ -100,6 +100,12 @@ export function toInstallationLifecycleEvent(
   const account = installation ? asRecord(installation['account']) : undefined;
   const installationId = installation ? readNumber(installation['id']) : undefined;
   const accountLogin = account ? readString(account['login']) : undefined;
+  const accountId = account ? readId(account['id']) : undefined;
+  const accountTypeValue = account ? readString(account['type']) : undefined;
+  const accountType =
+    accountTypeValue === 'User' || accountTypeValue === 'Organization'
+      ? accountTypeValue
+      : undefined;
 
   return {
     event: eventName,
@@ -111,5 +117,7 @@ export function toInstallationLifecycleEvent(
     ],
     ...(installationId !== undefined ? { installationId } : {}),
     ...(accountLogin ? { account: accountLogin } : {}),
+    ...(accountId ? { accountId } : {}),
+    ...(accountType ? { accountType } : {}),
   };
 }

@@ -113,6 +113,8 @@ export interface InstallationLifecycleEvent {
   readonly action: string;
   readonly installationId?: number;
   readonly account?: string;
+  readonly accountId?: string;
+  readonly accountType?: 'User' | 'Organization';
   readonly repositoryIds: readonly string[];
 }
 
