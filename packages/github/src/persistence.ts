@@ -11,7 +11,9 @@ import type { WebhookDeliveryStore } from './ports.js';
  * Creates a durable webhook delivery store backed by the shared PostgreSQL pool.
  * The database package owns the connection and migration lifecycle.
  */
-export function createPostgresWebhookDeliveryStore(connectionString?: string): WebhookDeliveryStore {
+export function createPostgresWebhookDeliveryStore(
+  connectionString?: string,
+): WebhookDeliveryStore {
   return createWebhookDeliveryStore(connectionString);
 }
 

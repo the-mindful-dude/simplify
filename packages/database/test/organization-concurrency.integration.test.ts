@@ -2,10 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 
-import {
-  OrganizationMembershipService,
-  OrganizationService,
-} from '@simplify-dev/organizations';
+import { OrganizationMembershipService, OrganizationService } from '@simplify-dev/organizations';
 
 import { createDatabase } from '../src/client.js';
 import { createPostgresOrganizationStore } from '../src/organization-store.js';
@@ -70,7 +67,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL organization concurrency', () => {
         .from(organizationMemberships)
         .where(eq(organizationMemberships.organizationId, organization.id));
       expect(
-        remainingOwners.filter((membership) => membership.role === 'owner' && membership.status === 'active'),
+        remainingOwners.filter(
+          (membership) => membership.role === 'owner' && membership.status === 'active',
+        ),
       ).toHaveLength(1);
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organization.id));

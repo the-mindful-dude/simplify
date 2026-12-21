@@ -45,7 +45,11 @@ export interface OrganizationMembership {
 }
 
 export type OrganizationAuditAction =
-  'organization.created' | 'membership.invited' | 'membership.accepted' | 'membership.role_changed' | 'membership.removed';
+  | 'organization.created'
+  | 'membership.invited'
+  | 'membership.accepted'
+  | 'membership.role_changed'
+  | 'membership.removed';
 
 export interface OrganizationAuditEvent {
   readonly id: string;

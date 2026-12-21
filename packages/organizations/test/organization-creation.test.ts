@@ -21,7 +21,8 @@ class OrganizationMemoryStore implements OrganizationStore {
     const transaction: OrganizationTransaction = {
       lockOrganization: async () => undefined,
       createOrganization: async (organization) => {
-        if ([...organizations.values()].some((item) => item.slug === organization.slug)) return false;
+        if ([...organizations.values()].some((item) => item.slug === organization.slug))
+          return false;
         organizations.set(organization.id, organization);
         return true;
       },

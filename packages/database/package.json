@@ -11,7 +11,10 @@
       "import": "./dist/server.js"
     }
   },
-  "files": ["dist", "drizzle"],
+  "files": [
+    "dist",
+    "drizzle"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "eslint src test",

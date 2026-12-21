@@ -22,7 +22,6 @@ describe.skipIf(!databaseUrl)('PostgreSQL persistence integration', () => {
     await database?.client.end({ timeout: 5 });
   });
 
-
   it('creates an organization with its first owner and audit event atomically', async () => {
     if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
     const store = createPostgresOrganizationStore(database.db);

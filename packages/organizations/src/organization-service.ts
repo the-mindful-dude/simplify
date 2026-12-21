@@ -59,7 +59,10 @@ export class OrganizationService {
   ): Promise<{ readonly organization: Organization; readonly membership: OrganizationMembership }> {
     const userId = input.userId.trim();
     if (!userId || userId.length > 128) {
-      throw new OrganizationAuthorizationError('invalid_input', 'A valid creator user ID is required.');
+      throw new OrganizationAuthorizationError(
+        'invalid_input',
+        'A valid creator user ID is required.',
+      );
     }
 
     const name = normalizeName(input.name);

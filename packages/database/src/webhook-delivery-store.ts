@@ -64,10 +64,7 @@ export function createPostgresWebhookDeliveryStore(
             eq(webhookDeliveries.status, 'failed'),
             and(
               eq(webhookDeliveries.status, 'processing'),
-              lte(
-                webhookDeliveries.claimedAt,
-                new Date(claimedAt.getTime() - 5 * 60 * 1000),
-              ),
+              lte(webhookDeliveries.claimedAt, new Date(claimedAt.getTime() - 5 * 60 * 1000)),
             ),
           )!,
         })

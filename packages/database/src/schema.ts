@@ -90,7 +90,10 @@ export const githubAccountConnections = pgTable(
     uniqueIndex('github_account_connections_org_unique').on(table.organizationId),
     index('github_account_connections_installation_idx').on(table.installationId),
     index('github_account_connections_account_idx').on(table.githubAccountId),
-    check('github_account_connections_type_check', sql`${table.accountType} in ('User', 'Organization')`),
+    check(
+      'github_account_connections_type_check',
+      sql`${table.accountType} in ('User', 'Organization')`,
+    ),
     check(
       'github_account_connections_status_check',
       sql`${table.status} in ('active', 'suspended', 'revoked', 'disconnected')`,

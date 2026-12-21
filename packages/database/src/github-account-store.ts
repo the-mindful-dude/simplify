@@ -104,7 +104,9 @@ export function createPostgresGitHubAccountConnectionStore(
               status: connection.status,
               connectedAt: new Date(connection.connectedAt),
               updatedAt: new Date(connection.updatedAt),
-              disconnectedAt: connection.disconnectedAt ? new Date(connection.disconnectedAt) : null,
+              disconnectedAt: connection.disconnectedAt
+                ? new Date(connection.disconnectedAt)
+                : null,
             })
             .onConflictDoUpdate({
               target: githubAccountConnections.organizationId,
@@ -117,7 +119,9 @@ export function createPostgresGitHubAccountConnectionStore(
                 status: connection.status,
                 connectedAt: new Date(connection.connectedAt),
                 updatedAt: new Date(connection.updatedAt),
-                disconnectedAt: connection.disconnectedAt ? new Date(connection.disconnectedAt) : null,
+                disconnectedAt: connection.disconnectedAt
+                  ? new Date(connection.disconnectedAt)
+                  : null,
               },
             });
         }
