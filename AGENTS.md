@@ -433,10 +433,10 @@ These constraints supersede conflicting earlier scaffolding language and apply t
 
 ### GitHub-backed MVP source of truth
 - GitHub is the MVP source of truth for source code, manifests and repository history. Each synchronization/publication is bound to an exact commit SHA.
-- A linked repository must explicitly declare its library and asset manifests. Production ingestion reads only the root manifest, listed asset manifests and files declared by validated manifests through the GitHub adapter.
+- Each Simplify organization connects a GitHub account as its GitHub integration. Repositories are selected per validation/publication operation and each selected source must explicitly declare its library and asset manifests. Production ingestion reads only the root manifest, listed asset manifests and files declared by validated manifests through the GitHub adapter.
 - Never recursively scan repository trees for arbitrary manifests. Never scan a server/local filesystem or a checked-in registry directory to discover production assets.
 - Local filesystem registry fixtures may be used only by isolated tests or explicit local authoring tools. They are not a production fallback or catalog source.
-- Push synchronization is automatic only for repositories already linked to an authorized Simplify organization and only for explicitly declared assets. Stable publication remains separately authorized and immutable.
+- Publishing is explicit through Studio, CLI or configured GitHub Actions. Ordinary pushes do not automatically synchronize or publish assets. A configured GitHub Release/tag event may initiate publication only under explicit organization policy and the same authorization pipeline.
 
 ### UI and registry separation
 - `packages/ui` is the platform's own design-system/UI implementation used by the website and Studio. It is not a registry asset library and must never be auto-discovered, indexed or published as registry content.
@@ -791,7 +791,7 @@ Every applicable change must pass:
 
 Inspect repository scripts before running commands. Use actual configured commands and never claim a check passed unless it was executed and its result verified. Advisory gates may be used only while implementing remediation and must not support completion claims.
 
-Before implementation, establish the relevant baseline. Before completion, the coordinator must run all applicable repository-wide checks, not merely rely on subagent-level verification.
+Before implementation, establish the relevant baseline. Before completion, the primary agent must run all applicable repository-wide checks, not merely rely on optional subagent-level verification.
 
 Expected coverage includes:
 
@@ -957,7 +957,7 @@ Never force-push, amend published commits, rewrite shared history, or delete bra
 
 Do not open pull requests unless explicitly requested.
 
-Subagents must never commit, push, or open pull requests. The coordinator owns all Git operations.
+When subagents are used, they must never commit, push, or open pull requests. The primary agent owns all Git operations.
 
 ### 14\. Definition of Done
 
