@@ -29,6 +29,8 @@ export class InMemoryRepositoryLinkStore implements RepositoryLinkStore {
   }
 }
 
+const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60 * 1000;
+
 export class InMemoryWebhookDeliveryStore implements WebhookDeliveryStore {
   private readonly deliveries = new Map<string, WebhookDeliveryRecord>();
 
@@ -44,8 +46,18 @@ export class InMemoryWebhookDeliveryStore implements WebhookDeliveryStore {
   async claim(record: WebhookDeliveryRecord): Promise<boolean> {
     // No await between the check and the write: within a single event-loop
     // turn no other caller can interleave, so only one claimant can win.
-    if (this.deliveries.has(record.deliveryId)) {
-      return false;
+    const existing = this.deliveries.get(record.deliveryId);
+    if (existing?.status === 'processed') return false;
+    if (existing?.status === 'processing') {
+      const claimedAt = Date.parse(existing.receivedAt);
+      const now = Date.parse(record.receivedAt);
+      if (
+        Number.isFinite(claimedAt) &&
+        Number.isFinite(now) &&
+        now - claimedAt < WEBHOOK_PROCESSING_LEASE_MS
+      ) {
+        return false;
+      }
     }
     this.deliveries.set(record.deliveryId, record);
     return true;

@@ -81,7 +81,7 @@ export interface WebhookDeliveryRecord {
   readonly deliveryId: string;
   readonly event: string;
   readonly receivedAt: string;
-  readonly status: 'processed' | 'failed';
+  readonly status: 'processing' | 'processed' | 'failed';
   readonly error?: string;
 }
 
@@ -90,10 +90,11 @@ export interface WebhookDeliveryStore {
   /**
    * Atomically reserves a delivery id.
    *
-   * Returns `true` when this caller owns the delivery and `false` when it was
-   * already claimed. Implementations must not interleave an await between the
-   * membership check and the reservation, or concurrent duplicates can both
-   * be processed.
+   * Returns `true` when this caller owns the delivery and `false` when another
+   * live attempt or a completed delivery already owns it. Failed deliveries may
+   * be retried. Processing claims expire after five minutes so a crashed worker
+   * cannot permanently block GitHub retries. Implementations must reserve the
+   * delivery atomically (for example with a conditional insert/upsert).
    */
   claim(record: WebhookDeliveryRecord): Promise<boolean>;
 }
