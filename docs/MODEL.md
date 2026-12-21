@@ -392,7 +392,7 @@ The token system should remain independent of React and capable of generating fr
 
 GitHub should be the first-class environment for creating and maintaining libraries.
 
-The integration should be designed around repository ownership, reproducible publishing, and clear version relationships.
+The integration should be designed around organization-level GitHub account connections, publication-scoped repository selection, reproducible publishing and clear version relationships.
 
 ### 5.1 Connecting GitHub
 
@@ -646,7 +646,7 @@ The publishing Action should:
 
 The Action should fail clearly when validation or publication fails.
 
-### 5.8 Automatic Synchronization
+### 5.8 Webhooks and Explicit Publication
 
 GitHub is connected at the Simplify organization level through a GitHub account (user or GitHub organization). Repository selection happens per validation or publication operation; it does not create a permanent repository-to-organization link.
 
@@ -658,7 +658,7 @@ Webhook processing must be authenticated, bounded, idempotent and resilient to r
 
 ### 5.9 GitHub Features Remain Available
 
-Connecting a repository to simplify.dev should not restrict how developers use GitHub.
+Connecting a GitHub account to a Simplify organization should not restrict how developers use GitHub.
 
 Developers should continue to use:
 
@@ -678,11 +678,11 @@ simplify.dev should complement these capabilities.
 
 A developer should not have to edit source code through the simplify.dev website or use simplify.dev as their only library development environment.
 
-The website should provide library management, discovery, configuration, and publishing visibility while GitHub remains the primary development environment.
+The website should provide library management, discovery, configuration and publishing visibility while GitHub remains the primary development environment.
 
 ### 5.10 Future Source Providers
 
-GitHub is the only production source provider for the MVP. A CLI command or GitHub Actions workflow may trigger validation or publication, but the source revision must resolve to an authorized repository linked to a Simplify organization and an exact commit SHA. The CLI does not upload arbitrary unlinked local source as an alternate production registry source.
+GitHub is the only production source provider for the MVP. A CLI command or GitHub Actions workflow may trigger validation or publication, but the source revision must resolve to a repository discovered through the organization's connected GitHub account and authorized GitHub App installation, pinned to an exact commit SHA. Repository selection is scoped to the publication; the CLI does not upload arbitrary unlinked local source as an alternate production registry source.
 
 The core source-repository contract should remain provider-neutral so other hosting providers may be supported after the MVP. A future provider adapter must implement the same explicit manifest declaration, immutable revision, authorization, validation, provenance and file integrity contracts.
 
