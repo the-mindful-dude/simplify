@@ -19,22 +19,22 @@ Libraries are collections of assets, not an additional asset kind.
 
 Every asset manifest must describe:
 
-| Area | Required information |
-| --- | --- |
-| Identity | Stable asset ID, kind, publisher-qualified address and display name. |
-| Description | Purpose, summary and supported use cases. |
-| Version | Immutable semantic version. |
-| License | License identifier and attribution. |
-| Targets | Language, framework, runtime and platform compatibility. |
-| Implementations | Target-specific entry points and installation modes. |
-| Files | Explicit relative content paths and file roles. |
-| Dependencies | Other Simplify assets, packages and required capabilities. |
-| Installation | Package, source or hybrid strategy and declarative setup. |
-| Configuration | Required values, safe examples, environment and configuration changes. |
-| Documentation | Structured usage documentation and references. |
-| Preview | Type-appropriate preview descriptor and scenarios. |
-| Provenance | Repository identity, manifest path, exact source commit and publication integrity. |
-| Extensions | Namespaced, schema-validated metadata for specialized asset behavior. |
+| Area            | Required information                                                               |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Identity        | Stable asset ID, kind, publisher-qualified address and display name.               |
+| Description     | Purpose, summary and supported use cases.                                          |
+| Version         | Immutable semantic version.                                                        |
+| License         | License identifier and attribution.                                                |
+| Targets         | Language, framework, runtime and platform compatibility.                           |
+| Implementations | Target-specific entry points and installation modes.                               |
+| Files           | Explicit relative content paths and file roles.                                    |
+| Dependencies    | Other Simplify assets, packages and required capabilities.                         |
+| Installation    | Package, source or hybrid strategy and declarative setup.                          |
+| Configuration   | Required values, safe examples, environment and configuration changes.             |
+| Documentation   | Structured usage documentation and references.                                     |
+| Preview         | Type-appropriate preview descriptor and scenarios.                                 |
+| Provenance      | Repository identity, manifest path, exact source commit and publication integrity. |
+| Extensions      | Namespaced, schema-validated metadata for specialized asset behavior.              |
 
 ## Asset identity
 
@@ -73,6 +73,7 @@ Installation must be declarative. Manifests must not request arbitrary lifecycle
 An asset must provide structured documentation appropriate to its kind and target. Documentation must explain purpose, prerequisites, installation, configuration, usage, customization, limitations and troubleshooting.
 
 Every published asset must declare a meaningful preview:
+
 - UI components and blocks provide an interactive visual preview.
 - Recipes preview the composed result.
 - Logic and integration assets provide a contract harness, controlled demonstration or executable scenario.
@@ -82,6 +83,7 @@ A preview must correspond to the actual version being published. It must use saf
 ## Provenance
 
 Each synchronized or published asset version records:
+
 - Stable repository identity and repository URL.
 - Manifest path within the source repository.
 - Exact source commit SHA.

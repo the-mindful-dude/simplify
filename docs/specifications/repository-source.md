@@ -19,6 +19,7 @@ User OAuth identity, Simplify organization membership, the organization's GitHub
 ## Repository source selection
 
 An authorized organization member selects a repository for a validation or publication operation. The selection records:
+
 - The owning Simplify organization and its GitHub account connection.
 - Stable GitHub repository ID and owner/name/URL snapshot.
 - Requested branch, tag or release reference.
@@ -32,6 +33,7 @@ Repository selection is not a permanent organization/repository link. Do not cre
 ## Explicit manifest declarations
 
 A selected repository must declare its Simplify assets through a root library manifest or an explicit set of manifest paths. Simplify reads only:
+
 - The declared library manifest.
 - The explicitly referenced asset manifests.
 - Files declared by validated asset manifests, such as implementation, structured documentation and preview content.

@@ -37,9 +37,9 @@ The current registry access path is filesystem-backed. It is not yet the hosted 
 
 The target user workflow is a copyable command from an asset or recipe page, for example:
 
-~~~bash
+```bash
 pnpm dlx @simplify-dev/cli add @publisher/blocks/agent-chat
-~~~
+```
 
 The hosted CLI will use the same remote registry API contract as the website. The local filesystem client is not a production fallback.
 

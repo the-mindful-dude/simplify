@@ -7,6 +7,7 @@ Status: target MVP integration contract. Implementation is tracked in [#17](http
 A Simplify organization connects a GitHub account as its GitHub integration. This is an organization-level account connection, not a repository connection.
 
 Use these terms consistently:
+
 - **GitHub OAuth identity:** an external GitHub user identity linked to a Simplify user, potentially used for sign-in.
 - **Organization GitHub account connection:** the GitHub user or GitHub organization account integrated with one Simplify organization.
 - **GitHub App installation:** technical authorization granted by GitHub for the app to access repositories within the installation scope.
@@ -29,6 +30,7 @@ Do not use repository-link terminology for the organization-level GitHub integra
 Connecting, reconnecting, inspecting privileged details or disconnecting requires an authenticated Simplify user with the appropriate organization permission.
 
 Repository discovery and publication require independent verification of:
+
 1. Current Simplify user session.
 2. Active organization membership and required permission.
 3. Active organization GitHub account connection.
@@ -42,14 +44,14 @@ Never infer Simplify permissions from GitHub account ownership or repository adm
 
 Recommended connection states:
 
-| State | Meaning | Allowed next states |
-| --- | --- | --- |
-| `pending` | Connection flow started but not yet verified. | `active`, `failed`, `disconnected` |
-| `active` | Account identity and required installation access are verified. | `degraded`, `revoked`, `disconnected` |
-| `degraded` | Some repositories/permissions are unavailable; account connection still exists. | `active`, `revoked`, `disconnected` |
-| `revoked` | GitHub installation or account authorization has been revoked or suspended. | `pending`, `disconnected` |
-| `failed` | Initial connection could not be completed. | `pending`, `disconnected` |
-| `disconnected` | Organization intentionally removed the integration. | `pending` |
+| State          | Meaning                                                                         | Allowed next states                   |
+| -------------- | ------------------------------------------------------------------------------- | ------------------------------------- |
+| `pending`      | Connection flow started but not yet verified.                                   | `active`, `failed`, `disconnected`    |
+| `active`       | Account identity and required installation access are verified.                 | `degraded`, `revoked`, `disconnected` |
+| `degraded`     | Some repositories/permissions are unavailable; account connection still exists. | `active`, `revoked`, `disconnected`   |
+| `revoked`      | GitHub installation or account authorization has been revoked or suspended.     | `pending`, `disconnected`             |
+| `failed`       | Initial connection could not be completed.                                      | `pending`, `disconnected`             |
+| `disconnected` | Organization intentionally removed the integration.                             | `pending`                             |
 
 State transitions must be auditable and idempotent. Webhooks may update observed installation state, but only an authorized organization action may initiate a new account connection or intentionally disconnect it.
 
@@ -58,6 +60,7 @@ State transitions must be auditable and idempotent. Webhooks may update observed
 Repository discovery queries GitHub using the connected account and valid App installation context. Results are paginated and include stable repository ID, owner/name, visibility, archived status, default branch and permission capability where available.
 
 Discovery does not create repository-link records. A user selects a repository in the context of a draft, validation request or publication request. The selection must capture:
+
 - Stable repository ID and owner/name snapshot.
 - Requested branch, tag or release ref.
 - Resolved exact commit SHA.
@@ -80,6 +83,7 @@ Ordinary push events do not trigger asset synchronization or publication. A Rele
 ## 7. Disconnect and recovery
 
 Disconnecting an account connection:
+
 - Requires the relevant organization permission.
 - Revokes or removes the integration's installation credentials according to GitHub's supported lifecycle.
 - Stops repository discovery and future publication using that connection.

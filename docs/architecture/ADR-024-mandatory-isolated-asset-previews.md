@@ -10,6 +10,7 @@ Preview is a primary part of asset discovery and user trust. Developers must be 
 ## Decision
 
 Every published asset declares a preview appropriate to its kind and target:
+
 - UI components and blocks provide interactive visual previews.
 - Recipes provide a preview of the composed result.
 - Logic and integration assets provide meaningful contract harnesses or controlled demonstrations.

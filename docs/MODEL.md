@@ -16,6 +16,7 @@ The platform is built around four principles:
 The initial implementation focuses on TypeScript, React and Next.js. The asset model, registry and installation contracts must remain extensible to other languages and frameworks.
 
 Simplify consists of:
+
 1. A registry and distribution service for asset identity, discovery, versions, validation and immutable artifacts.
 2. A CLI for project detection, dependency resolution, asset installation, validation and publishing workflows.
 3. A public website for anonymous discovery, structured documentation, previews and copyable installation commands.
@@ -183,6 +184,7 @@ For example, a complete AI-agent recipe could compose:
 Each of those assets can be discovered, inspected and installed independently. The recipe describes how they work together without copying their source implementations.
 
 A recipe manifest must declare:
+
 - Required and optional asset dependencies with version constraints.
 - The role of each dependency in the composition.
 - Capability bindings and compatible alternatives.
@@ -218,6 +220,7 @@ A library is a distributable collection of related assets. It is not itself an a
 A library may contain UI components, blocks, logic, integrations, recipes or templates. Each asset remains independently identifiable, versioned and installable where its manifest declares a supported installation mode.
 
 A library should have:
+
 - A unique identity and publisher.
 - An organization-owned publishing policy.
 - A version history and release policy.
@@ -236,6 +239,7 @@ Users authenticate to Simplify and may link a GitHub OAuth identity. They create
 Each Simplify organization connects a GitHub account (user or GitHub organization) as its GitHub integration. The account connection is the context for repository discovery and GitHub App authorization; it is not a repository association.
 
 GitHub OAuth identity, organization GitHub account connection and GitHub App installation are separate:
+
 - OAuth links an external identity to a Simplify user.
 - The organization connection identifies the GitHub account integrated with the Simplify organization.
 - GitHub App installation authorizes technical access to repositories in its scope.
@@ -256,6 +260,7 @@ The registry is the central asset discovery, validation, versioning and distribu
 It stores and serves metadata describing assets, libraries, recipes, implementations and their immutable published versions. The common asset contract describes identity, publisher, kind, version, license, targets, dependencies, capabilities, declared files, installation, configuration, structured documentation, preview and source provenance.
 
 The registry is responsible for:
+
 - Asset and publisher-qualified identity.
 - Public discovery and private-visibility metadata.
 - Search, filtering and compatibility information.
@@ -277,6 +282,7 @@ GitHub is the authoritative source for MVP source code, manifests and repository
 A root library manifest explicitly lists the asset manifests included in a publication. Ingestion reads only the declared root manifest, explicitly listed asset manifests and the files those validated manifests declare. Every source read is pinned to an exact commit SHA resolved from the selected ref.
 
 Production registry discovery must never:
+
 - Scan local/server filesystems to discover assets.
 - Recursively scan repository trees for arbitrary manifests.
 - Infer assets from folders or file names.
@@ -323,6 +329,7 @@ The web application has two distinct experiences with separate layouts, navigati
 #### Public website
 
 The public website is a discovery and documentation platform. It should provide:
+
 - Product landing page explaining the purpose and workflow.
 - Anonymous public registry exploration and search.
 - Publisher-qualified asset and recipe detail pages.
@@ -339,6 +346,7 @@ The public homepage must not be a registry listing inside the authenticated dash
 #### Authenticated Studio
 
 Studio is the organization-oriented management environment. It should provide:
+
 - Organization selection and overview.
 - Asset, library and recipe authoring.
 - Drafts, validation and preview status.
@@ -400,6 +408,7 @@ The integration should be designed around organization-level GitHub account conn
 A user authenticates to Simplify and selects an organization they are authorized to manage. An authorized owner/admin connects a GitHub account (user or GitHub organization) as the organization's GitHub integration. The account connection is not a repository link.
 
 The connection flow should:
+
 1. Authenticate the user and resolve their Simplify account.
 2. Let the user select or create an authorized Simplify organization.
 3. Connect the GitHub account to that organization with an explicit consent and authorization flow.
@@ -521,6 +530,7 @@ Each asset should have its own manifest describing its implementation and instal
 For the MVP, GitHub is the canonical source for library and asset source code, manifests and history. Each Simplify organization connects a GitHub account as its integration. Authorized members select repositories for individual validation and publication operations.
 
 Each published asset version records:
+
 - Simplify organization and publisher identity.
 - Organization GitHub account connection ID used for authorization.
 - Stable GitHub repository identity and owner/name snapshot.
@@ -1002,6 +1012,7 @@ The publishing process should validate the manifest, verify referenced files, ch
 A library should be published from a known, immutable repository state. Publishing is an explicit action initiated through Studio, CLI or a configured GitHub Actions workflow.
 
 The recommended workflow is:
+
 1. Develop the library locally or through GitHub.
 2. Commit and push changes using normal Git workflows.
 3. Connect the author's GitHub account to the target Simplify organization if it is not already connected.
@@ -1116,6 +1127,7 @@ Preview is a required capability of the Simplify registry and publishing pipelin
 Previews must represent the actual immutable implementation version and resolved dependencies being published. They must not be separate mock implementations that misrepresent behavior.
 
 Preview requirements vary by asset kind:
+
 - UI components require interactive visual previews with meaningful variants and states.
 - Blocks require interactive previews of their functional interface composition.
 - Recipes require a preview of the composed result and its configured asset versions.
@@ -1151,6 +1163,7 @@ Theme Studio allows developers to configure the visual appearance of compatible 
 Simplify's own website and Studio also support multiple named platform themes. Cocoa / Burnt Apricot remains the default platform palette. Theme identity is independent from appearance mode; each palette declares the supported dark and/or light variants.
 
 Theme Studio should provide simple and advanced configuration modes. Developers can configure:
+
 - Primary and secondary brand colors.
 - Accent colors.
 - Background, surface and foreground roles.
@@ -1630,6 +1643,7 @@ Updating one asset implementation must not require unrelated asset implementatio
 For the MVP, the production source adapter reads GitHub repositories selected through a Simplify organization's connected GitHub account. A root library manifest explicitly lists asset manifest paths. The source adapter reads only those manifests and the file paths they declare at an exact commit SHA.
 
 Production registry discovery must never:
+
 - Scan server-local or repository-local filesystems to discover assets.
 - Recursively search repository trees for arbitrary manifests.
 - Infer asset identity from directories or file names.

@@ -20,6 +20,7 @@ Each Simplify organization connects a GitHub account (a GitHub user or GitHub or
 Repositories are not permanently linked to the Simplify organization as a prerequisite for ownership. An authorized member selects a repository for a particular validation or publication. The resulting publication record captures the repository identity and exact commit provenance. A repository may appear in many publication records without becoming the organization's canonical GitHub connection.
 
 GitHub OAuth identity, GitHub App installation and Simplify organization authorization are separate:
+
 - OAuth establishes a user's linked external identity and/or sign-in method.
 - The organization GitHub account connection identifies the external GitHub account integrated with that Simplify organization.
 - GitHub App installation authorizes technical access to repositories in its installation scope.

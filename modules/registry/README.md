@@ -5,6 +5,7 @@ Private frontend registry domain module for the web application. It owns query k
 ## Public API
 
 The root entry is client-safe and exports:
+
 - `RegistryRepository` — the read-only frontend port.
 - Query keys, query options and hooks.
 - Async-state and structured error mapping.

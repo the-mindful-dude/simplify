@@ -45,7 +45,13 @@ export interface GitHubAppClient {
     branch: string,
   ): Promise<string>;
   getCommitSha(installationId: number, owner: string, name: string, ref: string): Promise<string>;
-  getRepositoryFile(installationId: number, owner: string, name: string, path: string, commitSha: string): Promise<string>;
+  getRepositoryFile(
+    installationId: number,
+    owner: string,
+    name: string,
+    path: string,
+    commitSha: string,
+  ): Promise<string>;
   getAuthenticatedUser(token: string): Promise<GitHubUser>;
 }
 

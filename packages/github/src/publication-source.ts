@@ -73,10 +73,7 @@ function validatePaths(paths: readonly string[]): readonly string[] {
   });
 
   if (new Set(normalized).size !== normalized.length) {
-    throw new GitHubIntegrationError(
-      'manifest_path_invalid',
-      'Manifest paths must be unique.',
-    );
+    throw new GitHubIntegrationError('manifest_path_invalid', 'Manifest paths must be unique.');
   }
   return normalized;
 }
@@ -121,11 +118,7 @@ export class GitHubPublicationSourceService {
       );
     }
 
-    const repository = await this.appClient.getRepository(
-      connection.installationId,
-      owner,
-      name,
-    );
+    const repository = await this.appClient.getRepository(connection.installationId, owner, name);
     if (repository.repositoryId !== selection.repositoryId) {
       throw new GitHubIntegrationError(
         'repository_not_found',

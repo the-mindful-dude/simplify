@@ -6,20 +6,21 @@ Preview is a required part of Simplify's discovery and publication experience. U
 
 ## Preview by asset kind
 
-| Asset kind | Required preview behavior |
-| --- | --- |
-| UI component | Interactive visual preview with meaningful states and variants. |
-| Block | Interactive preview of the functional interface composition. |
-| Logic | Contract harness, controlled executable scenario or observable behavior demonstration. |
-| Integration | Adapter demonstration using safe fixtures or a controlled mock service. |
-| Recipe | Preview of the composed result with its configured dependency versions. |
-| Template | Preview of the resulting application or a documented runnable demonstration. |
+| Asset kind   | Required preview behavior                                                              |
+| ------------ | -------------------------------------------------------------------------------------- |
+| UI component | Interactive visual preview with meaningful states and variants.                        |
+| Block        | Interactive preview of the functional interface composition.                           |
+| Logic        | Contract harness, controlled executable scenario or observable behavior demonstration. |
+| Integration  | Adapter demonstration using safe fixtures or a controlled mock service.                |
+| Recipe       | Preview of the composed result with its configured dependency versions.                |
+| Template     | Preview of the resulting application or a documented runnable demonstration.           |
 
 A static screenshot may supplement a preview but does not replace an interactive preview where the target is interactive.
 
 ## Descriptor
 
 A preview descriptor identifies:
+
 - Asset identity and immutable version.
 - Target implementation.
 - Preview runtime/renderer contract.
@@ -38,6 +39,7 @@ Preview artifacts and sessions must be linked to the exact asset/recipe version 
 Registry content is untrusted. Preview execution must not run in a privileged web/API process or inherit the visitor's application session.
 
 The runtime must provide:
+
 - An isolated origin or equivalent security boundary.
 - No access to Simplify session cookies, organization credentials or publishing tokens.
 - No ambient host filesystem or process access.

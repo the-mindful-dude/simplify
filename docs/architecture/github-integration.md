@@ -33,6 +33,7 @@ Production ingestion must not recursively scan repository trees for asset manife
 ## Events and triggers
 
 The integration processes relevant GitHub events for:
+
 - Installation creation, suspension, deletion and permission changes.
 - Account and repository metadata changes used to refresh discovery information.
 - Configured GitHub Release/tag events that explicitly initiate a publication workflow.

@@ -19,6 +19,7 @@ A library release does not erase independent asset version history. Updating one
 ## Publication provenance
 
 Each immutable publication record captures:
+
 - Asset and optional library identity.
 - Asset version and optional library release version.
 - Publisher and owning Simplify organization.
@@ -47,6 +48,7 @@ Development snapshots are not created automatically from ordinary pushes. If a f
 ## Validation gates
 
 A release is not publishable until:
+
 - All declared manifests validate.
 - All declared source and documentation files exist at the source commit.
 - Dependency constraints resolve and contain no invalid cycles.

@@ -5,6 +5,7 @@ Private frontend application-shell module. It owns the authenticated Studio shel
 ## Current implementation
 
 The module currently provides:
+
 - `AppShell` and `AppSidebar`.
 - Declarative navigation groups and route-active matching.
 - Sidebar collapse and mobile drawer behavior.

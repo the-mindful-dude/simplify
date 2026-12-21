@@ -10,6 +10,7 @@ Cocoa / Burnt Apricot is the established Simplify visual identity and should rem
 ## Decision
 
 Theme identity and appearance mode are separate concepts:
+
 - Theme selects a named semantic palette.
 - Mode selects an appearance variant supported by that palette, such as dark or light.
 

@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { GitHubIntegrationError } from './errors.js';
-import type {
-  GitHubAppClient,
-  GitHubInstallation,
-  GitHubRepositorySummary,
-} from './ports.js';
+import type { GitHubAppClient, GitHubInstallation, GitHubRepositorySummary } from './ports.js';
 
 export type GitHubAccountType = 'User' | 'Organization';
 export type GitHubAccountConnectionStatus = 'active' | 'suspended' | 'revoked' | 'disconnected';

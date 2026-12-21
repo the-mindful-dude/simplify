@@ -8,7 +8,7 @@ For the MVP, GitHub repositories linked to Simplify organizations are authoritat
 
 The current fixture tree uses the legacy source-v1 structure:
 
-~~~text
+```text
 registry/
 ├── index.json
 ├── ui/
@@ -17,13 +17,14 @@ registry/
 ├── integrations/
 ├── recipes/
 └── templates/
-~~~
+```
 
 The fixture index and manifests are not evidence that every listed asset has complete implementation files or is installable. The known fixture catalog contains more summaries than complete source payloads.
 
 ## Production discovery prohibition
 
 Production registry ingestion must not:
+
 - Scan this directory.
 - Walk a server filesystem to discover assets.
 - Recursively scan repository trees for arbitrary asset manifests.
@@ -34,6 +35,7 @@ Production ingestion reads the declared root library manifest, the explicitly li
 ## Allowed fixture use
 
 This directory may be read only by:
+
 - Isolated unit/integration tests that inject fixture mode explicitly.
 - Local authoring tools that are explicitly pointed at a local project.
 

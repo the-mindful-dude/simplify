@@ -5,6 +5,7 @@ GitHub integration adapter for external account identity, organization-level Git
 ## Current implementation
 
 The package currently contains:
+
 - GitHub App configuration and client creation.
 - Installation token creation and installation metadata retrieval.
 - Listing repositories accessible to an installation.

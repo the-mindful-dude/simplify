@@ -13,6 +13,7 @@ Accounts, organization membership, organization GitHub account connections, publ
 Create one private package, `@simplify-dev/database`, as the sole owner of PostgreSQL connection lifecycle, Drizzle schema, generated migrations and migration execution.
 
 It must:
+
 - Expose a narrow server-only interface.
 - Own persistence tables and migrations for authentication, organizations, membership, organization GitHub account connections, publication source snapshots and immutable publication state and durable webhook delivery state.
 - Avoid dependencies on `modules/*`, React, `next/*` and the registry asset model.

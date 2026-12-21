@@ -24,14 +24,14 @@ The website and CLI consume the same registry contracts. Neither maintains a sep
 
 Assets remain the primary public vocabulary. Preserve these names:
 
-| Asset kind | Responsibility |
-| --- | --- |
-| UI components | Reusable visual primitives with accessible behavior and stable APIs. |
-| Blocks | Functional interface compositions built from components and behavior contracts. |
-| Logic | Reusable behavior, state machines and domain-independent algorithms. |
-| Integrations | Adapters implementing explicit contracts for external services or runtimes. |
-| Recipes | Documented compositions of other assets, configuration and integration relationships. |
-| Templates | Application or substantial feature starting points composed from reusable assets. |
+| Asset kind    | Responsibility                                                                        |
+| ------------- | ------------------------------------------------------------------------------------- |
+| UI components | Reusable visual primitives with accessible behavior and stable APIs.                  |
+| Blocks        | Functional interface compositions built from components and behavior contracts.       |
+| Logic         | Reusable behavior, state machines and domain-independent algorithms.                  |
+| Integrations  | Adapters implementing explicit contracts for external services or runtimes.           |
+| Recipes       | Documented compositions of other assets, configuration and integration relationships. |
+| Templates     | Application or substantial feature starting points composed from reusable assets.     |
 
 Asset kinds have specialized metadata, but all assets share a stable common identity, version, publisher, source, target, dependency, documentation, preview, integrity and installation contract.
 
@@ -52,6 +52,7 @@ A **source repository** is an author's normal Git repository. It may contain a c
 Recipes are first-class publishable assets, not metadata-only bundles.
 
 A recipe must describe:
+
 - The outcome and intended use.
 - Required and optional assets with version constraints.
 - The responsibility of each asset in the composition.
@@ -86,6 +87,7 @@ GitHub is an MVP source adapter, not a core registry dependency. The asset domai
 Production registry discovery and ingestion must never scan local directories or recursively walk a server filesystem to find assets.
 
 The authoritative source path is:
+
 1. Resolve the organization's connected GitHub account, then select an authorized repository and exact commit through the GitHub adapter.
 2. Read the explicitly declared library manifest.
 3. Read only asset manifest paths declared by that manifest.
@@ -103,6 +105,7 @@ A Simplify organization is the primary ownership, membership, authorization and 
 Users may have personal publishing namespaces, but organization-owned assets, libraries, recipes and publication records belong to the organization and survive member departure.
 
 GitHub identity and GitHub App installation authorization are separate:
+
 - GitHub OAuth/login establishes the user's linked identity.
 - GitHub App installation authorizes access to selected repositories.
 - Simplify membership and roles authorize operations on Simplify organization data.
@@ -130,11 +133,11 @@ The public site must not mount the authenticated dashboard shell. Public navigat
 
 ## 11. Installation modes
 
-| Mode | Behavior |
-| --- | --- |
-| Package | Install a versioned package through the consuming project's package manager. |
-| Source | Copy declared source files into the consuming project. |
-| Hybrid | Copy selected source files and install declared external package dependencies. |
+| Mode    | Behavior                                                                       |
+| ------- | ------------------------------------------------------------------------------ |
+| Package | Install a versioned package through the consuming project's package manager.   |
+| Source  | Copy declared source files into the consuming project.                         |
+| Hybrid  | Copy selected source files and install declared external package dependencies. |
 
 The installer must use registry-declared metadata, resolve dependencies, produce a reviewable plan, verify artifact integrity, protect user changes and track installed versions and hashes. It must never execute arbitrary registry scripts or overwrite secrets.
 
@@ -164,6 +167,7 @@ Components consume semantic tokens, never theme-specific raw color values. Theme
 The initial implementation focuses on TypeScript, React and Next.js. The asset model and registry contracts remain extensible to other languages and frameworks.
 
 Simplify is not:
+
 - A replacement for GitHub or general-purpose source hosting.
 - A replacement for npm, pnpm or other package managers.
 - A mandatory application runtime.

@@ -46,6 +46,7 @@ The documentation renderer may support Markdown within structured sections, but 
 ## Example
 
 A complete AI-agent recipe could reference:
+
 - `blocks/agent-chat` — interactive conversation interface.
 - `logic/agent-runtime` — framework-independent agent lifecycle and orchestration.
 - `logic/durable-conversation` — durable conversation/session state contract.
@@ -58,6 +59,7 @@ Each dependency is independently discoverable and installable where its own mani
 ## Validation
 
 A recipe is valid only when:
+
 - Every required asset exists at a valid version.
 - Dependency constraints resolve for the selected target.
 - No dependency cycle or self-reference exists.

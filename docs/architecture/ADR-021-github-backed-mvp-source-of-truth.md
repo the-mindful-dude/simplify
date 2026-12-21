@@ -20,6 +20,7 @@ Repositories are selected per validation or publication operation. Each publicat
 Publishing is explicit and authorized. Studio, CLI or a configured GitHub Actions workflow may request publication. A GitHub Release event may trigger the same operation only when an explicit organization-level publication configuration permits it. Ordinary pushes do not automatically synchronize registry assets or mutate development state.
 
 Production ingestion reads:
+
 1. The declared root library manifest.
 2. Asset manifests explicitly referenced by that manifest.
 3. Files explicitly declared by validated asset manifests.

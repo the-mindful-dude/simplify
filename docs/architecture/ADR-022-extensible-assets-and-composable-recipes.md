@@ -18,6 +18,7 @@ Every asset implements a common, versioned contract covering stable identity, pu
 Specialized metadata is validated through kind-specific or namespaced extension schemas. Generic registry, API, catalog and CLI operations use the common contract. Specialized preview or installation behavior is provided by optional handlers behind explicit interfaces; the core must not accumulate per-asset conditionals.
 
 A recipe is a first-class asset that:
+
 - References other assets by stable publisher-qualified identity and version constraint.
 - Declares the role of each dependency and required/optional capability bindings.
 - Defines configuration, compatibility, installation order and alternatives.

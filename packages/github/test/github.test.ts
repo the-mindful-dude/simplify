@@ -44,7 +44,13 @@ class FakeAppClient implements GitHubAppClient {
     account: string;
     suspended: boolean;
   }> {
-    return { installationId: 1, accountId: '100', accountType: 'Organization', account: 'simplify-dev', suspended: false };
+    return {
+      installationId: 1,
+      accountId: '100',
+      accountType: 'Organization',
+      account: 'simplify-dev',
+      suspended: false,
+    };
   }
 
   async listInstallationRepositories(): Promise<GitHubRepositorySummary[]> {

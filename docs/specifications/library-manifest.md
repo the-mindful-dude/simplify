@@ -9,6 +9,7 @@ A library is not a replacement for asset identity. Each asset declared by a libr
 ## Responsibilities
 
 The library manifest declares:
+
 - Library identity, display name, description, version and license.
 - Asset manifest paths that are intentionally published.
 - Optional shared documentation and maintainer information.
@@ -18,21 +19,21 @@ The library manifest declares:
 
 ## Required information
 
-| Field | Meaning |
-| --- | --- |
-| `schemaVersion` | Library manifest schema revision. |
-| `id` | Stable library ID. |
-| `name` | Display name. |
-| `description` | Library purpose and scope. |
-| `version` | Library release version. |
-| `license` | Default license/attribution policy. |
-| `assets` | Explicit list of asset identities and manifest paths. |
+| Field           | Meaning                                               |
+| --------------- | ----------------------------------------------------- |
+| `schemaVersion` | Library manifest schema revision.                     |
+| `id`            | Stable library ID.                                    |
+| `name`          | Display name.                                         |
+| `description`   | Library purpose and scope.                            |
+| `version`       | Library release version.                              |
+| `license`       | Default license/attribution policy.                   |
+| `assets`        | Explicit list of asset identities and manifest paths. |
 
 Each asset declaration should identify both the stable asset ID and a repository-relative manifest path. The manifest path is an explicit source declaration, not a hint to search the repository.
 
 ## Example
 
-~~~json
+```json
 {
   "schemaVersion": 2,
   "id": "agent-platform",
@@ -59,7 +60,7 @@ Each asset declaration should identify both the stable asset ID and a repository
     }
   ]
 }
-~~~
+```
 
 This illustrates the intended shape; the current schema implementation still uses its earlier string asset references. Migration to explicit identity/manifest records must be versioned and tested.
 

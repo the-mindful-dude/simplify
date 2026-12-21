@@ -27,11 +27,12 @@ The API exposes validated registry data and immutable distribution artifacts. Fo
 
 An asset is addressed through its publisher namespace and stable asset identity. The user-facing command form may be:
 
-~~~bash
+```bash
 pnpm dlx @simplify-dev/cli add @publisher/blocks/agent-chat
-~~~
+```
 
 A version resource is immutable and bound to:
+
 - Asset identity and publisher.
 - Version.
 - Owning organization and visibility.
@@ -48,19 +49,19 @@ A version resource is immutable and bound to:
 
 The following paths describe the target resource surface. Exact parameter encoding and response schemas must be finalized in the OpenAPI document before consumers are coupled to them.
 
-| Resource | Purpose |
-| --- | --- |
-| `GET /v1/assets` | Search and list public assets with filters and cursor pagination. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}` | Retrieve asset summary and current public version. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}/versions` | List available immutable versions. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}` | Retrieve a pinned version manifest, dependencies, targets and provenance summary. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/documentation` | Retrieve structured documentation. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/preview` | Retrieve the preview descriptor or safe preview session reference. |
-| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/artifacts/{path}` | Retrieve a declared immutable artifact file. |
-| `GET /v1/libraries` | Search/list public libraries. |
-| `GET /v1/libraries/{publisher}/{library}` | Retrieve library metadata and explicitly grouped asset versions. |
-| `GET /v1/publishers/{publisher}` | Retrieve a public publisher profile and public assets. |
-| `GET /v1/collections/{publisher}/{collection}` | Retrieve a public curated collection. |
+| Resource                                                                       | Purpose                                                                           |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `GET /v1/assets`                                                               | Search and list public assets with filters and cursor pagination.                 |
+| `GET /v1/assets/{publisher}/{kind}/{slug}`                                     | Retrieve asset summary and current public version.                                |
+| `GET /v1/assets/{publisher}/{kind}/{slug}/versions`                            | List available immutable versions.                                                |
+| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}`                  | Retrieve a pinned version manifest, dependencies, targets and provenance summary. |
+| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/documentation`    | Retrieve structured documentation.                                                |
+| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/preview`          | Retrieve the preview descriptor or safe preview session reference.                |
+| `GET /v1/assets/{publisher}/{kind}/{slug}/versions/{version}/artifacts/{path}` | Retrieve a declared immutable artifact file.                                      |
+| `GET /v1/libraries`                                                            | Search/list public libraries.                                                     |
+| `GET /v1/libraries/{publisher}/{library}`                                      | Retrieve library metadata and explicitly grouped asset versions.                  |
+| `GET /v1/publishers/{publisher}`                                               | Retrieve a public publisher profile and public assets.                            |
+| `GET /v1/collections/{publisher}/{collection}`                                 | Retrieve a public curated collection.                                             |
 
 Public responses must not reveal private asset names, manifests, existence, repository URLs or content to unauthorized users.
 
@@ -69,6 +70,7 @@ Public responses must not reveal private asset names, manifests, existence, repo
 Mutating or private operations use an authenticated user session and server-side Simplify organization authorization. The API must never trust a client-provided organization ID without validating membership and permissions.
 
 The contract must support:
+
 - Listing organizations accessible to the current user.
 - Reading organization members and roles.
 - Connecting, inspecting and disconnecting the organization's GitHub account integration.
@@ -89,6 +91,7 @@ GitHub OAuth identity, organization GitHub account connection, GitHub App instal
 For the MVP, GitHub is the canonical source for source code, manifests and history. Publication requests resolve a repository discovered through the organization's connected GitHub account, an explicit manifest declaration and an exact commit SHA.
 
 The API's publishing pipeline:
+
 1. Verifies organization permission and the organization's GitHub account connection.
 2. Verifies GitHub App installation access to the selected repository.
 3. Resolves the requested branch/tag/release reference to one immutable commit SHA.

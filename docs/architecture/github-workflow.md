@@ -13,6 +13,7 @@ The GitHub integration is connected at the Simplify organization level. Reposito
 Each Simplify organization may connect one GitHub account identity as its GitHub integration. The connection represents the GitHub account context used to discover repositories and authorize operations on behalf of that Simplify organization.
 
 The GitHub account connection is distinct from:
+
 - A user's GitHub OAuth identity used for sign-in.
 - Simplify organization membership and role permissions.
 - A GitHub App installation, which grants technical access to repositories within its installation scope.
@@ -29,6 +30,7 @@ Repositories are discovered through the organization's connected GitHub account 
 A selected repository must declare the library and asset manifests it offers through an explicit root library manifest or explicit manifest-path configuration. Simplify must not recursively scan repository contents for arbitrary manifests, infer installable assets from directory names or discover assets by walking a server filesystem.
 
 For a selected repository commit, ingestion:
+
 1. Reads the declared root manifest through GitHub.
 2. Validates the manifest.
 3. Reads only the asset manifest paths explicitly listed.
@@ -44,6 +46,7 @@ The source repository may contain unrelated application files, build outputs, lo
 Publishing is an explicit organization-authorized operation initiated through Studio, the CLI, or a configured GitHub Actions workflow. Ordinary repository pushes do not automatically synchronize organization assets or mutate development state.
 
 A publication request identifies:
+
 - The Simplify organization and publisher namespace.
 - The selected GitHub repository by stable repository ID.
 - The exact commit SHA to validate and publish.
@@ -55,6 +58,7 @@ A publication request identifies:
 The pipeline must resolve every source read against the exact commit SHA, even when the request begins from a branch, tag or release reference. Mutable refs are resolved once; the resulting SHA is persisted and used for every subsequent read.
 
 Publishing must:
+
 - Verify current Simplify organization permission and connected GitHub account authorization.
 - Verify the GitHub App installation can access the selected repository.
 - Fetch only explicitly declared manifests and files.
@@ -69,6 +73,7 @@ A GitHub Release or tag may initiate the same pipeline only when the organizatio
 ## 5. Source of truth and derived registry data
 
 For the MVP:
+
 - GitHub source files and history are authoritative.
 - The exact source commit is the immutable source input for a validation or publication operation.
 - Simplify's catalog, search index, validation records, preview artifacts and distribution artifacts are derived data.
@@ -79,18 +84,18 @@ Simplify must not serve the current state of a repository as if it were an older
 
 ## 6. Version mapping
 
-| GitHub object or action | Simplify behavior |
-| --- | --- |
-| Organization GitHub account connection | Establishes account context for repository discovery and authorization; does not bind every repository to the organization. |
-| Repository selection | Selects a source target for a specific validation or publication operation. |
-| Branch, tag or release reference | Input reference resolved to an immutable commit SHA. |
-| Commit SHA | Identifies the exact source state used by validation or publication. |
-| Explicit publish request | Runs the authorized validation and immutable publication pipeline. |
-| Configured GitHub Release event | May initiate publication only under an explicit organization publication configuration. |
-| Ordinary push | No automatic registry synchronization or publication. |
-| Pull request | Optional validation only when explicitly configured; never stable publication by default. |
-| Repository rename/transfer | Updates account/repository discovery metadata; historical publication provenance remains unchanged. |
-| Account disconnect or installation revocation | Blocks future discovery and publication; does not invalidate existing immutable releases. |
+| GitHub object or action                       | Simplify behavior                                                                                                           |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Organization GitHub account connection        | Establishes account context for repository discovery and authorization; does not bind every repository to the organization. |
+| Repository selection                          | Selects a source target for a specific validation or publication operation.                                                 |
+| Branch, tag or release reference              | Input reference resolved to an immutable commit SHA.                                                                        |
+| Commit SHA                                    | Identifies the exact source state used by validation or publication.                                                        |
+| Explicit publish request                      | Runs the authorized validation and immutable publication pipeline.                                                          |
+| Configured GitHub Release event               | May initiate publication only under an explicit organization publication configuration.                                     |
+| Ordinary push                                 | No automatic registry synchronization or publication.                                                                       |
+| Pull request                                  | Optional validation only when explicitly configured; never stable publication by default.                                   |
+| Repository rename/transfer                    | Updates account/repository discovery metadata; historical publication provenance remains unchanged.                         |
+| Account disconnect or installation revocation | Blocks future discovery and publication; does not invalidate existing immutable releases.                                   |
 
 ## 7. GitHub Actions
 

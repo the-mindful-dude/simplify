@@ -8,13 +8,13 @@ A creator wants to publish a complete AI-agent chat experience. The creator does
 
 ## Independent assets
 
-| Asset | Responsibility | Can be used independently? |
-| --- | --- | --- |
-| `blocks/agent-chat` | Chat interface, message list, composer, streaming UI and accessible states. | Yes, with any compatible chat controller/transport. |
-| `logic/agent-runtime` | Framework-independent agent lifecycle, tool-call orchestration and execution state. | Yes, behind its declared runtime contract. |
-| `logic/durable-conversation` | Conversation/session state contract and persistence lifecycle. | Yes, with a compatible storage adapter. |
-| `integrations/model-provider` | Adapter for a selected model provider or AI SDK. | Yes, for any compatible client that implements its contract. |
-| `integrations/postgresql` | Persistence adapter for conversations and durable execution state. | Yes, with compatible storage contracts. |
+| Asset                         | Responsibility                                                                      | Can be used independently?                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `blocks/agent-chat`           | Chat interface, message list, composer, streaming UI and accessible states.         | Yes, with any compatible chat controller/transport.          |
+| `logic/agent-runtime`         | Framework-independent agent lifecycle, tool-call orchestration and execution state. | Yes, behind its declared runtime contract.                   |
+| `logic/durable-conversation`  | Conversation/session state contract and persistence lifecycle.                      | Yes, with a compatible storage adapter.                      |
+| `integrations/model-provider` | Adapter for a selected model provider or AI SDK.                                    | Yes, for any compatible client that implements its contract. |
+| `integrations/postgresql`     | Persistence adapter for conversations and durable execution state.                  | Yes, with compatible storage contracts.                      |
 
 Each asset has its own publisher-qualified address, version, source manifest, files, compatibility, dependencies, documentation and preview/demonstration.
 

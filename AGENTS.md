@@ -81,25 +81,25 @@ Consider long-term scalability without introducing speculative infrastructure, u
 
 The following decisions are established architectural constraints:
 
-| Area                  | Decision                                                                                                 |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| Package scope         | `@simplify-dev/*`                                                                                        |
-| CLI executable        | `simplify` from `@simplify-dev/cli`                                                                      |
-| Runtime               | Node.js 20 LTS                                                                                           |
-| TypeScript            | 5.x, strict                                                                                              |
-| React / Next.js       | React 19.x / Next.js 16.4.6                                                                              |
-| Package manager       | pnpm 9.x workspaces                                                                                      |
-| Build orchestration   | Turborepo                                                                                                |
-| Tests                 | Vitest for unit/component/integration tests; Playwright for browser interaction and visual regression    |
-| Lint / format         | ESLint + Prettier                                                                                        |
-| Module format         | ESM only                                                                                                 |
-| Styling               | CSS custom properties + CSS Modules                                                                      |
-| Headless UI           | Radix UI                                                                                                 |
-| Registry source | GitHub-backed source of truth for MVP; derived catalog and immutable published artifacts |
-| GitHub authorization  | GitHub App for repository integration; GitHub App OAuth credentials for end-user sign-in (user decision) |
-| End-user auth         | Better Auth through private `modules/auth` with a server-only adapter                                    |
-| Persistence           | Postgres through Drizzle in private `@simplify-dev/database`; migrations are explicit                    |
-| Visual direction      | Cocoa / Burnt Apricot default; multiple named themes with semantic tokens                 |
+| Area                 | Decision                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Package scope        | `@simplify-dev/*`                                                                                        |
+| CLI executable       | `simplify` from `@simplify-dev/cli`                                                                      |
+| Runtime              | Node.js 20 LTS                                                                                           |
+| TypeScript           | 5.x, strict                                                                                              |
+| React / Next.js      | React 19.x / Next.js 16.4.6                                                                              |
+| Package manager      | pnpm 9.x workspaces                                                                                      |
+| Build orchestration  | Turborepo                                                                                                |
+| Tests                | Vitest for unit/component/integration tests; Playwright for browser interaction and visual regression    |
+| Lint / format        | ESLint + Prettier                                                                                        |
+| Module format        | ESM only                                                                                                 |
+| Styling              | CSS custom properties + CSS Modules                                                                      |
+| Headless UI          | Radix UI                                                                                                 |
+| Registry source      | GitHub-backed source of truth for MVP; derived catalog and immutable published artifacts                 |
+| GitHub authorization | GitHub App for repository integration; GitHub App OAuth credentials for end-user sign-in (user decision) |
+| End-user auth        | Better Auth through private `modules/auth` with a server-only adapter                                    |
+| Persistence          | Postgres through Drizzle in private `@simplify-dev/database`; migrations are explicit                    |
+| Visual direction     | Cocoa / Burnt Apricot default; multiple named themes with semantic tokens                                |
 
 Exact versions are pinned in repository configuration.
 
@@ -426,12 +426,14 @@ The following rules are ratified architecture contracts (ADR-007–015 plus ADR-
 These constraints supersede conflicting earlier scaffolding language and apply to all product, documentation, schema and implementation work.
 
 ### Product and ownership
+
 - Simplify is a developer platform for discovering, inspecting, composing, publishing and installing reusable software assets. Preserve the asset vocabulary: UI components, blocks, logic, integrations, recipes and templates.
 - Libraries group assets; they are not another asset kind. Recipes are first-class assets that reference independently published assets, declare compatibility/capability bindings and provide structured usage documentation.
 - A Simplify organization is the ownership, membership, authorization and private-visibility boundary. GitHub identity linking and GitHub App repository installation are separate concerns.
 - Public discovery, documentation and public previews must work without authentication. The authenticated Studio is a separate application experience and must not be mounted globally around public routes.
 
 ### GitHub-backed MVP source of truth
+
 - GitHub is the MVP source of truth for source code, manifests and repository history. Each synchronization/publication is bound to an exact commit SHA.
 - Each Simplify organization connects a GitHub account as its GitHub integration. Repositories are selected per validation/publication operation and each selected source must explicitly declare its library and asset manifests. Production ingestion reads only the root manifest, listed asset manifests and files declared by validated manifests through the GitHub adapter.
 - Never recursively scan repository trees for arbitrary manifests. Never scan a server/local filesystem or a checked-in registry directory to discover production assets.
@@ -439,16 +441,19 @@ These constraints supersede conflicting earlier scaffolding language and apply t
 - Publishing is explicit through Studio, CLI or configured GitHub Actions. Ordinary pushes do not automatically synchronize or publish assets. A configured GitHub Release/tag event may initiate publication only under explicit organization policy and the same authorization pipeline.
 
 ### UI and registry separation
+
 - `packages/ui` is the platform's own design-system/UI implementation used by the website and Studio. It is not a registry asset library and must never be auto-discovered, indexed or published as registry content.
 - A separately authored UI asset requires its own manifest and explicit publication intent.
 - Registry, API, CLI and website behavior must be driven by common asset contracts; do not add per-asset or per-recipe conditional logic to shared platform code.
 
 ### Preview and themes
+
 - Preview is a required publication/discovery capability. UI components and blocks require interactive visual previews; recipes require a composed preview; logic and integrations require a meaningful contract harness or controlled demonstration.
 - Untrusted preview content must run in an isolated environment without access to application sessions, secrets or privileged server resources. An iframe alone is not an isolation guarantee.
 - Cocoa / Burnt Apricot remains the default Simplify platform theme. Multiple named palettes are supported; theme identity and appearance mode are separate. Components consume semantic tokens, not palette-specific raw colors.
 
 ### Logic isolation
+
 - Logic assets must not import UI frameworks or provider SDKs unless explicitly declared as a framework-specific adapter.
 - UI and blocks consume stable behavior/controller contracts.
 - Integrations implement declared interfaces and remain replaceable.
@@ -687,6 +692,7 @@ Before delivery, inspect actual changes and verify:
 - No unrelated or unintended files changed.
 
 The primary agent must independently verify results even when optional subagents are used.
+
 ### 9\. Mandatory Workflow and Task Completion
 
 Every task must follow this sequence:

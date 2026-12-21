@@ -23,6 +23,7 @@ A provider identity linked to one Simplify user. For GitHub, retain the stable p
 A Simplify ownership and authorization container. An organization has a stable ID, display name, slug, settings, visibility defaults and creation metadata.
 
 Organizations own:
+
 - Organization publisher namespaces.
 - Assets, libraries, recipes and templates.
 - The organization's GitHub account connection configuration.
@@ -69,15 +70,16 @@ A relationship between a user and an organization. Membership has a role, status
 
 The MVP should define a small role set and enforce permissions at the API/domain boundary. Suggested default roles:
 
-| Role | Responsibility |
-| --- | --- |
-| Owner | Full organization control, ownership-sensitive operations and deletion/transfer policy. |
-| Admin | Manage members, settings and the GitHub account connection; administer assets and releases. |
-| Publisher | Create/validate assets and publish authorized releases. |
-| Maintainer | Manage assigned assets, documentation, previews and drafts. |
-| Member | Read organization information and access assets permitted by visibility policy. |
+| Role       | Responsibility                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| Owner      | Full organization control, ownership-sensitive operations and deletion/transfer policy.     |
+| Admin      | Manage members, settings and the GitHub account connection; administer assets and releases. |
+| Publisher  | Create/validate assets and publish authorized releases.                                     |
+| Maintainer | Manage assigned assets, documentation, previews and drafts.                                 |
+| Member     | Read organization information and access assets permitted by visibility policy.             |
 
 Suggested explicit permissions include:
+
 - `organization.read`
 - `organization.settings.manage`
 - `members.invite` and `members.remove`
