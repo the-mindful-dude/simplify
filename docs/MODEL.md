@@ -416,27 +416,21 @@ Disconnecting the organization's GitHub account or revoking App access blocks fu
 
 ### 5.2 Creating a Library from GitHub
 
-GitHub should be the default library creation method.
+GitHub is the default source-control environment for library development. Connecting a GitHub account to a Simplify organization is separate from selecting a repository for a library release.
 
 A developer should be able to create a library in two ways:
 
-Connect an existing repository
+Use an existing repository
 
-The developer selects an existing repository and imports it into simplify.dev.
-
-The platform should inspect the repository, locate or generate the required library manifest, and guide the developer through configuring the library.
-
-The existing repository structure should be preserved wherever possible.
+The developer selects an existing repository through the organization's connected GitHub account while creating a library draft or preparing a release. The platform inspects only the explicitly declared Simplify manifests and guides the developer through configuring the library. This selection is recorded on the draft/publication; it does not create a permanent repository-to-organization link.
 
 Create a new repository for a library
 
-The developer starts the library creation process from simplify.dev.
+The developer starts the library creation process from Simplify. The platform may guide them through creating a new GitHub repository using the connected account, initializing the required library structure and selecting that repository as the source for the initial publication.
 
-The platform can guide them through creating a new GitHub repository, initializing the required library structure, and connecting it to their simplify.dev account.
+In both cases, the repository remains the canonical source for that publication's implementation and history. Simplify stores immutable published artifacts and source provenance so later repository or account changes do not rewrite prior releases.
 
-In both cases, the repository becomes the primary source for the library's implementation.
-
-The platform should not require developers to maintain a separate copy of their library source code inside simplify.dev.
+The platform should not require developers to maintain a separate copy of their library source code inside Simplify.
 
 ### 5.3 Repository Structure
 
@@ -1666,7 +1660,7 @@ The CLI should not depend on the documentation application's internal code.
 
 The documentation website should consume registry data instead of maintaining its own asset catalogue.
 
-The GitHub integration should handle repository authorization and synchronization without owning the registry's fundamental asset model.
+The GitHub integration should handle organization account connection, repository discovery and publication source authorization without owning the registry's fundamental asset model.
 
 Token generation should not depend on React.
 
@@ -1686,7 +1680,7 @@ GitHub should remain the source for library development, while simplify.dev shou
 
 Because simplify.dev installs source code and dependencies into other people's projects, registry security is a core requirement.
 
-GitHub integration introduces additional responsibilities around repository access, publishing credentials, and automated workflows.
+GitHub integration introduces additional responsibilities around organization account connections, repository access, publishing credentials and automated workflows.
 
 The platform should:
 
@@ -1707,7 +1701,7 @@ The platform should:
 
 The GitHub integration should request only the permissions it needs.
 
-Repository access should be explicitly authorized by the repository owner or an organization administrator with appropriate permissions.
+The organization's GitHub account connection and GitHub App installation must explicitly authorize access to each selected repository. Simplify organization permissions are checked independently for the publishing actor.
 
 The platform should:
 
