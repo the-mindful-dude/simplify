@@ -176,6 +176,23 @@ export class GitHubAccountConnectionService {
     if (event.event !== 'installation' || event.installationId === undefined) return [];
 
     const connections = await this.store.findByInstallationId(event.installationId);
+    const activeConnections = connections.filter(
+      (connection) => connection.status !== 'disconnected',
+    );
+    // Validate the full fan-out before writing any organization so a malformed
+    // webhook cannot partially update organizations sharing this installation.
+    if (
+      activeConnections.some(
+        (connection) =>
+          (event.accountId && event.accountId !== connection.githubAccountId) ||
+          (event.accountType && event.accountType !== connection.accountType),
+      )
+    ) {
+      throw new GitHubIntegrationError(
+        'account_mismatch',
+        'The installation webhook account does not match the stored organization connection.',
+      );
+    }
     const updatedConnections: GitHubAccountConnection[] = [];
 
     for (const previous of connections) {
@@ -183,16 +200,6 @@ export class GitHubAccountConnectionService {
         updatedConnections.push(previous);
         continue;
       }
-      if (
-        (event.accountId && event.accountId !== previous.githubAccountId) ||
-        (event.accountType && event.accountType !== previous.accountType)
-      ) {
-        throw new GitHubIntegrationError(
-          'account_mismatch',
-          'The installation webhook account does not match the stored organization connection.',
-        );
-      }
-
       let status = previous.status;
       if (event.action === 'deleted') {
         status = 'revoked';

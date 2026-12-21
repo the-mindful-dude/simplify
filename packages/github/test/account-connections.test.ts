@@ -210,6 +210,22 @@ describe('organization GitHub account connection lifecycle', () => {
     ).resolves.toEqual([]);
   });
 
+  it('updates every organization sharing the same GitHub App installation', async () => {
+    const { connections } = setup();
+    await connections.connect(input);
+    await connections.connect({ ...input, organizationId: 'org_456' });
+    await expect(
+      connections.applyInstallationLifecycleEvent({
+        event: 'installation',
+        action: 'deleted',
+        installationId: 77,
+        accountId: '9001',
+        accountType: 'Organization',
+        repositoryIds: [],
+      }),
+    ).resolves.toMatchObject([{ organizationId: 'org_123', status: 'revoked' }, { organizationId: 'org_456', status: 'revoked' }]);
+  });
+
   it('rejects installation webhook account identity mismatches', async () => {
     const { connections } = setup();
     await connections.connect(input);
