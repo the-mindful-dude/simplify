@@ -8,13 +8,13 @@ Simplify is a developer platform for discovering, inspecting, composing, publish
 
 - GitHub is the source of truth for source code, manifests and repository history during the MVP.
 - Simplify owns asset identity, organization ownership, validation, discovery, preview, publication records, immutable distribution and installation.
-- A repository must be explicitly linked to a Simplify organization and explicitly declare the asset manifests it publishes.
-- Pushes automatically synchronize the declared assets for linked repositories. Stable publication is separately authorized and immutable.
+- Each Simplify organization connects a GitHub account as its GitHub integration; repositories are selected as source targets for individual publication operations.
+- Publishing is explicit through Studio, CLI or configured GitHub Actions. Every release records its selected repository, declared manifests and exact immutable commit; ordinary pushes do not automatically synchronize or publish assets.
 - Production registry discovery must not scan local/server filesystems or recursively scan repositories for arbitrary manifests. It reads explicit manifest paths at a pinned GitHub commit.
 - `packages/ui` is Simplify's own platform UI/design system. It is not an automatically discoverable or publishable registry asset.
 - Recipes are assets. They reference and compose other assets without copying their source and include structured documentation for setup, configuration, relationships, usage, customization, security and upgrades.
 - Preview is a mandatory publication/discovery capability appropriate to each asset kind. Untrusted preview content requires isolation.
-- Simplify organizations own assets, libraries, recipes and repository links. GitHub identity and GitHub App repository authorization are separate from Simplify organization membership.
+- Simplify organizations own assets, libraries, recipes, GitHub account connections and publication records. GitHub OAuth identity, organization GitHub account connection, GitHub App installation authorization and Simplify membership are separate.
 - Public discovery works without signing in. Authenticated Studio is separate from the public website.
 - Cocoa / Burnt Apricot remains the default platform theme; multiple named themes are supported independently from appearance mode.
 - Keep logic, presentation, integrations, transport, persistence and provider adapters isolated behind explicit contracts. A change to one asset must not require unrelated assets to change.
@@ -76,32 +76,33 @@ Tracking: [#16 — Make recipes first-class composable assets with structured us
 
 Tracking: [#21 — Implement organization-first identity, membership and authorization](https://github.com/the-mindful-dude/simplify/issues/21)
 
-- [x] Establish the organization as the asset, library, recipe and repository ownership boundary. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Establish the organization as the asset, library, recipe, GitHub account integration and publication ownership boundary. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Separate GitHub identity linking from GitHub App installation authorization. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
-- [x] Specify organization, membership, role, repository-link and authorization boundaries. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Specify organization, membership, role, organization GitHub account connection and publication provenance boundaries. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement persistent organizations, users, memberships and roles. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement organization-scoped publisher namespaces and visibility. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
-- [ ] Implement server-side permission checks for asset editing, repository linking, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Implement server-side permission checks for asset editing, GitHub account connection management, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Make organization-owned assets survive member removal or departure. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Replace fixture-backed workspace assumptions with organization context. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
-- [ ] Add audit events for membership, repository association and publication ownership changes. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Add audit events for membership, GitHub account connection changes and publication ownership changes. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Add cross-organization authorization and revoked-membership tests. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 
-## Phase 4 — GitHub repository linking and automatic synchronization
+## Phase 4 — GitHub account integration and explicit publishing
 
-Tracking: [#17 — Implement GitHub organization linking and automatic repository synchronization](https://github.com/the-mindful-dude/simplify/issues/17)
+Tracking: [#17 — Implement organization GitHub account integration and explicit repository publishing](https://github.com/the-mindful-dude/simplify/issues/17)
 
-- [x] Specify the repository-to-organization association and explicit manifest declaration contract. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [x] Specify commit-pinned synchronization, idempotency and immutable release behavior. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Implement authorized repository linking and unlinking. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Implement initial synchronization through the GitHub API using explicit manifest paths. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Process push events to synchronize declared development assets automatically. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Process authorized release markers for stable publication. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Ensure duplicate and out-of-order webhook events cannot create duplicates or regress state. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Handle repository rename, transfer, deletion and permission revocation. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Provide synchronization status, retry and failure diagnostics in Studio. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Provide a documented GitHub Actions workflow for validation and publication. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
-- [ ] Verify GitHub source identity and Simplify organization authorization independently. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [x] Specify the organization-level GitHub account connection and separate repository-selection/provenance contracts. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [x] Specify explicit publication, exact commit resolution, idempotency and immutable release behavior. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement authorized GitHub account connect, inspect, reconnect and disconnect workflows for a Simplify organization. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement repository discovery through the connected account and GitHub App installation. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement per-operation repository/ref selection without creating permanent repository-to-organization links. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Resolve branch, tag and release refs to exact commit SHAs and read only explicit manifest paths. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement explicit publish requests from Studio, CLI and configured GitHub Actions. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Process GitHub Release/tag events only when an explicit organization publication policy enables them. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Ensure duplicate and out-of-order events cannot create duplicate releases or regress publication state. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Handle account disconnect, installation revocation and repository lifecycle changes without rewriting historical provenance. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Provide account connection health, publication history, retry and failure diagnostics in Studio. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Verify GitHub account access, App installation access and Simplify organization authorization independently. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
 
 ## Phase 5 — Mandatory isolated preview system
 
