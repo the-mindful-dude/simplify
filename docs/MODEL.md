@@ -342,8 +342,9 @@ Studio is the organization-oriented management environment. It should provide:
 - Organization selection and overview.
 - Asset, library and recipe authoring.
 - Drafts, validation and preview status.
+- Organization GitHub account connection and status.
+- Repository discovery and per-release source selection.
 - Release and publication history.
-- Organization GitHub account connection, repository discovery and publication history.
 - Members, roles and organization settings.
 
 Studio operations are authorized by server-side organization membership and permissions. Hiding a navigation item is not an authorization mechanism.
