@@ -33,165 +33,165 @@ The checked-in `registry/` directory is local repository content, not a producti
 
 Tracking: [#14 — Establish the MVP product model and reconcile architecture contracts](https://github.com/the-mindful-dude/simplify/issues/14)
 
-- [x] Update the repository's product overview and product scope to position Simplify as an asset discovery, composition, publishing and installation platform.
-- [x] Define GitHub as the canonical MVP source for source code, manifests and repository history.
-- [x] Define organization-first ownership, public discovery and the separate authenticated Studio experience.
-- [x] Define the no-filesystem-discovery rule and the platform UI versus registry asset boundary.
-- [x] Record recipes as first-class assets and preview as a required platform capability.
-- [ ] Reconcile every older architecture decision, specification and package boundary with the current product contract.
-- [ ] Remove or explicitly supersede contradictory user-scoped workspace and dark-only statements.
-- [ ] Verify that all public documentation describes implemented behavior accurately and distinguishes target behavior from shipped functionality.
+- [x] Update the repository's product overview and product scope to position Simplify as an asset discovery, composition, publishing and installation platform. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [x] Define GitHub as the canonical MVP source for source code, manifests and repository history. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [x] Define organization-first ownership, public discovery and the separate authenticated Studio experience. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [x] Define the no-filesystem-discovery rule and the platform UI versus registry asset boundary. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [x] Record recipes as first-class assets and preview as a required platform capability. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [ ] Reconcile every older architecture decision, specification and package boundary with the current product contract. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [ ] Remove or explicitly supersede contradictory user-scoped workspace and dark-only statements. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [ ] Verify that all public documentation describes implemented behavior accurately and distinguishes target behavior from shipped functionality. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
 
 ## Phase 1 — Extensible asset and source contracts
 
 Tracking: [#15 — Define extensible asset contracts and GitHub-backed registry source resolution](https://github.com/the-mindful-dude/simplify/issues/15)
 
-- [x] Document the common asset contract and preserve the existing asset vocabulary.
-- [x] Document publisher-qualified identity while retaining stable category/name asset IDs.
-- [x] Specify manifest-declared repository paths as the only production ingestion scope.
-- [ ] Evolve the schema with type-specific, schema-validated extensions.
-- [ ] Define explicit file roles and source path containment for every implementation, documentation and preview file.
-- [ ] Add manifest compatibility/migration behavior and validation fixtures.
-- [ ] Define a provider-neutral source repository contract with a GitHub implementation.
-- [ ] Remove production filesystem registry discovery and retain local filesystem fixtures only for explicit test/tooling use.
-- [ ] Ensure each asset version resolves from one immutable source commit and integrity record.
-- [ ] Add contract tests proving new asset types do not require hardcoded core registry branches.
+- [x] Document the common asset contract and preserve the existing asset vocabulary. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Document publisher-qualified identity while retaining stable category/name asset IDs. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Specify manifest-declared repository paths as the only production ingestion scope. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Evolve the schema with type-specific, schema-validated extensions. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Define explicit file roles and source path containment for every implementation, documentation and preview file. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Add manifest compatibility/migration behavior and validation fixtures. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Define a provider-neutral source repository contract with a GitHub implementation. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Remove production filesystem registry discovery and retain local filesystem fixtures only for explicit test/tooling use. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Ensure each asset version resolves from one immutable source commit and integrity record. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Add contract tests proving new asset types do not require hardcoded core registry branches. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 
 ## Phase 2 — First-class recipes and structured documentation
 
 Tracking: [#16 — Make recipes first-class composable assets with structured usage documentation](https://github.com/the-mindful-dude/simplify/issues/16)
 
-- [x] Document recipes as assets that compose other independently published assets.
-- [x] Define the AI-agent example with a chat block, durable logic, provider integration and persistence integration.
-- [x] Define the required structured recipe documentation sections.
-- [ ] Implement recipe composition metadata, dependency roles, capability bindings and alternatives.
-- [ ] Implement schema validation for recipe dependencies and documentation.
-- [ ] Extend dependency resolution to validate compatible recipe graphs.
-- [ ] Generate one installation plan for the recipe and its resolved assets.
-- [ ] Render structured documentation and architecture relationships in public asset pages.
-- [ ] Publish a complete reference recipe whose dependencies are independently installable.
-- [ ] Track the recipe and exact resolved dependency versions in the project lockfile.
+- [x] Document recipes as assets that compose other independently published assets. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [x] Define the AI-agent example with a chat block, durable logic, provider integration and persistence integration. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [x] Define the required structured recipe documentation sections. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Implement recipe composition metadata, dependency roles, capability bindings and alternatives. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Implement schema validation for recipe dependencies and documentation. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Extend dependency resolution to validate compatible recipe graphs. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Generate one installation plan for the recipe and its resolved assets. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Render structured documentation and architecture relationships in public asset pages. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Publish a complete reference recipe whose dependencies are independently installable. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [ ] Track the recipe and exact resolved dependency versions in the project lockfile. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 
 ## Phase 3 — Organization ownership and authorization
 
 Tracking: [#21 — Implement organization-first identity, membership and authorization](https://github.com/the-mindful-dude/simplify/issues/21)
 
-- [x] Establish the organization as the asset, library, recipe and repository ownership boundary.
-- [x] Separate GitHub identity linking from GitHub App installation authorization.
-- [ ] Implement persistent organizations, users, memberships and roles.
-- [ ] Implement organization-scoped publisher namespaces and visibility.
-- [ ] Implement server-side permission checks for asset editing, repository linking, publishing and private reads.
-- [ ] Make organization-owned assets survive member removal or departure.
-- [ ] Replace fixture-backed workspace assumptions with organization context.
-- [ ] Add audit events for membership, repository association and publication ownership changes.
-- [ ] Add cross-organization authorization and revoked-membership tests.
+- [x] Establish the organization as the asset, library, recipe and repository ownership boundary. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Separate GitHub identity linking from GitHub App installation authorization. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Implement persistent organizations, users, memberships and roles. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Implement organization-scoped publisher namespaces and visibility. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Implement server-side permission checks for asset editing, repository linking, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Make organization-owned assets survive member removal or departure. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Replace fixture-backed workspace assumptions with organization context. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Add audit events for membership, repository association and publication ownership changes. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [ ] Add cross-organization authorization and revoked-membership tests. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 
 ## Phase 4 — GitHub repository linking and automatic synchronization
 
 Tracking: [#17 — Implement GitHub organization linking and automatic repository synchronization](https://github.com/the-mindful-dude/simplify/issues/17)
 
-- [x] Specify the repository-to-organization association and explicit manifest declaration contract.
-- [x] Specify commit-pinned synchronization, idempotency and immutable release behavior.
-- [ ] Implement authorized repository linking and unlinking.
-- [ ] Implement initial synchronization through the GitHub API using explicit manifest paths.
-- [ ] Process push events to synchronize declared development assets automatically.
-- [ ] Process authorized release markers for stable publication.
-- [ ] Ensure duplicate and out-of-order webhook events cannot create duplicates or regress state.
-- [ ] Handle repository rename, transfer, deletion and permission revocation.
-- [ ] Provide synchronization status, retry and failure diagnostics in Studio.
-- [ ] Provide a documented GitHub Actions workflow for validation and publication.
-- [ ] Verify GitHub source identity and Simplify organization authorization independently.
+- [x] Specify the repository-to-organization association and explicit manifest declaration contract. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [x] Specify commit-pinned synchronization, idempotency and immutable release behavior. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement authorized repository linking and unlinking. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Implement initial synchronization through the GitHub API using explicit manifest paths. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Process push events to synchronize declared development assets automatically. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Process authorized release markers for stable publication. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Ensure duplicate and out-of-order webhook events cannot create duplicates or regress state. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Handle repository rename, transfer, deletion and permission revocation. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Provide synchronization status, retry and failure diagnostics in Studio. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Provide a documented GitHub Actions workflow for validation and publication. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
+- [ ] Verify GitHub source identity and Simplify organization authorization independently. ([#17](https://github.com/the-mindful-dude/simplify/issues/17))
 
 ## Phase 5 — Mandatory isolated preview system
 
 Tracking: [#18 — Build the mandatory isolated asset preview system](https://github.com/the-mindful-dude/simplify/issues/18)
 
-- [x] Define type-appropriate previews for UI, blocks, logic, integrations, recipes and templates.
-- [x] Define the preview security boundary and isolation requirements.
-- [ ] Implement preview descriptors and version-bound preview artifacts.
-- [ ] Implement isolated preview execution with resource, time and network limits.
-- [ ] Add interactive visual previews for components and blocks.
-- [ ] Add composed previews for recipes and templates.
-- [ ] Add contract harnesses or controlled demonstrations for logic and integrations.
-- [ ] Require preview validation during publication.
-- [ ] Add accessible controls, meaningful error states and reduced-motion support.
-- [ ] Test malicious preview content, timeout, network policy and session isolation.
+- [x] Define type-appropriate previews for UI, blocks, logic, integrations, recipes and templates. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [x] Define the preview security boundary and isolation requirements. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Implement preview descriptors and version-bound preview artifacts. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Implement isolated preview execution with resource, time and network limits. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Add interactive visual previews for components and blocks. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Add composed previews for recipes and templates. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Add contract harnesses or controlled demonstrations for logic and integrations. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Require preview validation during publication. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Add accessible controls, meaningful error states and reduced-motion support. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
+- [ ] Test malicious preview content, timeout, network policy and session isolation. ([#18](https://github.com/the-mindful-dude/simplify/issues/18))
 
 ## Phase 6 — Hosted registry API and distribution
 
 Tracking: [#19 — Implement the public registry API and GitHub-backed distribution layer](https://github.com/the-mindful-dude/simplify/issues/19)
 
-- [x] Define the API/source boundary and public versus private access requirements.
-- [x] Define the mutable discovery projection versus immutable version/artifact separation.
-- [ ] Implement the versioned public API for search, assets, versions, libraries, publishers and recipes.
-- [ ] Implement GitHub-backed source resolution at immutable commits.
-- [ ] Implement immutable artifact storage and integrity verification.
-- [ ] Implement public asset reads without authentication.
-- [ ] Implement private asset authorization and safe caching.
-- [ ] Implement preview metadata and preview session/artifact delivery.
-- [ ] Implement pagination, cache validators, rate limits and stable error contracts.
-- [ ] Publish machine-readable API documentation.
-- [ ] Remove filesystem-root assumptions from production registry transport.
+- [x] Define the API/source boundary and public versus private access requirements. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [x] Define the mutable discovery projection versus immutable version/artifact separation. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement the versioned public API for search, assets, versions, libraries, publishers and recipes. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement GitHub-backed source resolution at immutable commits. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement immutable artifact storage and integrity verification. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement public asset reads without authentication. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement private asset authorization and safe caching. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement preview metadata and preview session/artifact delivery. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Implement pagination, cache validators, rate limits and stable error contracts. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Publish machine-readable API documentation. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [ ] Remove filesystem-root assumptions from production registry transport. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 
 ## Phase 7 — Remote CLI and installation experience
 
 Tracking: [#20 — Connect the Simplify CLI to the remote registry and provide copy-paste installation](https://github.com/the-mindful-dude/simplify/issues/20)
 
-- [x] Preserve the existing project detection, installation planning and safe file operation foundation.
-- [ ] Implement the remote registry client used by both the website and CLI contract.
-- [ ] Implement publisher-qualified search, view and add commands.
-- [ ] Generate copyable commands on every installable asset and recipe page.
-- [ ] Support anonymous installation of public assets and scoped authorization for private assets.
-- [ ] Resolve asset and recipe dependency graphs from the remote registry.
-- [ ] Verify content integrity before applying installation.
-- [ ] Preserve package/source/hybrid modes, conflict detection, safe writes, rollback and lockfile tracking.
-- [ ] Implement authorized publishing from a local project or CI workflow.
-- [ ] Ensure CLI documentation and website commands remain consistent.
+- [x] Preserve the existing project detection, installation planning and safe file operation foundation. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Implement the remote registry client used by both the website and CLI contract. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Implement publisher-qualified search, view and add commands. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Generate copyable commands on every installable asset and recipe page. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Support anonymous installation of public assets and scoped authorization for private assets. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Resolve asset and recipe dependency graphs from the remote registry. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Verify content integrity before applying installation. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Preserve package/source/hybrid modes, conflict detection, safe writes, rollback and lockfile tracking. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Implement authorized publishing from a local project or CI workflow. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Ensure CLI documentation and website commands remain consistent. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
 
 ## Phase 8 — Public discovery and authenticated Studio
 
 Tracking: [#22 — Build separate public discovery and authenticated Studio experiences](https://github.com/the-mindful-dude/simplify/issues/22)
 
-- [x] Define public discovery without authentication and a separate authenticated Studio.
-- [ ] Remove the global authenticated shell from public routes.
-- [ ] Implement the public landing page.
-- [ ] Implement public explore/search and filters.
-- [ ] Implement durable asset, recipe, library and publisher detail routes.
-- [ ] Render structured documentation, previews and copyable installation commands.
-- [ ] Implement Studio organization selection and organization-scoped navigation.
-- [ ] Implement asset, library, recipe, repository and release management surfaces.
-- [ ] Remove dead navigation routes and implement real empty/loading/error/blocked states.
-- [ ] Add responsive browser tests for public and authenticated route groups.
+- [x] Define public discovery without authentication and a separate authenticated Studio. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Remove the global authenticated shell from public routes. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement the public landing page. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement public explore/search and filters. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement durable asset, recipe, library and publisher detail routes. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Render structured documentation, previews and copyable installation commands. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement Studio organization selection and organization-scoped navigation. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Implement asset, library, recipe, repository and release management surfaces. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Remove dead navigation routes and implement real empty/loading/error/blocked states. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [ ] Add responsive browser tests for public and authenticated route groups. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 
 ## Phase 9 — Multiple themes
 
 Tracking: [#23 — Introduce multiple named themes with Cocoa as the default](https://github.com/the-mindful-dude/simplify/issues/23)
 
-- [x] Preserve Cocoa / Burnt Apricot as the default platform theme.
-- [x] Define theme identity separately from light/dark appearance mode.
-- [ ] Implement canonical theme token data and deterministic generation.
-- [ ] Add at least one additional complete named theme.
-- [ ] Ensure all components consume semantic tokens only.
-- [ ] Add separate persistence for theme and appearance mode.
-- [ ] Prevent hydration flashes and preserve the user's explicit choice.
-- [ ] Verify contrast, focus, state colors and reduced-motion behavior across themes.
-- [ ] Add theme selection to public pages and Studio.
+- [x] Preserve Cocoa / Burnt Apricot as the default platform theme. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [x] Define theme identity separately from light/dark appearance mode. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Implement canonical theme token data and deterministic generation. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Add at least one additional complete named theme. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Ensure all components consume semantic tokens only. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Add separate persistence for theme and appearance mode. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Prevent hydration flashes and preserve the user's explicit choice. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Verify contrast, focus, state colors and reduced-motion behavior across themes. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [ ] Add theme selection to public pages and Studio. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
 
 ## Phase 10 — Enforced architecture and end-to-end quality
 
 Tracking: [#24 — Enforce module boundaries, asset isolation and end-to-end quality gates](https://github.com/the-mindful-dude/simplify/issues/24)
 
-- [x] Document logic, integration, presentation, transport and persistence isolation.
-- [x] Document that packages/ui is platform UI, not registry content.
-- [x] Document the no-filesystem-discovery rule.
-- [ ] Enforce dependency direction, public entry points and no circular imports.
-- [ ] Add tests proving packages/ui is excluded from registry ingestion.
-- [ ] Add tests proving production discovery cannot use filesystem directory scans.
-- [ ] Enforce the GitHub adapter/domain boundary.
-- [ ] Enforce preview isolation and no execution of untrusted code in privileged processes.
-- [ ] Add API, CLI, web and recipe contract integration tests.
-- [ ] Add browser, accessibility, security and performance checks.
-- [ ] Keep docs, schemas, tests and implementation synchronized as contracts evolve.
+- [x] Document logic, integration, presentation, transport and persistence isolation. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [x] Document that packages/ui is platform UI, not registry content. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [x] Document the no-filesystem-discovery rule. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Enforce dependency direction, public entry points and no circular imports. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Add tests proving packages/ui is excluded from registry ingestion. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Add tests proving production discovery cannot use filesystem directory scans. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Enforce the GitHub adapter/domain boundary. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Enforce preview isolation and no execution of untrusted code in privileged processes. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Add API, CLI, web and recipe contract integration tests. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Add browser, accessibility, security and performance checks. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
+- [ ] Keep docs, schemas, tests and implementation synchronized as contracts evolve. ([#24](https://github.com/the-mindful-dude/simplify/issues/24))
 
 ## Completion rules
 
