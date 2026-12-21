@@ -39,6 +39,16 @@ jobs:
       - name: Resolve dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Format implementation and generated metadata
+        run: |
+          pnpm exec prettier --write \
+            packages/database/package.json packages/database/tsconfig.json packages/database/tsconfig.test.json \
+            packages/database/drizzle.config.ts packages/database/README.md packages/database/src packages/database/test \
+            packages/database/drizzle/meta \
+            packages/github/package.json packages/github/src/index.ts packages/github/src/persistence.ts \
+            packages/organizations/src packages/organizations/test \
+            apps/registry-api/src/app.ts
+
       - name: Generate migration and schema snapshot
         run: pnpm --filter @simplify-dev/database db:generate
 
