@@ -6,7 +6,7 @@ Private PostgreSQL persistence boundary for Simplify.
 
 - Owns the PostgreSQL connection lifecycle and Drizzle schema.
 - Owns explicit, reviewed database migrations.
-- Provides server-only persistence adapters for organization membership and GitHub webhook delivery claims.
+- Provides server-only persistence adapters for organization membership, GitHub account connections and webhook delivery claims.
 - Keeps domain packages independent of PostgreSQL and transaction implementation details.
 
 The package has no browser entry point. Server consumers must import @simplify-dev/database/server.
@@ -21,4 +21,4 @@ Set DATABASE_URL to a PostgreSQL connection string, then run:
 
 Migrations are explicit. Application startup never runs migrations automatically. Review generated SQL and snapshots before committing them.
 
-The integration tests skip when DATABASE_URL is absent. The dedicated Persistence Integration GitHub Actions workflow provisions PostgreSQL and runs them against a real database.
+The integration tests skip when DATABASE_URL is absent. The Persistence Integration GitHub Actions workflow provisions PostgreSQL, verifies that committed migrations match the Drizzle schema, applies migrations explicitly, type-checks persistence packages and runs the integration suite against a real database.
