@@ -69,7 +69,7 @@ export function createPostgresWebhookDeliveryStore(
                 new Date(claimedAt.getTime() - 5 * 60 * 1000),
               ),
             ),
-          ),
+          )!,
         })
         .returning({ deliveryId: webhookDeliveries.deliveryId });
 
