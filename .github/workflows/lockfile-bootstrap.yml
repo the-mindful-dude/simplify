@@ -1,0 +1,54 @@
+name: Temporary dependency and migration bootstrap
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - '**/package.json'
+      - 'pnpm-workspace.yaml'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/lockfile-bootstrap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve dependencies and generate Drizzle migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+
+      - name: Resolve dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate migration and schema snapshot
+        run: pnpm --filter @simplify-dev/database db:generate
+
+      - name: Collect generated files
+        run: |
+          mkdir -p /tmp/database-bootstrap
+          cp pnpm-lock.yaml /tmp/database-bootstrap/pnpm-lock.yaml
+          cp -R packages/database/drizzle /tmp/database-bootstrap/drizzle
+
+      - name: Upload generated lockfile and migration
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-bootstrap-${{ github.sha }}
+          path: /tmp/database-bootstrap/
+          if-no-files-found: error
+          retention-days: 7

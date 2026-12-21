@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import {
   createGitHubWebhookHandler,
+  createPostgresWebhookDeliveryStore,
   GitHubIntegrationError,
   InMemoryWebhookDeliveryStore,
   loadWebhookReceiverConfig,
@@ -11,7 +12,7 @@ import type { WebhookDeliveryStore, WebhookEventPort } from '@simplify-dev/githu
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
 export interface CreateRequestHandlerOptions {
-  /** Defaults to `process.env`; injectable so the webhook-only path is testable. */
+  /** Defaults to process.env; injectable so the webhook-only path is testable. */
   readonly env?: NodeJS.ProcessEnv;
   readonly deliveryStore?: WebhookDeliveryStore;
   readonly eventHandlers?: WebhookEventPort;
@@ -63,13 +64,10 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
     let overflowed = false;
 
     request.on('data', (chunk: Buffer) => {
-      if (overflowed) {
-        return;
-      }
+      if (overflowed) return;
       length += chunk.length;
       if (length > MAX_PAYLOAD_BYTES) {
         overflowed = true;
-        // Stop buffering but keep the socket writable so the 400 can be sent.
         request.pause();
         reject(
           new GitHubIntegrationError(
@@ -82,14 +80,10 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
       chunks.push(chunk);
     });
     request.on('end', () => {
-      if (!overflowed) {
-        resolve(Buffer.concat(chunks));
-      }
+      if (!overflowed) resolve(Buffer.concat(chunks));
     });
     request.on('error', (error: unknown) => {
-      if (!overflowed) {
-        reject(error);
-      }
+      if (!overflowed) reject(error);
     });
   });
 }
@@ -97,13 +91,21 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
 /**
  * Builds the HTTP request handler for the registry API.
  *
- * Webhook ingestion intentionally depends only on the webhook secret; full
- * GitHub App credentials are still required by `loadGitHubAppConfig` for any
- * authenticated API action.
+ * Production webhook ingestion requires DATABASE_URL unless a durable store is
+ * injected explicitly. The in-memory adapter remains available for isolated
+ * local development and tests only.
  */
 export function createRequestHandler(options: CreateRequestHandlerOptions = {}) {
   const env = options.env ?? process.env;
-  const deliveryStore = options.deliveryStore ?? new InMemoryWebhookDeliveryStore();
+  if (!options.deliveryStore && env.NODE_ENV === 'production' && !env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required for durable production webhook delivery tracking.');
+  }
+
+  const deliveryStore =
+    options.deliveryStore ??
+    (env.DATABASE_URL
+      ? createPostgresWebhookDeliveryStore(env.DATABASE_URL)
+      : new InMemoryWebhookDeliveryStore());
   let handler: ReturnType<typeof createGitHubWebhookHandler> | undefined;
 
   function resolveHandler() {
@@ -149,7 +151,6 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         const mapping = mapError(error);
         sendJson(response, mapping.status, { error: mapping.error }, mapping.payloadTooLarge);
         if (mapping.payloadTooLarge) {
-          // Tear down only after the response has been flushed to the socket.
           response.once('finish', () => request.destroy());
         }
         return;
