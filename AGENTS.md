@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Mandatory instructions for all AI agents, coordinators, subagents, and contributors working in the simplify.dev repository.
+Mandatory instructions for AI agents and contributors working in the simplify.dev repository.
 
 These rules govern planning, architecture, implementation, testing, review, and delivery. They are mandatory, not suggestions.
 
@@ -640,126 +640,53 @@ The following do not count as completed production functionality:
 
 Mocks and stubs are acceptable for controlled tests, not as substitutes for required implementations.
 
-### 8\. Mandatory Coordinator and Subagent Model
+### 8. Direct Implementation and Review Model
 
-This section is strictly enforced.
+A capable coding agent may act as both implementer and coordinator. Subagents are optional and must never be a prerequisite for repository work.
 
-Every implementation task must use a coordinator-and-subagent workflow.
+The agent working in the repository is responsible for planning, implementation, review, verification, documentation, and delivery. It may delegate independent work when a suitable subagent is actually available and delegation materially improves quality or throughput, but it must not claim delegation that did not occur or stop merely because subagents are unavailable.
 
-The coordinator plans, delegates, reviews, verifies, tracks, and delivers. Subagents implement.
+#### 8.1 Direct implementation
 
-### 8.1 Coordinator Responsibilities
+When working without subagents, the agent must:
 
-The coordinator must:
+- Read the relevant sources of truth and inspect repository state before editing.
+- Establish a baseline and identify existing changes that must be preserved.
+- Define scope, dependencies, acceptance criteria, and a coherent implementation plan.
+- Make changes directly in the authorized working branch.
+- Preserve existing architecture and module boundaries; do not weaken requirements to make implementation easier.
+- Review its own complete diff, including generated or indirect changes.
+- Run applicable tests and quality gates and report exact results.
+- Keep TODO.md accurate; only mark work complete when its acceptance criteria and verification evidence are satisfied.
 
-- Read the task and relevant sources of truth; inspect repository state and establish the verification baseline.
+#### 8.2 Optional delegation
 
-- Identify responsibilities, boundaries, dependencies, and acceptance criteria; design the implementation plan and divide the work into clearly scoped tasks.
+Subagents may be used for genuinely independent tasks when the environment provides them. Delegation is optional, not mandatory.
 
-- Delegate all implementation work to dedicated subagents; review actual changes and subagent reports.
+When delegating, define file ownership, scope, interfaces, acceptance criteria, tests, and reporting requirements. Do not delegate overlapping writes without an integration plan. The primary agent remains accountable for review, integration, verification, and the final result.
 
-- Identify incomplete work, defects, and architectural violations; delegate corrections and integration work.
+If subagent capability is unavailable, continue directly when the task is otherwise authorized and feasible. Never fabricate subagent reports or claim work was delegated when it was not.
 
-- Run repository-level quality gates; update `TODO.md` only after verified completion.
+#### 8.3 Parallel work and isolation
 
-- Commit coherent changes when requested and authorized; push only when explicitly authorized; report actual results and remaining blockers.
+- Prefer sequential edits for overlapping documents, schemas, or modules.
+- Parallelize only independent reads or writes with distinct file ownership.
+- Use isolated worktrees or equivalent isolation when multiple workers are actually involved.
+- Preserve user changes and inspect the final diff before committing.
+- Do not create branches unless explicitly authorized; follow the repository's branch-specific instructions.
 
-The coordinator is accountable for the final result and must independently verify subagent work.
+#### 8.4 Independent review
 
-### 8.2 Coordinator Must Never Implement
+Before delivery, inspect actual changes and verify:
 
-The coordinator must not directly write, create, or modify:
+- Requirements and acceptance criteria.
+- Module ownership and dependency direction.
+- Types, validation, error handling, and security boundaries.
+- Tests and regression risks.
+- Documentation and consistency across affected contracts.
+- No unrelated or unintended files changed.
 
-- Source code or implementation modules.
-
-- Tests.
-
-- Application or package logic.
-
-- Package configuration as implementation work.
-
-- Manifests or schemas as implementation work.
-
-- Integrations.
-
-- Architecture or implementation documentation that forms part of the change.
-
-All such work must be delegated, including trivial fixes and documentation changes.
-
-The coordinator may read and inspect files, run commands and tests, analyze errors, plan, delegate, review diffs, request corrections, update `TODO.md`, and perform Git operations.
-
-If an implementation file needs changing, delegate the change. Never bypass this rule because a fix appears small.
-
-### 8.3 Delegation Requirements
-
-Every implementation task must have a dedicated subagent with a clearly defined scope.
-
-Each delegation prompt must specify:
-
-- Objective and expected behavior.
-
-- Relevant requirements and acceptance criteria.
-
-- Files and modules to inspect and own.
-
-- Interfaces and architectural boundaries to preserve.
-
-- Required edge cases and tests.
-
-- Quality gates to run.
-
-- Files or responsibilities not to modify.
-
-- Required completion report.
-
-Provide enough context for the subagent to work without guessing about the product model.
-
-### 8.4 Subagent Responsibilities and Restrictions
-
-Every subagent must read the relevant instructions and architecture, inspect existing code, plan its solution, implement its complete responsibility, add or update tests, run relevant checks, inspect its changes, and report actual results.
-
-Subagents must not:
-
-- Modify `TODO.md`.
-
-- Commit, push, or open pull requests.
-
-- Expand into another agent's scope without approval.
-
-- Modify unrelated modules.
-
-- Violate architecture to simplify implementation.
-
-- Claim tests passed without running them.
-
-- Hide failures or present placeholders as completed work.
-
-Each subagent must report its objective, implementation summary, changed files, interface changes, tests, commands and results, known defects, limitations, and incomplete work.
-
-### 8.5 Isolation and Parallel Work
-
-- Assign clear file and module ownership.
-
-- Parallelize only independent tasks.
-
-- Execute dependent or overlapping work in the correct order.
-
-- Use isolated worktrees or equivalent isolation when appropriate.
-
-- Never allow agents to overwrite each other's work.
-
-- Review compatibility before integrating results.
-
-If a subagent discovers that another module must change, it must report the dependency to the coordinator instead of silently expanding scope.
-
-### 8.6 Independent Review and Delegation Failure
-
-The coordinator must inspect actual diffs and verify completeness, interfaces, dependency direction, tests, error handling, security, documentation, and regressions.
-
-Never accept a result merely because a subagent says it is finished.
-
-If subagent capability is unavailable, do not implement the task as coordinator or fabricate delegation. Report the blocker and leave affected implementation and TODO items incomplete.
-
+The primary agent must independently verify results even when optional subagents are used.
 ### 9\. Mandatory Workflow and Task Completion
 
 Every task must follow this sequence:
@@ -770,9 +697,9 @@ Every task must follow this sequence:
 
 - Plan: Define responsibilities, interfaces, acceptance criteria, and verification.
 
-- Delegate: Assign implementation to appropriately scoped subagents.
+- Implement: Make the changes directly or use optional, genuinely available subagents.
 
-- Review: Inspect actual changes and delegate corrections.
+- Review: Inspect the complete diff and correct defects.
 
 - Verify: Run all applicable repository quality gates.
 
@@ -898,7 +825,7 @@ Never hide defects by deleting/disabling failing tests, weakening assertions, re
 
 When a test exposes a defect, fix the implementation. When a test itself is incorrect, update it with a clear justification while preserving intended coverage.
 
-If a quality gate fails, investigate the root cause, delegate the fix, rerun the failed check, and rerun affected dependent checks.
+If a quality gate fails, investigate the root cause, fix it directly or use an optional subagent, rerun the failed check, and rerun affected dependent checks.
 
 ### 11\. Mandatory Defect Resolution
 
@@ -1080,9 +1007,9 @@ Documentation and tracking
 
 Delegation and review
 
-- Implementation was delegated.
+- The implementation and actual diff were reviewed.
 
-- Subagent results and actual diffs were reviewed.
+- Optional delegated work, if any, was independently reviewed.
 
 - Incomplete work was corrected.
 
@@ -1114,7 +1041,7 @@ Every agent must follow these principles:
 
 - Implement complete behavior, including relevant failure cases; never mark partially implemented work complete.
 
-- Delegate all implementation work to dedicated subagents; never allow the coordinator to bypass its responsibilities or implement directly.
+- Implement directly when working as a single agent; use subagents only when genuinely available and useful.
 
 - Independently review all delegated work; fix discovered defects, including pre-existing issues.
 
@@ -1126,7 +1053,7 @@ Every agent must follow these principles:
 
 - Prioritize correctness, security, professionalism, maintainability, and scalability over the appearance of speed or progress.
 
-The coordinator is accountable for the final result. Subagents are accountable for their assigned implementations.
+The primary agent is accountable for the final result. Optional subagents are accountable for their assigned implementations.
 
 A task is complete only when fully implemented, integrated, independently reviewed, and verified against its actual requirements.
 
