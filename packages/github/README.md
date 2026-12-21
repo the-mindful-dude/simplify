@@ -15,10 +15,11 @@ The package currently contains:
 - Organization GitHub account connection service with an injected persistence port and an in-memory test adapter.
 - Publication-scoped repository/ref resolution, immutable commit snapshots and explicit manifest reads pinned to the resolved commit.
 - Existing repository-link domain types, store ports and an in-memory implementation remain legacy compatibility code; they are not used by the new account-connection or publication-source services.
-- Webhook event parsing, signature verification, idempotent delivery claims and normalized lifecycle events.
-- A repository lifecycle webhook adapter for repository metadata changes.
+- Webhook event parsing, signature verification, retryable delivery claims with five-minute processing leases, completed-delivery deduplication and normalized lifecycle events.
+- An installation lifecycle adapter that propagates suspend, deletion and revalidated unsuspend events to every organization using the installation; disconnected organizations remain disconnected.
+- Stable release-candidate classification limited to tag creation and published, non-draft, non-prerelease releases.
 
-The account-connection and publication-source services now provide the provider-layer lifecycle and immutable source-resolution primitives. Production persistence, Simplify organization permission enforcement, HTTP/Studio/CLI orchestration, artifact building and publication records remain application-level work.
+The account-connection and publication-source services now provide the provider-layer lifecycle and immutable source-resolution primitives. The webhook delivery port requires atomic claims, retryable failures and stale-claim reclamation; the in-memory implementation is for tests/local development only. Production persistence, durable webhook wiring, Simplify organization permission enforcement, HTTP/Studio/CLI orchestration, artifact building and publication records remain application-level work.
 
 ## Intended responsibilities
 

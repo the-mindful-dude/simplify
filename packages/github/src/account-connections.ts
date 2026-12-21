@@ -29,6 +29,8 @@ export interface GitHubAccountConnectionStore {
   findByOrganizationId(organizationId: string): Promise<GitHubAccountConnection | undefined>;
   findByInstallationId(installationId: number): Promise<readonly GitHubAccountConnection[]>;
   save(connection: GitHubAccountConnection): Promise<void>;
+  /** Persist a lifecycle fan-out atomically across every affected organization. */
+  saveMany(connections: readonly GitHubAccountConnection[]): Promise<void>;
 }
 
 export interface ConnectGitHubAccountInput {
@@ -194,6 +196,7 @@ export class GitHubAccountConnectionService {
       );
     }
     const updatedConnections: GitHubAccountConnection[] = [];
+    const pendingWrites: GitHubAccountConnection[] = [];
 
     for (const previous of connections) {
       if (previous.status === 'disconnected') {
@@ -236,10 +239,13 @@ export class GitHubAccountConnectionService {
         status,
         updatedAt: this.now().toISOString(),
       };
-      await this.store.save(updated);
+      pendingWrites.push(updated);
       updatedConnections.push(updated);
     }
 
+    if (pendingWrites.length > 0) {
+      await this.store.saveMany(pendingWrites);
+    }
     return updatedConnections;
   }
 
@@ -307,6 +313,13 @@ export class InMemoryGitHubAccountConnectionStore implements GitHubAccountConnec
 
   async save(connection: GitHubAccountConnection): Promise<void> {
     this.connections.set(connection.organizationId, connection);
+  }
+
+  async saveMany(connections: readonly GitHubAccountConnection[]): Promise<void> {
+    // All writes are synchronous within one event-loop turn in this adapter.
+    for (const connection of connections) {
+      this.connections.set(connection.organizationId, connection);
+    }
   }
 }
 
