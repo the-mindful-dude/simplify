@@ -1,23 +1,35 @@
 # @simplify-dev/web
 
-The simplify.dev registry browser. The app currently renders a single Next.js route; the
-redesigned application shell and sidebar are planned, not shipped.
+The Simplify public website and authenticated Studio. These are separate experiences with distinct route layouts, navigation and authorization boundaries.
+
+## Public experience
+
+The public website provides the product landing page, anonymous registry discovery, publisher/library/asset/recipe pages, documentation, previews and copyable CLI installation commands.
+
+Public asset browsing must not require an account. Private assets are served only after API authorization.
+
+## Authenticated Studio
+
+Studio is the organization-oriented management area for assets, libraries, recipes, drafts, previews, releases, repository connections, synchronization status, members and settings. It uses the authenticated application shell and server-enforced organization permissions.
+
+The authenticated AppShell must not wrap public pages globally.
 
 ## Boundaries
 
-- Consumes registry data through `@simplify-dev/module-registry`; the web composition root
-  reads it from the guarded `@simplify-dev/module-registry/server` adapter, which delegates
-  on-disk paths and validation to `@simplify-dev/registry`. The app must not maintain a
-  separate asset catalogue.
-- Renders through `@simplify-dev/ui` primitives and injects generated `--sd-*` tokens from
-  `@simplify-dev/tokens` as `tokenCss`.
-- Must not import CLI internals.
-- Server and client boundaries are chosen deliberately.
+- Consumes registry data through the registry domain/API contract; it must not maintain a separate asset catalog.
+- The current server-side on-disk registry adapter is transitional fixture/local-tooling behavior. It is not the production registry source and must be removed from the production path.
+- Renders the platform through `@simplify-dev/ui` and semantic tokens from `@simplify-dev/tokens`.
+- Must not import CLI internals or use the database directly from browser code.
+- Must not execute untrusted asset preview code in a privileged web process.
+- Public layout and Studio layout are separate.
 
-## Status
+## Current implementation
 
-Implemented: `app/page.tsx` renders `RegistryContent`, which reads the on-disk registry through
-`getRegistrySnapshot()` and composes the header, hero, status section, registry browser and
-footer. The browser provides search, category and library filters, sorting and asset detail
-inspection. `loading.tsx`, `error.tsx` and `not-found.tsx` cover the route states. Header links
-target sections of this page only; no documentation or Theme Studio routes exist.
+The current Next.js route tree is still minimal and does not yet provide the complete public landing/discovery route set or authenticated Studio. The current root page renders the registry browser backed by a local repository adapter. This is a development implementation, not the target production experience.
+
+## Tracking
+
+- [#18](https://github.com/the-mindful-dude/simplify/issues/18) — preview system.
+- [#19](https://github.com/the-mindful-dude/simplify/issues/19) — hosted registry API.
+- [#21](https://github.com/the-mindful-dude/simplify/issues/21) — organization identity and authorization.
+- [#22](https://github.com/the-mindful-dude/simplify/issues/22) — public discovery and authenticated Studio.
