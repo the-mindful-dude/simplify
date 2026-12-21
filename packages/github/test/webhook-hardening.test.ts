@@ -184,10 +184,9 @@ describe('webhook lifecycle dispatch', () => {
       deliveryStore: new InMemoryWebhookDeliveryStore(),
     });
     const body = JSON.stringify({ ref: 'main', ref_type: 'branch', action: 'created' });
-    await expect(handle(body, headers('create', 'branch-create-1', body))).resolves.toMatchObject({
-      stableReleaseCandidate: false,
-      action: undefined,
-    });
+    const result = await handle(body, headers('create', 'branch-create-1', body));
+    expect(result.stableReleaseCandidate).toBe(false);
+    expect(result.action).toBeUndefined();
   });
 
   it('classifies only published non-draft, non-prerelease releases as stable', async () => {
