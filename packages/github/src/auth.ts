@@ -80,17 +80,20 @@ export function createGitHubAppClient(config: GitHubAppConfig): GitHubAppClient 
           installation_id: installationId,
         });
         const account = data.account;
-        if (!account || (account.type !== 'User' && account.type !== 'Organization')) {
+        if (!account) {
           throw new GitHubIntegrationError(
             'account_mismatch',
-            'GitHub installation has no supported account identity.',
+            'GitHub installation has no account identity.',
           );
         }
+        const accountType: GitHubInstallation['accountType'] =
+          'login' in account ? 'User' : 'Organization';
+        const accountLogin = 'login' in account ? account.login : account.slug;
         return {
           installationId: data.id,
           accountId: String(account.id),
-          accountType: account.type,
-          account: account.login ?? String(account.id),
+          accountType,
+          account: accountLogin,
           suspended: data.suspended_at !== null,
         };
       } catch (error) {
