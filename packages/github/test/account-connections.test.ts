@@ -132,7 +132,6 @@ describe('organization GitHub account connection lifecycle', () => {
     await expect(connections.inspect('org_123')).rejects.toMatchObject({ code: 'auth_failed' });
   });
 
-
   it('marks a missing installation revoked and blocks repository discovery', async () => {
     const client = new FakeClient();
     const { connections } = setup(client);
