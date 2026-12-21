@@ -39,7 +39,7 @@ A recipe can compose a chat block, durable agent logic, a model/provider adapter
 
 ## Source and publishing model
 
-For the MVP, GitHub is the source of truth for repository source code, manifests and history. A user links a GitHub identity to a Simplify organization, authorizes a repository and explicitly declares the asset manifests that repository publishes. Subsequent repository pushes and release events synchronize the declared assets automatically.
+For the MVP, GitHub is the source of truth for repository source code, manifests and history. Each Simplify organization connects a GitHub account as its GitHub integration. Authorized members select repositories when validating or publishing assets. Each publication records the selected repository, explicit manifest paths and exact immutable commit. Ordinary pushes do not automatically synchronize or publish assets; Studio, CLI or explicitly configured GitHub Actions initiate publication.
 
 Simplify manages asset identity, validation, discovery, previews, publication metadata, immutable distribution and installation. It does not replace GitHub or host general-purpose source repositories.
 
@@ -47,7 +47,7 @@ Simplify manages asset identity, validation, discovery, previews, publication me
 
 The public website is for product discovery, registry browsing, documentation and previews. Public assets can be explored without signing in.
 
-Authenticated users work in Studio, where they manage organizations, repository connections, assets, recipes, releases and members. Organization membership—not a browser-local workspace selector—is the ownership and authorization boundary.
+Authenticated users work in Studio, where they manage organizations, the connected GitHub account, source selections, assets, recipes, releases and members. Organization membership—not a browser-local workspace selector—is the ownership and authorization boundary.
 
 ## Design system
 
