@@ -685,17 +685,13 @@ A developer should not have to edit source code through the simplify.dev website
 
 The website should provide library management, discovery, configuration, and publishing visibility while GitHub remains the primary development environment.
 
-### 5.10 Library Creation Without GitHub
+### 5.10 Future Source Providers
 
-GitHub should be the primary and recommended library creation method.
+GitHub is the only production source provider for the MVP. A CLI command or GitHub Actions workflow may trigger validation or publication, but the source revision must resolve to an authorized repository linked to a Simplify organization and an exact commit SHA. The CLI does not upload arbitrary unlinked local source as an alternate production registry source.
 
-However, the platform should avoid making GitHub a permanent architectural requirement.
+The core source-repository contract should remain provider-neutral so other hosting providers may be supported after the MVP. A future provider adapter must implement the same explicit manifest declaration, immutable revision, authorization, validation, provenance and file integrity contracts.
 
-A future implementation may support direct CLI publishing or other Git hosting providers.
-
-These alternative methods should use the same library manifest, validation rules, versioning model, and registry publishing contracts.
-
-The registry should not depend on GitHub-specific concepts for its fundamental asset model.
+A future provider integration must not change asset identity, recipe composition, registry queries or installation semantics. Supporting another provider does not mean introducing filesystem discovery, arbitrary directory scanning or direct unverified file uploads.
 
 ## 6. Installation Architecture
 
