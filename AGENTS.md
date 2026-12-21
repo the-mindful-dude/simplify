@@ -181,7 +181,7 @@ Mandatory rules:
 
 - No circular dependencies, direct or indirect.
 
-- The registry and asset model must not depend on GitHub-specific concepts.
+- The registry and asset model must not depend on GitHub-specific concepts. GitHub provider details remain inside the source adapter; the MVP production source is GitHub-backed.
 
 - GitHub integration must not own or redefine the registry asset model.
 
@@ -193,7 +193,7 @@ Mandatory rules:
 
 - `modules/core` is framework-independent: no React, no `next/*`, no filesystem or network I/O. Only `modules/app` and `apps/web` may import `next/*`.
 
-- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. It consumes the registry API/domain client and must not own production filesystem discovery. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
+- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. It consumes the registry API/domain client and must not own production source ingestion or filesystem discovery. The current on-disk adapter is transitional fixture/local tooling and must not be used as the production source. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
 
 - `modules/auth` is the only module allowed to own end-user authentication contracts. Its client surface must be safe for browser import; its `./server` subpath must be guarded by `server-only`, own all Better Auth server configuration, and be the only frontend module permitted to depend on `@simplify-dev/database` and `@better-auth/drizzle-adapter`.
 
@@ -361,9 +361,9 @@ GitHub is the canonical source for library source code and history. simplify.dev
 
 - Keep GitHub-specific implementation inside the GitHub integration.
 
-- The core registry must remain usable without GitHub.
+- Registry contracts remain provider-neutral, but the MVP production source adapter is GitHub-backed. A future source provider may implement the same contract without changing asset identity or recipe composition.
 
-GitHub is an integration and source-of-truth mechanism for library source code, not the owner of simplify.dev's core asset model.
+For the MVP, GitHub is authoritative for source code, manifests and repository history. Simplify owns the asset model and derived registry/distribution services.
 
 ### 4.7 UI and Logic Isolation
 
@@ -401,7 +401,7 @@ The following rules are ratified architecture contracts (ADR-007–015 plus ADR-
 
 - `modules/core` — cross-domain contracts and pure infrastructure (query-client factory, `AsyncState`/`RepositoryError`, `APP_ROUTES`, navigation/workspace types). No I/O, no React, no domain entity types, no `next/*`.
 - `modules/app` — application shell, `navConfig`, sidebar composition, providers and command/mobile hosts. Depends only on `core`, `@simplify-dev/ui` and approved UI libraries. It receives domain contributions as data from the `apps/web` composition root; it does not depend on domain modules.
-- `modules/registry` (frontend) — `RegistryRepository` port, query keys/hooks and view mappers. The real on-disk adapter lives behind a deliberate `./server` subpath with a `server-only` guard and delegates path and validation rules to `@simplify-dev/registry`; it must not build a second filesystem path.
+- `modules/registry` (frontend) — `RegistryRepository` port, query keys/hooks and view mappers. Production data comes from the remote registry API. Any on-disk adapter is fixture/local-tooling only, guarded and never used for production discovery; it must not build a second filesystem path or bypass canonical validation.
 - Domain modules (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) are created only when their own queries/components/fixtures exist. No placeholder packages. `modules/auth` is a real domain module: its client surface owns session hooks/contracts and Better Auth client configuration; its guarded `./server` subpath owns the Better Auth server instance, GitHub OAuth provider config, JWT plugin config, and the Drizzle adapter. `apps/web` route files compose auth pages and the Next handler; `modules/app` does not import auth.
 - Do not create a module merely to organize files; every module needs a real responsibility and a deliberate public interface.
 
@@ -415,7 +415,7 @@ The following rules are ratified architecture contracts (ADR-007–015 plus ADR-
 
 ### Application shell and sidebar
 
-- `modules/app` owns the shell and navigation policy (`AppShell`, `AppSidebar`, `navConfig`, the workspace-switcher data contract, sidebar action definitions, `useSidebarState`, `CommandPaletteHost`). `packages/ui` owns only generic presentational primitives (`Sidebar`, `Collapsible`, `ContextMenu`, `Breadcrumb`, `ScrollArea`, `Drawer`, `Tooltip`) with no route knowledge.
+- `modules/app` owns authenticated Studio shell and navigation policy (`AppShell`, `AppSidebar`, `navConfig`, organization selector composition, sidebar action definitions, `useSidebarState`, `CommandPaletteHost`). Public site layouts are separate and do not mount the authenticated shell. `packages/ui` owns only generic platform presentation primitives with no route or registry knowledge.
 - Domain modules contribute `NavContribution[]` data through the composition root; they never export sidebar components or import `modules/app`.
 - The authenticated Studio navigation must be organization-aware and expose declarative groups and keyboard-accessible actions. Organization selection and membership are server-backed; localStorage may persist only the user's last selected organization as a preference, never authorization.
 - Collapse/hover reveal animation uses CSS transitions driven by `--sd-motion-*` tokens plus `prefers-reduced-motion`. Motion for React is reserved for orchestrated shell/command-palette transitions in `modules/app`, gated by a shared reduced-motion guard; it is not the sidebar hover mechanism.
