@@ -77,7 +77,7 @@ Hard rules:
 - Dependency direction is strictly `core <- domains <- app <- apps/web`. `modules/app` receives domain contributions as data assembled by the `apps/web` composition root; it does not depend on domain modules.
 - `modules/core` holds framework-independent contracts and pure infrastructure only: no React, no `next/*`, no filesystem or network I/O, no domain entity types. Only `modules/app` and `apps/web` may import `next/*`.
 - `modules/app` owns the shell, `navConfig`, sidebar composition, providers, command/mobile hosts and sidebar action definitions. Domain modules contribute `NavContribution[]` data and never import `modules/app`.
-- `modules/registry` is the frontend feature module: a `RegistryRepository` port with hooks and view mappers, and the real on-disk adapter behind a deliberate `./server` subpath guarded by `server-only`. Path, version-segment and validation rules are owned by `@simplify-dev/registry`; the module must not build a second filesystem path or re-validate manifests. `apps/registry-api` is the separate Node webhook receiver and must not be conflated with it.
+- `modules/registry` is the frontend feature module: a `RegistryRepository` port with hooks and view mappers. Production data comes from the remote registry API. Any on-disk adapter is fixture/local-tooling only; it is never a production discovery path. Path, version and validation rules are owned by canonical registry contracts. `apps/registry-api` owns transport/webhook/public API behavior and must not be conflated with the frontend domain module.
 - Other domains (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) exist only when their own queries/components/fixtures exist. No placeholder modules. `modules/auth` is a real domain module with client-safe exports and a `server-only` Better Auth adapter; visual-only auth pages alone do not justify a module.
 - No published package and no `apps/registry-api` package may depend on any `modules/*` package. Third-party UI engines (`cmdk`, `@radix-ui/*`, `lucide-react`) are confined to `packages/ui/src/**`.
 - These are ratified contracts governing the redesign, not a claim that the modules already exist. At this baseline `modules/core` and `modules/registry` exist; `modules/app`, `modules/auth`, and domain modules are introduced only with real code and tests. Phasing is recorded in `.agents/reports/T-002-PLAN.md` and the approved roadmap.
@@ -214,32 +214,32 @@ Accessibility is functionality, not an optional style.
 - Token generation is framework-independent and must not depend on React.
 - Theme selection uses root attributes or classes; a global React provider is not required
   for basic components.
-- The release scope is dark-only (Cocoa / Burnt Apricot). Token roles remain theme-neutral so a
-  future light theme is additive; do not document a light theme as available (ADR-020).
+- Cocoa / Burnt Apricot is the default palette. Multiple named palettes are supported, and theme identity is separate from appearance mode (ADR-020 amended by ADR-026). All components consume semantic tokens rather than palette-specific values.
 - Generated token outputs must be reproducible from the canonical token source.
 
 ## 13. Registry Distribution
 
-- Start with static, versioned registry metadata and immutable artifacts.
-- Separate discovery indexes, manifests, and file artifacts so they can be cached
-  independently.
-- Pinned versions must not depend on the latest index remaining available.
-- Published artifacts remain available even if the source repository changes or becomes
-  inaccessible.
-- Add hosted registry services only when publishing, discovery, or access-control
-  requirements justify them.
-- Registry storage details remain separate from the client and resolver interfaces.
+- GitHub is the MVP source of truth for source code, manifests and repository history.
+- The public registry API exposes validated, versioned metadata and immutable artifacts derived from explicit GitHub manifest declarations at exact commit SHAs.
+- Production registry discovery must not scan local/server filesystems or recursively scan repositories for arbitrary manifests.
+- Separate mutable discovery projections, immutable manifests and file artifacts so they can be cached independently.
+- Pinned versions must not depend on the latest discovery index remaining available.
+- Published artifacts retain source provenance and remain available if the source repository becomes inaccessible, subject to legal/security policy.
+- Keep GitHub source access behind an adapter and keep registry storage/source details behind explicit client and resolver interfaces.
 
 ## 14. GitHub Integration Standards
 
 - Use a GitHub App with explicitly requested, least-privilege repository permissions.
+- Link authorized repositories to Simplify organizations; enforce Simplify membership/roles separately from GitHub permissions.
+- Require explicit root/library manifest declarations and read only declared asset manifests and files.
 - Store App credentials and private keys securely outside the repository.
 - Generate short-lived installation tokens and handle expiration.
-- Verify webhook signatures and validate payloads.
-- Make webhook handlers idempotent and resilient to retries and out-of-order delivery.
+- Verify webhook signatures and validate repository/installation identity.
+- Make synchronization handlers idempotent and resilient to retries and out-of-order delivery.
+- Synchronize declared development assets after configured pushes; stable publication remains separately authorized and immutable.
 - Never expose installation tokens or credentials to the browser.
 - Treat forked pull request workflows as untrusted and credential-free.
-- Record publication provenance and publisher identity.
+- Record source commit, manifest path, publisher identity and artifact integrity.
 
 ## 15. Versioning
 
@@ -248,8 +248,7 @@ Accessibility is functionality, not an optional style.
 - Published library versions follow Semantic Versioning.
 - Published versions are immutable; corrections require a new version.
 - Git tags and GitHub releases are the preferred stable release markers.
-- Development snapshots use branch and commit identifiers and are distinguishable from
-  stable releases.
+- Development snapshots use configured source-ref and commit identifiers and are distinguishable from stable releases. Do not hardcode a repository branch name as a product requirement.
 - Breaking changes to manifests, configuration, or public APIs require explicit schema or
   major-version changes and compatibility notes.
 
