@@ -2,13 +2,15 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 import {
-  closeGitHubPersistence,
   createGitHubAccountConnectionEventPort,
   createGitHubAppClient,
-  createPostgresGitHubAccountConnectionStore,
   GitHubAccountConnectionService,
   loadGitHubAppConfig,
 } from '@simplify-dev/github';
+import {
+  closeServerPersistence,
+  createGitHubAccountConnectionStore,
+} from '@simplify-dev/server-persistence/server';
 import type { WebhookEventPort } from '@simplify-dev/github';
 
 import { createRequestHandler } from './app.js';
@@ -51,7 +53,7 @@ export function createGitHubWebhookEventHandlers(
   const appClient = createGitHubAppClient(loadGitHubAppConfig(env));
   const connections = new GitHubAccountConnectionService({
     appClient,
-    store: createPostgresGitHubAccountConnectionStore(env.DATABASE_URL),
+    store: createGitHubAccountConnectionStore(env.DATABASE_URL),
   });
 
   return createGitHubAccountConnectionEventPort(connections);
@@ -75,7 +77,7 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
   });
 
   server.on('close', () => {
-    void closeGitHubPersistence().catch((error: unknown) => {
+    void closeServerPersistence().catch((error: unknown) => {
       console.error('registry-api database shutdown error', error);
     });
   });
@@ -84,6 +86,18 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
     console.error('registry-api server error', error);
     process.exit(1);
   });
+
+  const shutdown = () => {
+    if (!server.listening) return;
+    server.close((error) => {
+      if (error) {
+        console.error('registry-api shutdown error', error);
+        process.exitCode = 1;
+      }
+    });
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 
   return server;
 }
