@@ -2,32 +2,32 @@
 
 ## 1. Overview
 
-simplify.dev is a registry-driven developer platform for discovering, installing, customizing, and connecting reusable software building blocks.
+Simplify is a developer platform for discovering, inspecting, composing, publishing and installing reusable software assets.
 
-It provides more than UI components. Developers can install complete interface blocks, reusable logic, integrations, libraries, and application templates instead of repeatedly building common functionality from scratch.
+It goes beyond visual component libraries. Developers can reuse complete functional blocks, framework-independent logic, service integrations, documented recipes and application templates rather than rebuilding substantial capabilities for every project.
 
-The platform is designed around three principles:
+The platform is built around four principles:
 
-- Reusability: Build useful software capabilities once and make them available for installation across projects.
-- Customizability: Give developers access to implementation details when needed, without sacrificing the convenience of managed packages.
-- Composability: Make independently developed components, logic, and integrations work together through clearly defined interfaces.
+- **Reusability** — publish useful capabilities as independently identifiable and versioned assets.
+- **Composability** — connect assets through explicit dependencies, capabilities and integration contracts.
+- **Transparency** — disclose compatibility, source provenance, dependencies, configuration, documentation, previews and limitations before installation.
+- **Safe integration** — resolve and install assets into real projects through reviewable plans, integrity checks and protected file operations.
 
-The primary ecosystem will be TypeScript, React, and Next.js, but the registry and installation architecture must support implementations for other languages and frameworks.
+The initial implementation focuses on TypeScript, React and Next.js. The asset model, registry and installation contracts must remain extensible to other languages and frameworks.
 
-simplify.dev consists of:
+Simplify consists of:
+1. A registry and distribution service for asset identity, discovery, versions, validation and immutable artifacts.
+2. A CLI for project detection, dependency resolution, asset installation, validation and publishing workflows.
+3. A public website for anonymous discovery, structured documentation, previews and copyable installation commands.
+4. An authenticated Studio for organization-owned assets, recipes, repositories, releases and membership.
+5. A GitHub integration for MVP source synchronization, repository authorization and release automation.
+6. A token-driven platform design system with multiple named themes, using Cocoa / Burnt Apricot as the default.
 
-1. A registry that defines, indexes, versions, and distributes libraries and other installable assets.
-2. A CLI that detects projects, resolves dependencies, and installs assets.
-3. A web application for discovering, previewing, configuring, and installing assets.
-4. A GitHub integration for creating, connecting, versioning, and publishing libraries from GitHub repositories.
-5. A design system and token infrastructure for consistent, customizable interfaces.
-6. An extensible ecosystem for publishing implementations across different languages and frameworks.
+**GitHub is the MVP source of truth for source code, manifests and repository history.** Simplify derives validated catalog metadata, previews and immutable distribution artifacts from explicitly declared repository content at exact commit SHAs. It does not replace GitHub or host general-purpose source repositories.
 
-GitHub will be the primary way to create and maintain libraries. Developers should be able to use their existing GitHub repositories, branches, commits, tags, releases, and GitHub Actions workflows while using simplify.dev as the distribution and discovery platform.
+A user can link a GitHub identity to a Simplify account, connect an authorized repository to a Simplify organization and publish assets from a normal project. The repository must explicitly declare which assets it publishes. Pushes can synchronize those declared assets automatically; stable releases remain separately authorized and immutable.
 
-The platform should not require developers to create or maintain all their library source code directly inside simplify.dev.
-
-The central objective is to make it possible to install a substantial, well-engineered feature, connect it to an application's existing services, and customize it without rebuilding the entire feature.
+The central objective is to make substantial, well-engineered software reusable and composable, and to make the path from discovering an asset to integrating it into a real project predictable.
 
 ## 2. Why simplify.dev Exists
 
@@ -168,22 +168,34 @@ An integration should clearly declare its dependencies, configuration requiremen
 
 ### 3.5 Recipes
 
-Recipes combine multiple assets into a ready-to-configure solution.
+Recipes are first-class assets that compose other independently identifiable and installable assets into a documented, ready-to-configure capability.
 
-For example:
+A recipe is not merely a dependency list, an opaque bundle or a folder containing duplicated copies of other assets. It has its own publisher-qualified identity, version, supported targets, dependencies, documentation, preview and provenance. The assets it references keep their own identities, versions, implementations and independent installation behavior.
 
-`agent-chat-postgres`
+For example, a complete AI-agent recipe could compose:
 
-Could combine:
+- An Agent Chat block for the visual conversation interface.
+- Agent runtime logic for orchestration and tool execution.
+- Durable conversation logic for session and state lifecycle.
+- A model/provider integration for transport and generation.
+- A persistence integration for durable conversation storage.
 
-- Agent Chat block.
-- Chat logic.
-- Vercel AI SDK integration.
-- PostgreSQL conversation storage.
+Each of those assets can be discovered, inspected and installed independently. The recipe describes how they work together without copying their source implementations.
 
-A recipe should describe the relationship between its dependencies and coordinate their installation and configuration.
+A recipe manifest must declare:
+- Required and optional asset dependencies with version constraints.
+- The role of each dependency in the composition.
+- Capability bindings and compatible alternatives.
+- Required configuration and environment inputs.
+- Supported targets and compatibility.
+- Installation order and declarative setup operations.
+- Preview scenarios for the composed result.
 
-It should not duplicate the implementations of the assets it combines.
+Recipes must provide structured usage documentation. The documentation must explain the outcome, architecture, included assets and their roles, prerequisites, installation, configuration, environment variables, data/control flow, usage examples, customization, adapter replacement, limitations, troubleshooting, security considerations and upgrade guidance.
+
+Installing a recipe resolves the dependency graph into one reviewable installation plan. The lockfile records the recipe and exact resolved asset versions. The installer applies each dependency using that asset's normal installation contract.
+
+The registry, resolver and web application must not contain per-recipe hardcoded behavior. Recipe-specific metadata is validated against a declared schema and interpreted through common composition and capability contracts.
 
 ### 3.6 Templates
 
@@ -201,25 +213,34 @@ Templates should be composed from existing assets whenever possible rather than 
 
 ### 3.7 Libraries
 
-A library is a distributable collection of related assets or a standalone reusable implementation.
+A library is a distributable collection of related assets. It is not itself an additional asset kind.
 
-A library may contain components, blocks, logic, integrations, or other related resources.
-
-Libraries are the primary units developers create, maintain, and publish through simplify.dev.
+A library may contain UI components, blocks, logic, integrations, recipes or templates. Each asset remains independently identifiable, versioned and installable where its manifest declares a supported installation mode.
 
 A library should have:
+- A unique identity and publisher.
+- A connected source repository for the MVP.
+- A version history and release policy.
+- One or more explicitly declared asset manifests.
+- Shared metadata, maintainers, licensing and documentation.
+- Declared compatibility and publishing configuration.
 
-- A unique identity.
-- A connected source repository.
-- Its own version history.
-- One or more assets.
-- Metadata and documentation.
-- Declared dependencies and compatibility.
-- A publishing configuration.
+A library release may group several compatible assets, but it must not collapse their identities or erase their independent version history. Repository membership is a source/collection relationship; it is not a substitute for asset identity.
 
-A library may contain multiple assets, and each asset should remain independently identifiable and installable where appropriate.
+### 3.8 Organizations, publishers and ownership
 
-The registry should support both individual assets and libraries containing multiple assets.
+A Simplify organization is the primary ownership, membership, authorization and private-visibility boundary.
+
+Users authenticate to Simplify and may link a GitHub identity. They create or join organizations and receive permissions through organization membership and roles. Organization-owned assets, libraries, recipes and repository connections remain owned by the organization when an individual member leaves.
+
+GitHub OAuth identity and GitHub App repository installation are separate:
+- OAuth links the GitHub identity to a Simplify user.
+- GitHub App installation authorizes access to selected repositories.
+- Simplify organization membership and roles authorize operations against Simplify data.
+
+A repository link belongs to an authorized Simplify organization. A GitHub username or GitHub permission does not automatically grant Simplify organization permissions.
+
+Personal publishing namespaces may be supported for individual creators. Workspaces may be added later as optional containers within an organization, but are not required for MVP ownership and are never an authorization boundary.
 
 ## 4. Platform Architecture
 
@@ -227,36 +248,46 @@ The platform should be divided into independent systems with clearly defined res
 
 ### 4.1 Registry
 
-The registry is the central distribution and discovery system.
+The registry is the central asset discovery, validation, versioning and distribution system.
 
-It stores metadata describing available assets and their implementations.
-
-It should not be limited to storing a list of downloadable files. It must describe how an asset is installed, what it depends on, which environments it supports, and what configuration is required.
+It stores and serves metadata describing assets, libraries, recipes, implementations and their immutable published versions. The common asset contract describes identity, publisher, kind, version, license, targets, dependencies, capabilities, declared files, installation, configuration, structured documentation, preview and source provenance.
 
 The registry is responsible for:
+- Asset and publisher-qualified identity.
+- Public discovery and private-visibility metadata.
+- Search, filtering and compatibility information.
+- Library membership and recipe composition.
+- Immutable asset versions and release status.
+- Dependency and capability resolution.
+- Installation metadata and configuration requirements.
+- Structured documentation and preview references.
+- Licensing, attribution, publisher and organization ownership.
+- Source repository, manifest path, exact commit and integrity provenance.
+- Immutable artifact references and safe distribution.
 
-- Asset discovery and metadata.
-- Library identity and ownership.
-- Version information.
-- Language and framework compatibility.
-- Dependency relationships.
-- Installation instructions.
-- Source file references.
-- Package dependencies.
-- Environment requirements.
-- Configuration requirements.
-- Documentation references.
-- Preview information.
-- Licensing and attribution information.
-- Published source snapshots or artifact references.
+The registry must not contain hardcoded behavior for every individual asset or recipe. Specialized metadata is declared through validated extensions. Specialized preview or installation behavior is provided through optional handlers behind explicit interfaces.
 
-The registry should be independent of any particular programming language.
+#### MVP source boundary
 
-An asset can have multiple implementations for different languages or frameworks while retaining a shared identity and documentation structure.
+GitHub is the authoritative source for MVP source code, manifests and repository history. Simplify derives registry records and distribution artifacts from a linked repository and an exact commit SHA.
 
-The registry should also maintain a relationship between published versions and their original GitHub repository, commit, tag, or release.
+A repository's root library manifest explicitly lists the asset manifests it publishes. Ingestion reads only the declared root manifest, the explicitly listed asset manifests and the files those validated manifests declare.
 
-GitHub remains the source of truth for repository history. The registry maintains the information required to discover and install published versions reliably.
+Production registry discovery must never:
+- Scan local/server filesystems to discover assets.
+- Recursively scan repository trees for arbitrary manifests.
+- Infer assets from folders or file names.
+- Use the checked-in `registry/` directory as a production catalog or fallback.
+
+Local filesystem fixtures may be used only by isolated tests or explicit local authoring tools. They are not an alternate production source of truth.
+
+GitHub-specific API types and installation tokens remain in the GitHub adapter. The registry's asset and dependency contracts remain provider-neutral so future source providers can implement the same interfaces without changing asset identity or recipe composition.
+
+#### Immutable publication and derived data
+
+The search index and catalog are mutable projections. Versioned manifests and published artifacts are immutable. Every publication retains source repository identity, manifest path, exact commit SHA, publisher, validation result and integrity metadata.
+
+A published version must remain retrievable even if the source repository later changes or becomes inaccessible, subject to legal and security requirements. The registry must never serve the current repository state as though it were an older immutable version.
 
 ### 4.2 CLI and Installer
 
@@ -284,23 +315,39 @@ The installer should be safe and predictable. It must not silently overwrite imp
 
 ### 4.3 Web Application
 
-The web application provides the visual interface for exploring and managing the registry.
+The web application has two distinct experiences with separate layouts, navigation and authorization boundaries.
 
-It should allow developers to discover assets, inspect their implementations, preview their functionality, configure their appearance, and obtain installation instructions.
+#### Public website
 
-It should also provide library management capabilities, including:
+The public website is a discovery and documentation platform. It should provide:
+- Product landing page explaining the purpose and workflow.
+- Anonymous public registry exploration and search.
+- Publisher-qualified asset and recipe detail pages.
+- Library and publisher pages.
+- Structured recipe documentation and dependency relationships.
+- Live previews and safe demonstrations.
+- Copyable CLI installation commands.
+- Public product, registry and CLI documentation.
 
-- Connecting GitHub repositories.
-- Creating libraries from repositories.
-- Viewing repository and publishing information.
-- Inspecting published versions.
-- Managing library metadata.
-- Viewing synchronization and publishing status.
-- Managing connected repositories and permissions.
+Public browsing and public documentation do not require an account. Private assets and private preview content require authorization.
 
-The web application and CLI must use the same registry definitions and installation metadata.
+The public homepage must not be a registry listing inside the authenticated dashboard shell. The authenticated AppShell must not wrap public routes globally.
 
-The website must not maintain separate implementations of components or blocks just for demonstration purposes.
+#### Authenticated Studio
+
+Studio is the organization-oriented management environment. It should provide:
+- Organization selection and overview.
+- Asset, library and recipe authoring.
+- Drafts, validation and preview status.
+- Release and publication history.
+- Repository connections and synchronization status.
+- Members, roles and organization settings.
+
+Studio operations are authorized by server-side organization membership and permissions. Hiding a navigation item is not an authorization mechanism.
+
+#### Shared contracts
+
+The web application and CLI use the same registry and installation definitions. The website must not maintain separate implementations of registry assets merely for demonstration purposes. Previews must render the actual asset version being published, not a separate mock implementation that misrepresents the product.
 
 ### 4.4 GitHub Integration
 
@@ -330,23 +377,15 @@ simplify.dev should consume the relevant repository information and published so
 
 ### 4.5 Design System and Tokens
 
-The design system provides the shared visual foundation for UI implementations.
+The design system provides the visual foundation for Simplify's public website and authenticated Studio. It defines semantic colors, typography, spacing, radii, elevation, motion, surfaces, density and control sizes.
 
-It defines:
+Cocoa / Burnt Apricot remains the default Simplify platform theme. The platform supports multiple named palettes. Theme identity and appearance mode are separate concepts: a named palette may provide dark and/or light appearance variants.
 
-- Colors and semantic color roles.
-- Typography.
-- Spacing.
-- Border radii.
-- Shadows and elevations.
-- Motion and transition values.
-- Surface styles.
-- Density and sizing conventions.
-- Dark-only release theme; token roles remain theme-neutral so a future light theme is additive.
+Components consume semantic token roles and must not contain palette-specific raw values or theme-specific conditional logic. Token values live in canonical source data and generated outputs are never hand-edited. All theme variants must meet contrast, focus, status-color and reduced-motion requirements.
 
-The token system should be independent of React and capable of generating framework-specific outputs.
+The platform's `@simplify-dev/ui` package is the UI foundation used to build Simplify itself. It is not a public registry asset library and must never be auto-discovered, indexed or published as registry content. A separately authored UI asset requires its own manifest and explicit publication intent.
 
-This makes it possible to maintain a consistent visual identity across TypeScript applications, .NET applications, and future language ecosystems without forcing them to share the same UI implementation.
+The token system should remain independent of React and capable of generating framework-specific outputs. The platform's website appearance preference and token assets installed into consuming projects are related but distinct capabilities.
 
 ## 5. GitHub Integration and Library Lifecycle
 
@@ -356,24 +395,22 @@ The integration should be designed around repository ownership, reproducible pub
 
 ### 5.1 Connecting GitHub
 
-Developers should be able to connect their GitHub accounts to simplify.dev.
-
-The preferred approach is a GitHub App installation with explicitly requested repository permissions.
-
-This allows simplify.dev to interact with repositories the developer authorizes without requiring unrestricted access to their entire GitHub account.
+A user authenticates to Simplify with a supported GitHub identity flow, links that identity to a Simplify user and selects a Simplify organization they are authorized to manage. The user then installs or authorizes the Simplify GitHub App for selected repositories and links a repository to the chosen organization.
 
 The connection flow should:
+1. Authenticate the user and resolve their Simplify account.
+2. Let the user select or create an authorized Simplify organization.
+3. Authorize the GitHub App for selected repositories using least-privilege permissions.
+4. Let an authorized organization member select a repository and link it to the organization.
+5. Inspect the repository's explicitly declared root library manifest or configured manifest paths.
+6. Read and validate only the asset manifests declared by the root manifest.
+7. Display detected assets, compatibility, validation and synchronization status.
 
-1. Allow the developer to authorize simplify.dev through GitHub.
-2. Let the developer select which repositories simplify.dev can access.
-3. Retrieve repository metadata and relevant configuration files.
-4. Allow the developer to create a new library or connect the repository to an existing library.
-5. Validate the repository structure and library manifest.
-6. Display the resulting library configuration and connection status.
+GitHub identity and GitHub App repository installation are separate concerns. A user being able to sign in with GitHub does not grant access to a Simplify organization or authorize a repository link. Simplify organization membership and roles are checked independently.
 
-Repository access should be limited to the permissions required by the integration.
+Production repository ingestion must not recursively scan repository contents for arbitrary manifests and must not discover assets through local filesystem directories. The source adapter reads declared manifest and file paths at a specific GitHub commit SHA.
 
-Developers should be able to disconnect repositories or revoke access through GitHub.
+Repository access is limited to the permissions required by the integration. Developers and organization owners can disconnect repositories or revoke GitHub App access. Revocation updates source connection state but does not silently rewrite previously published immutable versions.
 
 ### 5.2 Creating a Library from GitHub
 
@@ -484,28 +521,26 @@ Each asset should have its own manifest describing its implementation and instal
 
 ### 5.5 Source of Truth
 
-The connected GitHub repository should remain the authoritative source for library source code.
+For the MVP, the connected GitHub repository is the canonical source for library and asset source code, manifests and history. Simplify derives validated registry metadata, preview artifacts and immutable distribution artifacts from a repository and exact commit SHA.
 
-simplify.dev should maintain a relationship between a library version and the exact repository state from which it was published.
+Each synchronized or published asset version records:
+- Stable GitHub repository identity and URL.
+- Simplify organization and publisher identity.
+- Explicit asset manifest path within the source repository.
+- Exact source commit SHA.
+- Git tag or release when applicable.
+- Asset and optional library version.
+- Publication timestamp and authorized actor.
+- Validation and preview results.
+- Published artifact/source snapshot references and integrity metadata.
 
-For each published version, the registry should record:
+The repository's root library manifest explicitly declares which asset manifests belong to the library. Ingestion reads only the root manifest, the listed asset manifests and the implementation, documentation and preview files those validated manifests declare.
 
-- GitHub repository identity.
-- Repository owner and name.
-- Source branch where relevant.
-- Git commit SHA.
-- Git tag or release, when applicable.
-- Library version.
-- Manifest version.
-- Publication timestamp.
-- Published artifact or immutable source snapshot.
-- Validation results.
+Production registry discovery must never scan local/server filesystems, recursively scan repository trees for arbitrary manifests, infer assets from folder names or use the checked-in `registry/` directory as a production catalog. Local filesystem fixtures are permitted only for isolated tests or explicit local authoring tools.
 
-This ensures that an installed library version can be traced back to its original source.
+The registry must not depend on a repository's current ref to serve an older published version. Published versions are immutable and must remain reproducible even if the repository changes, a branch is deleted, or the repository becomes inaccessible, subject to legal and security requirements.
 
-The registry should not depend on a repository's current branch state to serve an older published version.
-
-Published versions must remain reproducible even if the repository changes, branches are deleted, or newer commits are pushed.
+GitHub-specific SDK types and webhook payloads remain inside the GitHub adapter; the core asset model stays provider-neutral.
 
 ### 5.6 Versioning
 
@@ -610,48 +645,21 @@ The Action should fail clearly when validation or publication fails.
 
 ### 5.8 Automatic Synchronization
 
-Developers should have control over how repository changes are synchronized with simplify.dev.
+Once a repository is linked to a Simplify organization and its explicit asset declarations have been validated, configured GitHub push events should automatically synchronize the declared assets.
 
-The integration should support multiple synchronization strategies.
+Synchronization is pinned to the exact commit SHA from the event. It reads only declared manifest and file paths, validates the source and records development synchronization state. Repeated delivery of the same event/commit is idempotent. Out-of-order events must not regress the active synchronized state.
 
-Release-based publishing
+Development synchronization and stable publication are separate:
+- Configured pushes may produce development snapshots for declared assets.
+- Stable releases require an authorized Git tag/release or explicit publication operation.
+- A normal push must never overwrite or masquerade as a stable release.
+- A stable version is immutable and corrections require a new version.
 
-Only Git tags or GitHub releases trigger stable publication.
+Relevant webhook events may include push, tag creation, release publication, repository rename, repository transfer, repository deletion and installation permission changes.
 
-This should be the default strategy for production libraries.
+Webhooks must be authenticated, bounded, idempotent and resilient to retries and out-of-order delivery. Simplify must verify repository and installation identity and enforce the linked Simplify organization's authorization independently of GitHub permissions.
 
-Branch-based development publishing
-
-Pushes to configured branches can publish development snapshots.
-
-For example, a push to `main` may produce a development version associated with its commit SHA.
-
-These snapshots should be distinguishable from stable releases and should not silently replace stable versions.
-
-Manual publishing
-
-Developers can trigger a publication from GitHub Actions or the simplify.dev web application.
-
-This is useful when a library requires an explicit release decision.
-
-Webhook-based synchronization
-
-simplify.dev can use GitHub webhooks to receive repository events.
-
-Relevant events may include:
-
-- Push.
-- Tag creation.
-- Release publication.
-- Repository rename.
-- Repository deletion.
-- Installation permission changes.
-
-Webhooks should primarily keep repository and library metadata current, trigger appropriate validation, and update synchronization status.
-
-They should not publish every repository change as a stable release.
-
-All webhook processing must be authenticated, idempotent, and resilient to retries and out-of-order delivery.
+A failed synchronization must be visible and safely retryable. Revoked permissions or deleted repositories affect future synchronization but do not silently remove the provenance or content of already published versions.
 
 ### 5.9 GitHub Features Remain Available
 
@@ -1116,24 +1124,24 @@ The library page should make it clear whether a library is maintained by simplif
 
 ### 8.4 Live Previews
 
-The web application should render the actual implementation that developers will install or consume.
+Preview is a required capability of the Simplify registry and publishing pipeline, not an optional visual enhancement. Users must be able to evaluate an asset before installation.
 
-Previews should not be separate mock implementations.
+Previews must represent the actual immutable implementation version and resolved dependencies being published. They must not be separate mock implementations that misrepresent behavior.
 
-For TypeScript and React assets, the documentation application can load compatible implementations from the registry's development or published package sources.
+Preview requirements vary by asset kind:
+- UI components require interactive visual previews with meaningful variants and states.
+- Blocks require interactive previews of their functional interface composition.
+- Recipes require a preview of the composed result and its configured asset versions.
+- Logic and integrations require meaningful contract harnesses, controlled demonstrations or executable scenarios instead of fabricated visual previews.
+- Templates require a preview or reproducible demonstration of the resulting application or feature.
 
-The preview system should support:
+Preview scenarios should cover loading, empty, error and success states where relevant, responsive viewport sizes, documented configuration and safe fixture data. External services use controlled mock adapters; production credentials and private customer services must never be required.
 
-- Interactive previews.
-- Different sizes and variants.
-- Dark-only release theme; a future light theme is additive and not available in this release.
-- Loading, empty, error, and success states.
-- Responsive viewport sizes.
-- Configurable props.
-- Customization examples.
-- Code examples corresponding to the preview.
+Registry content is untrusted. Preview execution must happen behind a deliberate isolation boundary and must not run in a privileged web/API process or inherit the visitor's Simplify session. It requires restricted network access, no ambient filesystem/process access, no secrets, resource/time/output limits, cancellation and cleanup. An iframe alone is not sufficient if content executes with the main application origin's privileges.
 
-Where an asset requires external services, its preview should use safe demonstration data or a controlled mock adapter. It must not expose credentials or depend on a developer's private services.
+Preview metadata and results are bound to the asset version and commit. Required preview validation is a publication gate. A failed required preview prevents publication. Unsupported or unavailable preview states must be represented honestly.
+
+Preview controls must be keyboard accessible, provide useful status and error states, respect reduced motion and never ask visitors for production credentials.
 
 ### 8.5 Installation Instructions
 
@@ -1151,35 +1159,27 @@ Installation instructions should be derived from the registry metadata rather th
 
 ### 8.6 Theme Studio
 
-Theme Studio allows developers to configure the visual appearance of compatible UI components and blocks.
+Theme Studio allows developers to configure the visual appearance of compatible UI components and blocks and preview those changes live.
 
-It should provide live previews so that changes are immediately reflected across the rendered interface.
+Simplify's own website and Studio also support multiple named platform themes. Cocoa / Burnt Apricot remains the default platform palette. Theme identity is independent from appearance mode; each palette declares the supported dark and/or light variants.
 
-Developers should be able to configure:
-
-- Primary and secondary colors.
+Theme Studio should provide simple and advanced configuration modes. Developers can configure:
+- Primary and secondary brand colors.
 - Accent colors.
-- Background and foreground colors.
+- Background, surface and foreground roles.
 - Muted surfaces and text.
 - Card and popover surfaces.
 - Borders and focus rings.
-- Success, warning, danger, and informational colors.
+- Success, warning, danger and informational colors.
 - Typography and type scale.
 - Border radii.
 - Spacing and density.
 - Shadows and elevation.
 - Motion and transition preferences.
-- Dark-only release scope; token roles remain theme-neutral and future light-theme support is additive.
 
-Theme Studio should provide simple and advanced configuration modes.
+The simple mode derives supporting tokens from a small set of user choices. The advanced mode exposes semantic tokens for fine-grained customization. Semantic roles remain distinct: changing the brand accent must not change destructive or error semantics.
 
-The simple mode should allow developers to define a small set of primary design choices and derive suitable supporting tokens.
-
-The advanced mode should expose individual semantic tokens for finer control.
-
-Semantic roles must remain distinct. For example, changing the primary brand color should not change destructive or error colors.
-
-Theme presets should be available as starting points.
+Theme presets are available as starting points. Platform appearance preferences and theme assets that developers install into consuming applications are related but distinct product capabilities.
 
 ### 8.7 Exporting Themes
 
@@ -1630,13 +1630,27 @@ The platform should be designed so that new asset categories, libraries, languag
 
 ### 13.1 Registry Extensibility
 
-The registry should use a stable asset metadata contract with extensible, validated target-specific metadata.
+The registry uses a stable common asset contract with validated, extensible metadata for asset kinds and implementation targets.
 
-The core registry should not contain special installation logic for every individual library.
+The core registry must not contain special installation, publication or preview logic for every individual asset or recipe. An asset manifest describes requirements, declared files, dependencies, capabilities, installation behavior, structured documentation and preview metadata. Shared systems interpret the common contract consistently.
 
-An asset's manifest should describe its requirements, while the installer should interpret supported metadata consistently.
+The existing asset vocabulary remains stable: UI components, blocks, logic, integrations, recipes and templates. Libraries group assets and are not another asset kind. New specialized types or extensions are introduced through explicit schemas and optional handlers behind stable interfaces, not by adding ad hoc fields or hardcoded asset conditions across the platform.
 
-New asset categories should be introduced through explicit schema extensions rather than ad hoc fields.
+Updating one asset implementation must not require unrelated asset implementations or consumers to change. A shared contract change must be explicit, versioned and tested.
+
+### 13.1.1 Explicit source declarations and no filesystem discovery
+
+For the MVP, the production source adapter reads GitHub repositories linked to Simplify organizations. A root library manifest explicitly lists asset manifest paths. The source adapter reads only those manifests and the file paths they declare at an exact commit SHA.
+
+Production registry discovery must never:
+- Scan server-local or repository-local filesystems to discover assets.
+- Recursively search repository trees for arbitrary manifests.
+- Infer asset identity from directories or file names.
+- Use a checked-in `registry/` folder as the production catalog or fallback.
+
+Local filesystem fixtures are allowed only in isolated tests or explicit local authoring tooling. They are not a production registry source.
+
+The registry stores derived validated metadata and immutable artifacts with repository, manifest-path, commit and integrity provenance. GitHub-specific API types remain inside the source adapter.
 
 ### 13.2 Documentation Extensibility
 
@@ -2059,7 +2073,7 @@ Implement:
 - Token editing.
 - Live component previews.
 - Theme presets.
-- Dark-only configuration; a future light configuration is additive.
+- Theme identity and appearance mode are configured separately through semantic tokens.
 - Advanced semantic token controls.
 - CSS and JSON export.
 
