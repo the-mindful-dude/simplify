@@ -1,43 +1,45 @@
-# Registry Source
+# Local Registry Fixtures
 
-Canonical source layout for official simplify.dev assets.
+This directory currently contains checked-in registry-shaped data used for local development and tests. It is not the production registry, a hosted catalog or the MVP source of truth.
 
-```
+For the MVP, GitHub repositories linked to Simplify organizations are authoritative for source code, manifests and repository history. The hosted registry is derived from explicitly declared manifests and their files at immutable repository commit SHAs.
+
+## Fixture layout
+
+The current fixture tree uses the legacy source-v1 structure:
+
+~~~text
 registry/
+├── index.json
 ├── ui/
 ├── blocks/
 ├── logic/
 ├── integrations/
 ├── recipes/
 └── templates/
-```
+~~~
 
-- Each category contains asset implementations and manifests.
-- Asset IDs use `<category>/<name>` and are independent of this directory layout.
-- The registry must understand assets through manifests, not file locations.
-- Only the `source-v1` on-disk layout is defined:
-  `registry/<category>/<name>/@<version>/asset.json`, with declared source files
-  resolved relative to that version directory. Unknown layouts are rejected with
-  `UNSUPPORTED_ARTIFACT_LAYOUT` (`packages/registry/src/artifact-resolver.ts`).
-- Published versions are immutable and distributed from versioned artifacts, not from the
-  current state of this directory. No published on-disk layout is defined here; see
-  ADR-012 and `docs/architecture/naming-and-identifiers.md`.
+The fixture index and manifests are not evidence that every listed asset has complete implementation files or is installable. The known fixture catalog contains more summaries than complete source payloads.
 
-## Installability
+## Production discovery prohibition
 
-`registry/index.json` is a mutable discovery catalogue. An index entry is a summary;
-it does not guarantee that a versioned manifest or implementation source exists. An
-entry is installable in source mode only when it has a versioned manifest at
-`registry/<category>/<name>/@<version>/asset.json` and every source file declared by
-that manifest is present in the same version directory. A missing declared source file
-fails source installation with `SOURCE_NOT_FOUND`.
+Production registry ingestion must not:
+- Scan this directory.
+- Walk a server filesystem to discover assets.
+- Recursively scan repository trees for arbitrary asset manifests.
+- Treat directory names as asset declarations.
 
-The index currently contains 39 asset summaries but only 6 versioned manifests. Those
-six manifests declare seven source files that are absent, so none of the indexed
-entries is currently installable in source mode. Adding real source implementations is
-an approved exception for a later asset-content phase (`I-F1.12`); until then, these
-entries are discoverable but not installable.
+Production ingestion reads the declared root library manifest, the explicitly listed asset manifests and only the files those validated manifests declare, through the GitHub adapter at an exact commit.
 
-## Status
+## Allowed fixture use
 
-Foundation scaffold. Official assets are not published yet.
+This directory may be read only by:
+- Isolated unit/integration tests that inject fixture mode explicitly.
+- Local authoring tools that are explicitly pointed at a local project.
+
+It must never be used as a fallback when GitHub or the public registry API is unavailable.
+
+## Tracking
+
+- [#15](https://github.com/the-mindful-dude/simplify/issues/15) — GitHub-backed source resolution and no filesystem discovery.
+- [#19](https://github.com/the-mindful-dude/simplify/issues/19) — hosted registry API and immutable artifact distribution.
