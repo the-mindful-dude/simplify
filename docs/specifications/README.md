@@ -11,6 +11,8 @@ This directory defines the public contracts for Simplify assets, recipes, librar
 | [Installation Metadata](./installation-metadata.md) | Package/source/hybrid modes, environment, setup and safe configuration. |
 | [Preview Contract](./preview-contract.md) | Type-appropriate previews, immutable version binding and isolation requirements. |
 | [Repository Source](./repository-source.md) | GitHub-backed MVP source, explicit manifest declarations and synchronization. |
+| [Organization Model](./organization-model.md) | Organization ownership, membership, roles, repository associations and authorization. |
+| [Public API](./public-api.md) | Shared versioned API contract for public discovery, private assets, publishing and artifacts. |
 | [Versioning and Publication](./versioning-and-publication.md) | Development snapshots, stable releases, provenance and immutable artifacts. |
 | [Project Configuration](./project-configuration.md) | Consuming-project configuration. |
 | [Registry Index](./registry-index.md) | Mutable discovery projection derived from validated GitHub-backed publications. |
