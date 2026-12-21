@@ -39,7 +39,7 @@ Tracking: [#14 — Establish the MVP product model and reconcile architecture co
 - [x] Define the no-filesystem-discovery rule and the platform UI versus registry asset boundary. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
 - [x] Record recipes as first-class assets and preview as a required platform capability. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
 - [ ] Reconcile every older architecture decision, specification and package boundary with the current product contract. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
-- [ ] Remove or explicitly supersede contradictory user-scoped workspace and dark-only statements. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
+- [x] Remove or explicitly supersede contradictory user-scoped workspace and dark-only statements. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
 - [ ] Verify that all public documentation describes implemented behavior accurately and distinguishes target behavior from shipped functionality. ([#14](https://github.com/the-mindful-dude/simplify/issues/14))
 
 ## Phase 1 — Extensible asset and source contracts
