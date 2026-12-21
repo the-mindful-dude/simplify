@@ -25,6 +25,8 @@ class TransactionalMemoryStore implements OrganizationStore {
     const memberships = new Map(this.memberships);
     const events = [...this.auditEvents];
     const transaction: OrganizationTransaction = {
+      lockOrganization: async () => undefined,
+      createOrganization: async () => true,
       findMembership: async (organizationId, userId) =>
         memberships.get(this.key(organizationId, userId)),
       listMemberships: async (organizationId) =>

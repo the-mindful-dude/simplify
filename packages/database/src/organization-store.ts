@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 
 import type {
+  Organization,
   OrganizationAuditEvent,
   OrganizationMembership,
   OrganizationStore,
@@ -8,7 +9,7 @@ import type {
 } from '@simplify-dev/organizations';
 
 import type { Database } from './client.js';
-import { organizationAuditEvents, organizationMemberships } from './schema.js';
+import { organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
 
 function toMembership(row: typeof organizationMemberships.$inferSelect): OrganizationMembership {
   return {
@@ -29,6 +30,30 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
     transaction: <T>(work: (transaction: OrganizationTransaction) => Promise<T>) =>
       database.transaction(async (tx) => {
         const transaction: OrganizationTransaction = {
+          lockOrganization: async (organizationId) => {
+            const [organization] = await tx
+              .select({ id: organizations.id })
+              .from(organizations)
+              .where(eq(organizations.id, organizationId))
+              .for('update')
+              .limit(1);
+            if (!organization) throw new Error('The organization does not exist.');
+          },
+          createOrganization: async (organization: Organization) => {
+            const inserted = await tx
+              .insert(organizations)
+              .values({
+                id: organization.id,
+                slug: organization.slug,
+                name: organization.name,
+                createdByUserId: organization.createdByUserId,
+                createdAt: new Date(organization.createdAt),
+                updatedAt: new Date(organization.updatedAt),
+              })
+              .onConflictDoNothing({ target: organizations.slug })
+              .returning({ id: organizations.id });
+            return inserted.length === 1;
+          },
           findMembership: async (organizationId, userId) => {
             const [row] = await tx
               .select()

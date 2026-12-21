@@ -1,4 +1,4 @@
-import type { OrganizationAuditEvent, OrganizationMembership } from './model.js';
+import type { Organization, OrganizationAuditEvent, OrganizationMembership } from './model.js';
 
 /**
  * A transaction must provide serializable membership mutations for a single
@@ -8,6 +8,10 @@ import type { OrganizationAuditEvent, OrganizationMembership } from './model.js'
  * Audit events and membership writes must commit or roll back together.
  */
 export interface OrganizationTransaction {
+  /** Locks the organization row for the remainder of this transaction. */
+  lockOrganization(organizationId: string): Promise<void>;
+  /** Inserts an organization, returning false when its unique slug already exists. */
+  createOrganization(organization: Organization): Promise<boolean>;
   findMembership(
     organizationId: string,
     userId: string,

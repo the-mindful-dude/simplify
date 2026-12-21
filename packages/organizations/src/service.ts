@@ -128,6 +128,7 @@ export class OrganizationMembershipService {
     }
 
     return this.store.transaction(async (transaction) => {
+      await transaction.lockOrganization(organizationId);
       const actor = await requirePermission(
         transaction,
         { organizationId, userId: actorUserId },
@@ -179,6 +180,7 @@ export class OrganizationMembershipService {
     const inviteeUserId = requiredId(inviteeInput, 'User ID');
 
     return this.store.transaction(async (transaction) => {
+      await transaction.lockOrganization(organizationId);
       const previous = await transaction.findMembership(organizationId, inviteeUserId);
       if (!previous || previous.status !== 'pending') {
         throw new OrganizationAuthorizationError(
@@ -223,6 +225,7 @@ export class OrganizationMembershipService {
     }
 
     return this.store.transaction(async (transaction) => {
+      await transaction.lockOrganization(organizationId);
       await requirePermission(
         transaction,
         { organizationId, userId: actorUserId },
@@ -265,6 +268,7 @@ export class OrganizationMembershipService {
     const subjectUserId = requiredId(subjectInput, 'Subject user ID');
 
     return this.store.transaction(async (transaction) => {
+      await transaction.lockOrganization(organizationId);
       const actor = await requirePermission(
         transaction,
         { organizationId, userId: actorUserId },

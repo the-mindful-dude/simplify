@@ -23,6 +23,15 @@ export const ORGANIZATION_PERMISSIONS = [
 
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 
+export interface Organization {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly createdByUserId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 export interface OrganizationMembership {
   readonly id: string;
   readonly organizationId: string;
@@ -36,7 +45,7 @@ export interface OrganizationMembership {
 }
 
 export type OrganizationAuditAction =
-  'membership.invited' | 'membership.accepted' | 'membership.role_changed' | 'membership.removed';
+  'organization.created' | 'membership.invited' | 'membership.accepted' | 'membership.role_changed' | 'membership.removed';
 
 export interface OrganizationAuditEvent {
   readonly id: string;
@@ -58,6 +67,7 @@ export interface AuthorizationDecision {
 
 export class OrganizationAuthorizationError extends Error {
   readonly code:
+    | 'organization_slug_taken'
     | 'membership_not_found'
     | 'membership_not_active'
     | 'permission_denied'

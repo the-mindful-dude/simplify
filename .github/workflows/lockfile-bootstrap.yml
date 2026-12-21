@@ -12,10 +12,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   resolve:
+    if: github.actor != 'github-actions[bot]'
     name: Resolve dependencies and generate Drizzle migration
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -39,16 +40,14 @@ jobs:
       - name: Generate migration and schema snapshot
         run: pnpm --filter @simplify-dev/database db:generate
 
-      - name: Collect generated files
+      - name: Commit generated lockfile and migration
         run: |
-          mkdir -p /tmp/database-bootstrap
-          cp pnpm-lock.yaml /tmp/database-bootstrap/pnpm-lock.yaml
-          cp -R packages/database/drizzle /tmp/database-bootstrap/drizzle
-
-      - name: Upload generated lockfile and migration
-        uses: actions/upload-artifact@v4
-        with:
-          name: database-bootstrap-${{ github.sha }}
-          path: /tmp/database-bootstrap/
-          if-no-files-found: error
-          retention-days: 7
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml packages/database/drizzle
+          if git diff --cached --quiet; then
+            echo "Lockfile and migration are already current."
+            exit 0
+          fi
+          git commit -m "chore(database): commit resolved lockfile and migration"
+          git push origin HEAD:dev
