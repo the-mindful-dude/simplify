@@ -2,64 +2,61 @@
 
 ## Purpose
 
-This document defines how simplify.dev connects to GitHub for library creation,
-maintenance, validation, and publishing. GitHub remains the canonical source of
-library implementation code and history; simplify.dev owns registry metadata,
-discovery, validation, distribution, and installation.
+GitHub is the canonical MVP source for repository source code, manifests and history. Simplify owns asset identity, organization ownership, validation, discovery, preview, publication records, immutable distribution and installation.
+
+The integration is an adapter around provider-neutral registry contracts. GitHub types and API responses must not leak into the asset domain.
+
+## Identity and ownership
+
+- A GitHub account is linked to a Simplify user.
+- A Simplify organization owns organization assets, libraries, recipes and repository connections.
+- Organization membership and roles authorize Simplify actions.
+- A GitHub App installation authorizes repository access; it does not itself grant organization membership or publishing authority.
+- Repository ID, owner/name, URL, default ref, installation association and connection status are tracked separately from asset identity.
+- Repository link/unlink actions require an authorized organization member.
+
+## Explicit repository declarations
+
+A linked repository must declare its library and asset manifests through an explicit root manifest or configured manifest path set. Simplify reads only those declarations and the file paths referenced by validated manifests at a specific commit.
+
+Production ingestion must not recursively scan repository trees for asset manifests, infer assets from folders or use local filesystem discovery. Unrelated application files in a repository are not assets.
+
+## Events
+
+The integration processes relevant GitHub events for:
+- Configured-ref pushes for development synchronization.
+- Tag and release events for stable publication candidates.
+- Repository rename, transfer and deletion.
+- GitHub App installation and permission changes.
+
+Every source operation is associated with an exact commit SHA. Duplicate webhook deliveries are idempotent. Out-of-order events must not cause the registry to move backwards or replace an immutable stable version with an earlier commit.
+
+## Synchronization and publication
+
+Pushes synchronize declared assets as development state after validation. Stable releases require an authorized release marker or explicit publication request, a valid asset/library version, successful validation, declared files, dependency compatibility, structured documentation, preview readiness and integrity metadata.
+
+A published version is immutable. A correction requires a new version. Published artifacts retain source provenance and remain retrievable even if the repository later becomes unavailable, subject to legal and security policy.
 
 ## Responsibilities
 
-- **GitHub App**: authenticates simplify.dev to GitHub, requests least-privilege
-  repository permissions, generates short-lived installation tokens, and receives
-  webhook events.
-- **GitHub Actions workflow**: runs validation, development synchronization, and
-  stable release publishing inside library repositories.
-- **simplify.dev CLI**: performs local library development, validation, and
-  installation; it never imports web application internals.
-- **Registry API service**: hosts webhook ingestion and publishing coordination
-  endpoints. It depends on registry and GitHub contracts only and does not own the
-  core asset model.
-- **Registry**: stores immutable publication records and metadata. It does not
-  depend on GitHub-specific concepts.
-
-## Repository identity
-
-A repository is linked to a simplify.dev library through a stable repository
-identity. Repository links track owner, name, URL, default branch, visibility,
-library ID, and link status. A repository must not be linked to conflicting
-library records, and a library must not be linked to multiple repositories.
-
-## Events processed
-
-The integration consumes GitHub webhook events for:
-
-- pushes (development synchronization only; ordinary pushes never create stable
-  releases),
-- tag creation (stable release candidates),
-- release publication (stable release candidates),
-- repository rename, transfer, and deletion,
-- GitHub App installation and permission changes.
-
-Webhook signatures are verified, payloads are validated, deliveries are processed
-idempotently, and retries or out-of-order delivery are handled safely.
-
-## Publishing pipeline
-
-Validation, build, and publishing requests from webhooks and GitHub Actions reach
-the same pipeline. Stable publishing is restricted to trusted tags, releases, or
-explicitly authorized workflows. Forked pull request workflows cannot access
-publishing credentials.
-
-## Extensibility
-
-GitHub integration remains an adapter over registry contracts. The repository
-association model is designed so additional Git hosting providers can be added
-later without changing the core registry asset model.
+- **GitHub App:** repository authorization, installation tokens, repository discovery and webhooks.
+- **GitHub Actions:** repeatable validation, development synchronization and stable release workflows.
+- **GitHub source adapter:** reads explicit repository paths at an immutable commit and normalizes provider responses.
+- **Registry API:** coordinates authorized publication, catalog state and artifact retrieval.
+- **Registry domain:** owns provider-neutral asset identity, dependency and version contracts.
+- **CLI:** performs local authoring, validation, installation and authorized publication.
 
 ## Security
 
-- GitHub App credentials and private keys are stored outside the repository.
-- Installation tokens are short-lived and never exposed to browser clients or
-  logs.
-- Publishing credentials are scoped and never committed to repositories.
-- Repository lifecycle events never silently replace published versions.
+- Request least-privilege GitHub permissions.
+- Keep private keys and installation tokens out of browser clients and logs.
+- Verify webhook signatures and repository/installation identity.
+- Enforce Simplify organization permissions independently from GitHub permissions.
+- Treat repository files and manifests as untrusted input.
+- Never execute repository scripts during ingestion.
+- Run previews in a separate, restricted environment.
+- Make all publishing operations idempotent and auditable.
+
+## MVP and future providers
+
+GitHub is the MVP provider and source of truth. The core registry remains provider-neutral so another source adapter can be added later without changing asset IDs, recipes or installation contracts.
