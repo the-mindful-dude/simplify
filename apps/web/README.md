@@ -10,7 +10,7 @@ Public asset browsing must not require an account. Private assets are served onl
 
 ## Authenticated Studio
 
-Studio is the organization-oriented management area for assets, libraries, recipes, drafts, previews, releases, repository connections, synchronization status, members and settings. It uses the authenticated application shell and server-enforced organization permissions.
+Studio is the organization-oriented management area for assets, libraries, recipes, drafts, previews, releases, the organization's GitHub account connection, repository discovery/selection and publication history, members and settings. It uses the authenticated application shell and server-enforced organization permissions. Repositories are selected as release sources; they are not permanently connected to the organization.
 
 The authenticated AppShell must not wrap public pages globally.
 
