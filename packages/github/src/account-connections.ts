@@ -1,0 +1,182 @@
+import { randomUUID } from 'node:crypto';
+import { GitHubIntegrationError } from './errors.js';
+import type { GitHubAppClient, GitHubInstallation, GitHubRepositorySummary } from './ports.js';
+
+export type GitHubAccountType = 'User' | 'Organization';
+export type GitHubAccountConnectionStatus = 'active' | 'suspended' | 'revoked' | 'disconnected';
+
+export interface GitHubAccountConnection {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly githubAccountId: string;
+  readonly accountType: GitHubAccountType;
+  readonly accountLogin: string;
+  readonly installationId: number;
+  readonly status: GitHubAccountConnectionStatus;
+  readonly connectedAt: string;
+  readonly updatedAt: string;
+  readonly disconnectedAt?: string;
+}
+
+export interface GitHubAccountConnectionStore {
+  findByOrganizationId(organizationId: string): Promise<GitHubAccountConnection | undefined>;
+  save(connection: GitHubAccountConnection): Promise<void>;
+}
+
+export interface ConnectGitHubAccountInput {
+  readonly organizationId: string;
+  readonly installationId: number;
+  readonly expectedAccountId: string;
+  readonly expectedAccountType: GitHubAccountType;
+}
+
+export interface GitHubAccountConnectionServiceOptions {
+  readonly appClient: GitHubAppClient;
+  readonly store: GitHubAccountConnectionStore;
+  readonly now?: () => Date;
+  readonly createId?: () => string;
+}
+
+function organizationIdOf(value: string): string {
+  const id = value.trim();
+  if (!id || id.length > 128) {
+    throw new GitHubIntegrationError('payload_invalid', 'A valid Simplify organization ID is required.');
+  }
+  return id;
+}
+
+function verifyInstallation(
+  installation: GitHubInstallation,
+  accountId: string,
+  accountType: GitHubAccountType,
+): void {
+  if (installation.accountId !== accountId || installation.accountType !== accountType) {
+    throw new GitHubIntegrationError('account_mismatch', 'The GitHub App installation does not match the account approved by the connection flow.');
+  }
+  if (installation.suspended) {
+    throw new GitHubIntegrationError('installation_suspended', 'The GitHub App installation is suspended.');
+  }
+}
+
+export class GitHubAccountConnectionService {
+  private readonly appClient: GitHubAppClient;
+  private readonly store: GitHubAccountConnectionStore;
+  private readonly now: () => Date;
+  private readonly createId: () => string;
+
+  constructor(options: GitHubAccountConnectionServiceOptions) {
+    this.appClient = options.appClient;
+    this.store = options.store;
+    this.now = options.now ?? (() => new Date());
+    this.createId = options.createId ?? randomUUID;
+  }
+
+  async connect(input: ConnectGitHubAccountInput): Promise<GitHubAccountConnection> {
+    const organizationId = organizationIdOf(input.organizationId);
+    if (!Number.isSafeInteger(input.installationId) || input.installationId <= 0) {
+      throw new GitHubIntegrationError('payload_invalid', 'A valid GitHub App installation ID is required.');
+    }
+    const installation = await this.appClient.getInstallation(input.installationId);
+    verifyInstallation(installation, input.expectedAccountId, input.expectedAccountType);
+
+    const previous = await this.store.findByOrganizationId(organizationId);
+    const sameAccount = previous?.githubAccountId === installation.accountId &&
+      previous.accountType === installation.accountType;
+    const timestamp = this.now().toISOString();
+    const connection: GitHubAccountConnection = {
+      id: sameAccount ? previous.id : this.createId(),
+      organizationId,
+      githubAccountId: installation.accountId,
+      accountType: installation.accountType,
+      accountLogin: installation.account,
+      installationId: installation.installationId,
+      status: 'active',
+      connectedAt: sameAccount ? previous.connectedAt : timestamp,
+      updatedAt: timestamp,
+    };
+    await this.store.save(connection);
+    return connection;
+  }
+
+  async reconnect(input: ConnectGitHubAccountInput): Promise<GitHubAccountConnection> {
+    return this.connect(input);
+  }
+
+  async inspect(organizationInput: string): Promise<GitHubAccountConnection> {
+    const organizationId = organizationIdOf(organizationInput);
+    const previous = await this.store.findByOrganizationId(organizationId);
+    if (!previous) {
+      throw new GitHubIntegrationError('account_connection_not_found', 'The organization has no GitHub account connection.');
+    }
+    if (previous.status === 'disconnected') return previous;
+
+    let status: GitHubAccountConnectionStatus = 'active';
+    try {
+      const installation = await this.appClient.getInstallation(previous.installationId);
+      if (installation.accountId !== previous.githubAccountId || installation.accountType !== previous.accountType) {
+        status = 'revoked';
+      } else if (installation.suspended) {
+        status = 'suspended';
+      }
+    } catch (error) {
+      if (error instanceof GitHubIntegrationError && error.code === 'installation_not_found') {
+        status = 'revoked';
+      } else {
+        throw error;
+      }
+    }
+    const updated = { ...previous, status, updatedAt: this.now().toISOString() };
+    await this.store.save(updated);
+    return updated;
+  }
+
+  async disconnect(organizationInput: string): Promise<GitHubAccountConnection> {
+    const organizationId = organizationIdOf(organizationInput);
+    const previous = await this.store.findByOrganizationId(organizationId);
+    if (!previous) {
+      throw new GitHubIntegrationError('account_connection_not_found', 'The organization has no GitHub account connection.');
+    }
+    if (previous.status === 'disconnected') return previous;
+    const timestamp = this.now().toISOString();
+    const updated: GitHubAccountConnection = {
+      ...previous,
+      status: 'disconnected',
+      updatedAt: timestamp,
+      disconnectedAt: timestamp,
+    };
+    await this.store.save(updated);
+    return updated;
+  }
+
+  async requireActiveConnection(
+    organizationInput: string,
+    expectedConnectionId?: string,
+  ): Promise<GitHubAccountConnection> {
+    const connection = await this.inspect(organizationInput);
+    if (expectedConnectionId && connection.id !== expectedConnectionId) {
+      throw new GitHubIntegrationError('account_connection_inactive', 'The selected GitHub account connection is no longer current.');
+    }
+    if (connection.status !== 'active') {
+      throw new GitHubIntegrationError('account_connection_inactive', 'The organization GitHub account connection is not active.');
+    }
+    return connection;
+  }
+
+  async listRepositories(organizationInput: string): Promise<GitHubRepositorySummary[]> {
+    const connection = await this.requireActiveConnection(organizationInput);
+    return this.appClient.listInstallationRepositories(connection.installationId);
+  }
+}
+
+/** In-memory adapter for tests and local development; production must inject a persistent store. */
+export class InMemoryGitHubAccountConnectionStore implements GitHubAccountConnectionStore {
+  private readonly connections = new Map<string, GitHubAccountConnection>();
+
+  async findByOrganizationId(organizationId: string): Promise<GitHubAccountConnection | undefined> {
+    return this.connections.get(organizationId);
+  }
+
+  async save(connection: GitHubAccountConnection): Promise<void> {
+    this.connections.set(connection.organizationId, connection);
+  }
+}

@@ -11,3 +11,5 @@ export * from './webhooks/events.js';
 export * from './webhooks/handler.js';
 export * from './webhooks/repository-link-port.js';
 export * from './memory.js';
+export * from './account-connections.js';
+export * from './publication-source.js';

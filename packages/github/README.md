@@ -11,11 +11,13 @@ The package currently contains:
 - Reading repository metadata and the latest commit for a requested branch/ref.
 - Authenticated GitHub user lookup.
 - OAuth authorization URL construction and authorization-code exchange.
-- Existing repository-link domain types, store ports and an in-memory implementation (legacy foundations to be reconciled with publication-scoped repository selection).
+- Organization GitHub account connection service with an injected persistence port and an in-memory test adapter.
+- Publication-scoped repository/ref resolution, immutable commit snapshots and explicit manifest reads pinned to the resolved commit.
+- Existing repository-link domain types, store ports and an in-memory implementation remain legacy compatibility code; they are not used by the new account-connection or publication-source services.
 - Webhook event parsing, signature verification, idempotent delivery claims and normalized lifecycle events.
 - A repository lifecycle webhook adapter for repository metadata changes.
 
-These are integration foundations. They do not yet form a complete organization-authorized account-connection and explicit publication system.
+The account-connection and publication-source services now provide the provider-layer lifecycle and immutable source-resolution primitives. Production persistence, Simplify organization permission enforcement, HTTP/Studio/CLI orchestration, artifact building and publication records remain application-level work.
 
 ## Intended responsibilities
 

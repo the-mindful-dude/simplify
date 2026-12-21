@@ -79,15 +79,15 @@ export function createGitHubAppClient(config: GitHubAppConfig): GitHubAppClient 
         const { data } = await appOctokit.rest.apps.getInstallation({
           installation_id: installationId,
         });
-        const account = (data.account ?? {}) as {
-          readonly login?: string;
-          readonly name?: string;
-          readonly slug?: string;
-        };
+        const account = data.account;
+        if (!account || (account.type !== 'User' && account.type !== 'Organization')) {
+          throw new GitHubIntegrationError('account_mismatch', 'GitHub installation has no supported account identity.');
+        }
         return {
           installationId: data.id,
-          account:
-            account.login ?? account.name ?? account.slug ?? String(data.account?.id ?? data.id),
+          accountId: String(account.id),
+          accountType: account.type,
+          account: account.login ?? account.name ?? String(account.id),
           suspended: data.suspended_at !== null,
         };
       } catch (error) {
@@ -153,6 +153,28 @@ export function createGitHubAppClient(config: GitHubAppConfig): GitHubAppClient 
           `Could not read branch ${branch} for ${owner}/${name}.`,
           { cause: error },
         );
+      }
+    },
+
+    async getCommitSha(installationId: number, owner: string, name: string, ref: string): Promise<string> {
+      try {
+        const { data } = await installationOctokit(installationId).rest.repos.getCommit({ owner, repo: name, ref });
+        return data.sha;
+      } catch (error) {
+        throw new GitHubIntegrationError('repository_ref_not_found', 'Could not resolve the requested repository ref.', { cause: error });
+      }
+    },
+
+    async getRepositoryFile(installationId: number, owner: string, name: string, path: string, commitSha: string): Promise<string> {
+      try {
+        const { data } = await installationOctokit(installationId).rest.repos.getContent({ owner, repo: name, path, ref: commitSha });
+        if (Array.isArray(data) || data.type !== 'file' || data.encoding !== 'base64') {
+          throw new GitHubIntegrationError('repository_file_invalid', 'Declared source path is not a regular file at the selected commit.');
+        }
+        return Buffer.from(data.content.replace(/\n/g, ''), 'base64').toString('utf8');
+      } catch (error) {
+        if (error instanceof GitHubIntegrationError) throw error;
+        throw new GitHubIntegrationError('repository_file_not_found', 'Could not read the declared source file at the selected commit.', { cause: error });
       }
     },
 
