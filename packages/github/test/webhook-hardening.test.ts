@@ -117,7 +117,11 @@ describe('atomic delivery claims', () => {
         if (attempts === 1) throw new Error('temporary sink failure');
       },
     };
-    const { handle } = handlerWith(eventHandlers, deliveryStore);
+    const { handle } = createGitHubWebhookHandler({
+      secret,
+      deliveryStore,
+      eventHandlers,
+    });
     const body = JSON.stringify({ action: 'created', repository: { id: 42 } });
     const deliveryHeaders = headers('repository', 'repository-retry-1', body);
 
