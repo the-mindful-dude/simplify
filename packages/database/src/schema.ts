@@ -88,7 +88,7 @@ export const githubAccountConnections = pgTable(
   },
   (table) => [
     uniqueIndex('github_account_connections_org_unique').on(table.organizationId),
-    uniqueIndex('github_account_connections_installation_unique').on(table.installationId),
+    index('github_account_connections_installation_idx').on(table.installationId),
     index('github_account_connections_account_idx').on(table.githubAccountId),
     check('github_account_connections_type_check', sql`${table.accountType} in ('User', 'Organization')`),
     check(

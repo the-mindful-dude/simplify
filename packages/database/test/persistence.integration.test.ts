@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 
+import { OrganizationMembershipService, OrganizationService } from '@simplify-dev/organizations';
 import { createDatabase } from '../src/client.js';
+import { createPostgresGitHubAccountConnectionStore } from '../src/github-account-store.js';
 import { createPostgresOrganizationStore } from '../src/organization-store.js';
 import { createPostgresWebhookDeliveryStore } from '../src/webhook-delivery-store.js';
 import { organizationAuditEvents, organizationMemberships, organizations } from '../src/schema.js';
@@ -18,6 +20,125 @@ describe.skipIf(!databaseUrl)('PostgreSQL persistence integration', () => {
 
   afterAll(async () => {
     await database?.client.end({ timeout: 5 });
+  });
+
+
+  it('creates an organization with its first owner and audit event atomically', async () => {
+    if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
+    const store = createPostgresOrganizationStore(database.db);
+    const service = new OrganizationService({ store });
+    const suffix = randomUUID().slice(0, 8);
+    const created = await service.create({
+      userId: 'creator-' + suffix,
+      name: 'Organization integration',
+      slug: 'organization-' + suffix,
+    });
+
+    expect(created.membership).toMatchObject({
+      organizationId: created.organization.id,
+      userId: 'creator-' + suffix,
+      role: 'owner',
+      status: 'active',
+    });
+    const membershipService = new OrganizationMembershipService({ store });
+    await expect(
+      membershipService.authorize(
+        { organizationId: created.organization.id, userId: 'creator-' + suffix },
+        'organization.settings.manage',
+      ),
+    ).resolves.toMatchObject({ allowed: true });
+
+    await database.db.delete(organizations).where(eq(organizations.id, created.organization.id));
+  });
+
+  it('serializes concurrent owner demotions and preserves one active owner', async () => {
+    if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
+    const store = createPostgresOrganizationStore(database.db);
+    const organizationService = new OrganizationService({ store });
+    const membershipService = new OrganizationMembershipService({ store });
+    const suffix = randomUUID().slice(0, 8);
+    const ownerA = 'owner-a-' + suffix;
+    const ownerB = 'owner-b-' + suffix;
+    const created = await organizationService.create({
+      userId: ownerA,
+      name: 'Owner concurrency integration',
+      slug: 'owner-concurrency-' + suffix,
+    });
+
+    await membershipService.inviteMember({
+      organizationId: created.organization.id,
+      userId: ownerA,
+      inviteeUserId: ownerB,
+      role: 'owner',
+    });
+    await membershipService.acceptInvitation(created.organization.id, ownerB);
+
+    const results = await Promise.allSettled([
+      membershipService.changeMemberRole(
+        { organizationId: created.organization.id, userId: ownerA },
+        ownerA,
+        'admin',
+      ),
+      membershipService.changeMemberRole(
+        { organizationId: created.organization.id, userId: ownerB },
+        ownerB,
+        'admin',
+      ),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+
+    const owners = await store.transaction(async (transaction) =>
+      (await transaction.listMemberships(created.organization.id)).filter(
+        (membership) => membership.role === 'owner' && membership.status === 'active',
+      ),
+    );
+    expect(owners).toHaveLength(1);
+
+    await database.db.delete(organizations).where(eq(organizations.id, created.organization.id));
+  });
+
+  it('persists installation fan-out across organizations without collapsing ownership', async () => {
+    if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
+    const organizationService = new OrganizationService({
+      store: createPostgresOrganizationStore(database.db),
+    });
+    const suffix = randomUUID().slice(0, 8);
+    const first = await organizationService.create({
+      userId: 'creator-a-' + suffix,
+      name: 'GitHub connection one',
+      slug: 'github-connection-one-' + suffix,
+    });
+    const second = await organizationService.create({
+      userId: 'creator-b-' + suffix,
+      name: 'GitHub connection two',
+      slug: 'github-connection-two-' + suffix,
+    });
+    const store = createPostgresGitHubAccountConnectionStore(database.db);
+    const timestamp = new Date().toISOString();
+    const connection = (organizationId: string, id: string) => ({
+      id,
+      organizationId,
+      githubAccountId: 'github-account-' + suffix,
+      accountType: 'Organization' as const,
+      accountLogin: 'simplify-fixture',
+      installationId: 424242,
+      status: 'active' as const,
+      connectedAt: timestamp,
+      updatedAt: timestamp,
+    });
+
+    await store.saveMany([
+      connection(first.organization.id, 'connection-a-' + suffix),
+      connection(second.organization.id, 'connection-b-' + suffix),
+    ]);
+    await expect(store.findByOrganizationId(first.organization.id)).resolves.toMatchObject({
+      installationId: 424242,
+      status: 'active',
+    });
+    await expect(store.findByInstallationId(424242)).resolves.toHaveLength(2);
+
+    await database.db.delete(organizations).where(eq(organizations.id, first.organization.id));
+    await database.db.delete(organizations).where(eq(organizations.id, second.organization.id));
   });
 
   it('commits organization membership and its audit event in one transaction', async () => {

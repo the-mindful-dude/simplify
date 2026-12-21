@@ -8,6 +8,8 @@ on:
       - '**/package.json'
       - 'pnpm-workspace.yaml'
       - 'pnpm-lock.yaml'
+      - 'packages/database/src/**'
+      - 'packages/database/drizzle.config.ts'
       - '.github/workflows/lockfile-bootstrap.yml'
   workflow_dispatch:
 
