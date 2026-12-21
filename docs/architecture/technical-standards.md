@@ -189,7 +189,7 @@ Accessibility is functionality, not an optional style.
 - Implement correct dialog, menu, and overlay behavior.
 - Respect reduced-motion preferences.
 - Provide accessible form labels and validation messages.
-- Test the dark-only release theme and theme-neutral token roles and responsive viewports; a light theme is additive and not part of this release.
+- Test every named platform theme and each supported appearance mode across responsive viewports. Verify semantic status colors, foreground/surface contrast, focus indicators, reduced-motion behavior and deterministic theme selection.
 
 ## 11. Security Requirements
 
