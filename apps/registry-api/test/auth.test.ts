@@ -1,10 +1,7 @@
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createSessionTokenVerifier,
-  SessionAuthenticationError,
-} from '../src/auth.js';
+import { createSessionTokenVerifier, SessionAuthenticationError } from '../src/auth.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = publicKey.export({ format: 'jwk' });
@@ -14,18 +11,19 @@ const config = {
   audience: 'simplify-registry-api',
 };
 
-function token(
-  overrides: Record<string, unknown> = {},
-  signingKey = privateKey,
-): string {
-  const header = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'key-1', typ: 'JWT' })).toString('base64url');
-  const claims = Buffer.from(JSON.stringify({
-    sub: 'user_123',
-    iss: config.issuer,
-    aud: config.audience,
-    exp: 2_000_000_000,
-    ...overrides,
-  })).toString('base64url');
+function token(overrides: Record<string, unknown> = {}, signingKey = privateKey): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'key-1', typ: 'JWT' })).toString(
+    'base64url',
+  );
+  const claims = Buffer.from(
+    JSON.stringify({
+      sub: 'user_123',
+      iss: config.issuer,
+      aud: config.audience,
+      exp: 2_000_000_000,
+      ...overrides,
+    }),
+  ).toString('base64url');
   const payload = `${header}.${claims}`;
   const signer = createSign('RSA-SHA256');
   signer.update(payload);
@@ -34,9 +32,15 @@ function token(
 }
 
 function fetchKeys() {
-  return vi.fn(async () => new Response(JSON.stringify({
-    keys: [{ ...jwk, kid: 'key-1', use: 'sig', alg: 'RS256' }],
-  }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  return vi.fn(
+    async () =>
+      new Response(
+        JSON.stringify({
+          keys: [{ ...jwk, kid: 'key-1', use: 'sig', alg: 'RS256' }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+  );
 }
 
 describe('session token verifier', () => {

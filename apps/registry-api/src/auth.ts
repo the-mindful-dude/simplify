@@ -157,7 +157,10 @@ export function createSessionTokenVerifier(
     const header = decodeJson<JwtHeader>(parts[0]!);
     const claims = decodeJson<JwtClaims>(parts[1]!);
     if (header.alg !== 'RS256' || !header.kid) {
-      throw new SessionAuthenticationError('invalid_token', 'The bearer token algorithm is not accepted.');
+      throw new SessionAuthenticationError(
+        'invalid_token',
+        'The bearer token algorithm is not accepted.',
+      );
     }
 
     const currentTime = Math.floor(now() / 1000);
@@ -175,9 +178,14 @@ export function createSessionTokenVerifier(
     }
 
     const keys = await getKeys();
-    const jwk = keys.find((key) => key.kid === header.kid && key.kty === 'RSA' && key.use !== 'enc');
+    const jwk = keys.find(
+      (key) => key.kid === header.kid && key.kty === 'RSA' && key.use !== 'enc',
+    );
     if (!jwk) {
-      throw new SessionAuthenticationError('invalid_token', 'The bearer token signing key is unknown.');
+      throw new SessionAuthenticationError(
+        'invalid_token',
+        'The bearer token signing key is unknown.',
+      );
     }
 
     let valid = false;
@@ -193,7 +201,10 @@ export function createSessionTokenVerifier(
       valid = false;
     }
     if (!valid) {
-      throw new SessionAuthenticationError('invalid_token', 'The bearer token signature is invalid.');
+      throw new SessionAuthenticationError(
+        'invalid_token',
+        'The bearer token signature is invalid.',
+      );
     }
 
     return { userId: claims.sub };

@@ -7,10 +7,20 @@ import {
   loadWebhookReceiverConfig,
 } from '@simplify-dev/github';
 import type { WebhookDeliveryStore, WebhookEventPort } from '@simplify-dev/github';
-import { createOrganizationStore, createWebhookDeliveryStore } from '@simplify-dev/server-persistence/server';
-import { ORGANIZATION_PERMISSIONS, OrganizationMembershipService } from '@simplify-dev/organizations';
+import {
+  createOrganizationStore,
+  createWebhookDeliveryStore,
+} from '@simplify-dev/server-persistence/server';
+import {
+  ORGANIZATION_PERMISSIONS,
+  OrganizationMembershipService,
+} from '@simplify-dev/organizations';
 
-import { createSessionTokenVerifier, loadSessionTokenConfig, SessionAuthenticationError } from './auth.js';
+import {
+  createSessionTokenVerifier,
+  loadSessionTokenConfig,
+  SessionAuthenticationError,
+} from './auth.js';
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
@@ -124,7 +134,8 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
   function resolveMembershipService() {
     if (!membershipService) {
-      if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required for organization authorization.');
+      if (!env.DATABASE_URL)
+        throw new Error('DATABASE_URL is required for organization authorization.');
       membershipService = new OrganizationMembershipService({
         store: createOrganizationStore(env.DATABASE_URL),
       });
@@ -158,7 +169,10 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
     const accessMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/access(?:\?.*)?$/);
     if (accessMatch && request.method === 'GET') {
       const authorization = request.headers.authorization;
-      const bearer = typeof authorization === 'string' ? authorization.match(/^Bearer\s+(.+)$/i)?.[1] : undefined;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
       if (!bearer) {
         sendJson(response, 401, { error: 'authentication_required' });
         return;
@@ -188,7 +202,10 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       } catch (error) {
         if (error instanceof SessionAuthenticationError) {
           sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
-            error: error.code === 'verification_unavailable' ? 'identity_provider_unavailable' : 'invalid_token',
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
           });
           return;
         }

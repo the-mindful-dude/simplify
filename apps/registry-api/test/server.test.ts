@@ -37,7 +37,10 @@ class RecordingEventPort implements WebhookEventPort {
 const openServers: Server[] = [];
 
 async function startTestServer(
-  options: Pick<CreateRequestHandlerOptions, 'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService'> = {},
+  options: Pick<
+    CreateRequestHandlerOptions,
+    'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService'
+  > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
     env: options.env ?? { GITHUB_APP_WEBHOOK_SECRET: secret },
@@ -279,25 +282,26 @@ describe('registry-api HTTP boundary', () => {
     expect(eventHandlers.installationEvents).toHaveLength(2);
   });
 
-
   it('returns session-derived organization permissions without trusting caller-supplied user IDs', async () => {
-    const authorizeMany = vi.fn(async (actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-      permissions.map((permission) => ({
-        allowed: permission === 'organization.read' || permission === 'assets.publish',
-        permission,
-        reason: permission === 'organization.read' || permission === 'assets.publish'
-          ? 'allowed' as const
-          : 'permission_denied' as const,
-        membership: {
-          id: 'membership_1',
-          organizationId: actor.organizationId,
-          userId: actor.userId,
-          role: 'publisher' as const,
-          status: 'active' as const,
-          createdAt: '2026-12-22T00:00:00.000Z',
-          updatedAt: '2026-12-22T00:00:00.000Z',
-        },
-      })),
+    const authorizeMany = vi.fn(
+      async (actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'organization.read' || permission === 'assets.publish',
+          permission,
+          reason:
+            permission === 'organization.read' || permission === 'assets.publish'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+          membership: {
+            id: 'membership_1',
+            organizationId: actor.organizationId,
+            userId: actor.userId,
+            role: 'publisher' as const,
+            status: 'active' as const,
+            createdAt: '2026-12-22T00:00:00.000Z',
+            updatedAt: '2026-12-22T00:00:00.000Z',
+          },
+        })),
     );
     const sessionVerifier = vi.fn(async (token: string) => {
       if (token !== 'valid-session-token') throw new Error('invalid session');
