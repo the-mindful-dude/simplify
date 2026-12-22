@@ -29,7 +29,7 @@ describe('registry API browser token client', () => {
       '/api/auth/token',
       expect.objectContaining({
         credentials: 'same-origin',
-        cache: 'no-store',
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
       }),
     );
     await expect(getRegistryApiAccessToken({ fetcher })).resolves.toBe(first);

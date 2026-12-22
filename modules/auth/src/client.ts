@@ -51,8 +51,7 @@ export async function getRegistryApiAccessToken(
       response = await fetcher('/api/auth/token', {
         method: 'GET',
         credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
       });
     } catch {
       throw new RegistryApiTokenError(
