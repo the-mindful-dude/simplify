@@ -5,7 +5,7 @@ import {
   type Server,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeWebhookSignature } from '@simplify-dev/github';
 import type {
@@ -14,6 +14,7 @@ import type {
   WebhookEventPort,
 } from '@simplify-dev/github';
 import { createRequestHandler, MAX_PAYLOAD_BYTES } from '../src/app.js';
+import type { CreateRequestHandlerOptions } from '../src/app.js';
 import { createGitHubWebhookEventHandlers } from '../src/server.js';
 import { buildSignedWebhookRequest, webhookFixture } from '../src/dev/local-signed-request.js';
 
@@ -35,14 +36,13 @@ class RecordingEventPort implements WebhookEventPort {
 const openServers: Server[] = [];
 
 async function startTestServer(
-  options: {
-    env?: NodeJS.ProcessEnv;
-    eventHandlers?: WebhookEventPort;
-  } = {},
+  options: Pick<CreateRequestHandlerOptions, 'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService'> = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
     env: options.env ?? { GITHUB_APP_WEBHOOK_SECRET: secret },
     ...(options.eventHandlers ? { eventHandlers: options.eventHandlers } : {}),
+    ...(options.sessionVerifier ? { sessionVerifier: options.sessionVerifier } : {}),
+    ...(options.membershipService ? { membershipService: options.membershipService } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -276,6 +276,69 @@ describe('registry-api HTTP boundary', () => {
 
     expect(eventHandlers.repositoryEvents).toHaveLength(1);
     expect(eventHandlers.installationEvents).toHaveLength(2);
+  });
+
+
+  it('returns session-derived organization permissions without trusting caller-supplied user IDs', async () => {
+    const authorize = vi.fn(async (actor, permission) => ({
+      allowed: permission === 'organization.read' || permission === 'assets.publish',
+      permission,
+      reason: permission === 'organization.read' || permission === 'assets.publish'
+        ? 'allowed' as const
+        : 'permission_denied' as const,
+      membership: {
+        id: 'membership_1',
+        organizationId: actor.organizationId,
+        userId: actor.userId,
+        role: 'publisher' as const,
+        status: 'active' as const,
+        createdAt: '2026-12-22T00:00:00.000Z',
+        updatedAt: '2026-12-22T00:00:00.000Z',
+      },
+    }));
+    const sessionVerifier = vi.fn(async (token: string) => {
+      if (token !== 'valid-session-token') throw new Error('invalid session');
+      return { userId: 'authenticated-user' };
+    });
+    const port = await startTestServer({
+      sessionVerifier,
+      membershipService: { authorize },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/access',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(sessionVerifier).toHaveBeenCalledWith('valid-session-token');
+    expect(authorize).toHaveBeenCalled();
+    expect(authorize.mock.calls.every(([actor]) => actor.userId === 'authenticated-user')).toBe(true);
+    expect(JSON.parse(response.body)).toMatchObject({
+      organizationId: 'org_1',
+      membership: { role: 'publisher', status: 'active' },
+      permissions: {
+        'organization.read': true,
+        'assets.publish': true,
+        'organization.settings.manage': false,
+      },
+    });
+  });
+
+  it('rejects organization access requests without a bearer token', async () => {
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'authenticated-user' })),
+      membershipService: { authorize: vi.fn() },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/access',
+    });
+
+    expect(response.status).toBe(401);
+    expect(JSON.parse(response.body)).toEqual({ error: 'authentication_required' });
   });
 
   it('serves health checks and rejects unknown routes', async () => {
