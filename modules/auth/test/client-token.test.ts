@@ -67,7 +67,7 @@ describe('registry API browser token client', () => {
     clearRegistryApiAccessTokenCache();
     await expect(
       getRegistryApiAccessToken({ fetcher: vi.fn(async () => new Response(null, { status: 401 })) }),
-    ).rejects.toMatchObject<Partial<RegistryApiTokenError>>({
+    ).rejects.toMatchObject({
       code: 'authentication_required',
     });
 
