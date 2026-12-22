@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeWebhookSignature } from '@simplify-dev/github';
+import type { MembershipActor, OrganizationPermission } from '@simplify-dev/organizations';
 import type {
   InstallationLifecycleEvent,
   RepositoryLifecycleEvent,
@@ -280,7 +281,7 @@ describe('registry-api HTTP boundary', () => {
 
 
   it('returns session-derived organization permissions without trusting caller-supplied user IDs', async () => {
-    const authorizeMany = vi.fn(async (actor, permissions) =>
+    const authorizeMany = vi.fn(async (actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
       permissions.map((permission) => ({
         allowed: permission === 'organization.read' || permission === 'assets.publish',
         permission,
