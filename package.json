@@ -33,7 +33,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@octokit/request>content-type": "2.1.0"
+      "@octokit/request>content-type": "2.1.0",
+      "kysely": "0.28.17"
     }
   },
   "devDependencies": {
