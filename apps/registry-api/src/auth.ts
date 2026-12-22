@@ -1,4 +1,5 @@
 import { createPublicKey, verify as verifySignature } from 'node:crypto';
+import type { JsonWebKey } from 'node:crypto';
 
 export interface SessionIdentity {
   readonly userId: string;
