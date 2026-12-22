@@ -15,7 +15,7 @@ The web application exposes Better Auth through the Next.js catch-all route. The
 
 ## Registry API tokens
 
-A signed-in browser exchanges its Better Auth session for a short-lived RS256 access token through `GET /api/auth/token`. The endpoint derives the subject from the server-verified session; it does not accept a user ID from the caller. Tokens expire after five minutes.
+A signed-in browser exchanges its Better Auth session for a short-lived RS256 access token through `GET /api/auth/token`. The endpoint derives the subject from the server-verified session; it does not accept a user ID from the caller. Tokens expire after five minutes. Browser consumers should use `getRegistryApiAccessToken()` from the client entry point: it coalesces concurrent exchanges, refreshes before expiry and caches only in memory. Call `clearRegistryApiAccessTokenCache()` when signing out.
 
 The public key is exposed at `/.well-known/jwks.json`. The registry API verifies tokens against that JWKS URL, configured issuer and audience. Only the RSA public key is published. The signing private key must never be exposed to the browser or registry API.
 
