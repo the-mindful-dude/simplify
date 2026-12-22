@@ -155,10 +155,10 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
-    const accessMatch = url?.match(/^\\/v1\\/organizations\\/([^/?]+)\\/access(?:\\?.*)?$/);
+    const accessMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/access(?:\?.*)?$/);
     if (accessMatch && request.method === 'GET') {
       const authorization = request.headers.authorization;
-      const bearer = typeof authorization === 'string' ? authorization.match(/^Bearer\\s+(.+)$/i)?.[1] : undefined;
+      const bearer = typeof authorization === 'string' ? authorization.match(/^Bearer\s+(.+)$/i)?.[1] : undefined;
       if (!bearer) {
         sendJson(response, 401, { error: 'authentication_required' });
         return;
