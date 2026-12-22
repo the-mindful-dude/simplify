@@ -65,7 +65,6 @@ jobs:
           apps/web/styles/studio.module.css
           apps/web/package.json
           packages/database/package.json
-          .env.example
           TODO.md
           docs/architecture/ADR-010-better-auth-session-identity.md
           apps/registry-api/src/auth.ts
