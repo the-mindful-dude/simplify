@@ -198,7 +198,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       }
     }
 
-    if (url === '/webhooks/github' && request.method === 'POST')
+    if (url === '/webhooks/github' && request.method === 'POST') {
       try {
         const body = await collectBody(request);
         const result = await resolveHandler().handle(
