@@ -1,7 +1,11 @@
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createSessionTokenVerifier, SessionAuthenticationError } from '../src/auth.js';
+import {
+  createSessionTokenVerifier,
+  loadSessionTokenConfig,
+  SessionAuthenticationError,
+} from '../src/auth.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = publicKey.export({ format: 'jwk' });
@@ -95,5 +99,37 @@ describe('session token verifier', () => {
     await expect(verifier(token())).rejects.toMatchObject({
       code: 'verification_unavailable',
     });
+  });
+});
+
+describe('session token configuration', () => {
+  it('allows plain HTTP JWKS only for localhost outside production', () => {
+    expect(
+      loadSessionTokenConfig({
+        NODE_ENV: 'development',
+        AUTH_JWKS_URL: 'http://localhost:3000/.well-known/jwks.json',
+        AUTH_ISSUER: 'http://localhost:3000',
+        AUTH_AUDIENCE: 'simplify-registry-api',
+      }),
+    ).toMatchObject({ jwksUrl: 'http://localhost:3000/.well-known/jwks.json' });
+  });
+
+  it('rejects plain HTTP JWKS in production and for non-local hosts', () => {
+    expect(() =>
+      loadSessionTokenConfig({
+        NODE_ENV: 'production',
+        AUTH_JWKS_URL: 'http://localhost:3000/.well-known/jwks.json',
+        AUTH_ISSUER: 'http://localhost:3000',
+        AUTH_AUDIENCE: 'simplify-registry-api',
+      }),
+    ).toThrow(/must use HTTPS/);
+    expect(() =>
+      loadSessionTokenConfig({
+        NODE_ENV: 'development',
+        AUTH_JWKS_URL: 'http://auth.example.test/.well-known/jwks.json',
+        AUTH_ISSUER: 'http://auth.example.test',
+        AUTH_AUDIENCE: 'simplify-registry-api',
+      }),
+    ).toThrow(/must use HTTPS/);
   });
 });

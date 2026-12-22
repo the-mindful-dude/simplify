@@ -80,10 +80,14 @@ export function loadSessionTokenConfig(env: NodeJS.ProcessEnv): SessionTokenConf
       'AUTH_JWKS_URL must be an absolute HTTPS URL.',
     );
   }
-  if (parsedUrl.protocol !== 'https:') {
+  const localDevelopmentHttp =
+    env.NODE_ENV !== 'production' &&
+    parsedUrl.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(parsedUrl.hostname);
+  if (parsedUrl.protocol !== 'https:' && !localDevelopmentHttp) {
     throw new SessionAuthenticationError(
       'verification_unavailable',
-      'AUTH_JWKS_URL must use HTTPS.',
+      'AUTH_JWKS_URL must use HTTPS except for localhost during non-production development.',
     );
   }
 

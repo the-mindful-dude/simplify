@@ -33,3 +33,14 @@ The current Next.js route tree is still minimal and does not yet provide the com
 - [#19](https://github.com/the-mindful-dude/simplify/issues/19) — hosted registry API.
 - [#21](https://github.com/the-mindful-dude/simplify/issues/21) — organization identity and authorization.
 - [#22](https://github.com/the-mindful-dude/simplify/issues/22) — public discovery and authenticated Studio.
+
+## Authentication implementation
+
+- GitHub sign-in is handled by Better Auth at `/api/auth/*`.
+- The sign-in page is `/sign-in`; authenticated Studio entry is `/studio`.
+- Better Auth user, session, account and verification records are stored in PostgreSQL through the private auth module.
+- `GET /api/auth/token` exchanges the current server-verified session for a five-minute registry API bearer token.
+- `/.well-known/jwks.json` publishes the public signing key used by the registry API.
+- Configure the GitHub App OAuth callback as `{BETTER_AUTH_URL}/api/auth/callback/github`.
+
+The auth module and token bridge are documented in `modules/auth/README.md` and ADR-010. Authentication does not grant organization membership or permissions. Studio organization operations remain unavailable until their API endpoints enforce the membership service.
