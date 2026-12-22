@@ -1,0 +1,92 @@
+name: Temporary auth integration bootstrap
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - modules/auth/**
+      - packages/database/src/schema.ts
+      - packages/database/src/server.ts
+      - apps/web/app/api/auth/**
+      - apps/web/app/.well-known/**
+      - apps/web/app/sign-in/**
+      - apps/web/app/studio/**
+      - apps/web/components/sign-in-button*
+      - apps/web/components/sign-out-button.tsx
+      - apps/web/components/app-shell-client.tsx
+      - apps/web/styles/sign-in.module.css
+      - apps/web/styles/studio.module.css
+      - apps/web/package.json
+      - packages/database/package.json
+      - pnpm-lock.yaml
+      - .env.example
+      - TODO.md
+      - docs/architecture/ADR-010-better-auth-session-identity.md
+      - apps/registry-api/src/auth.ts
+      - apps/registry-api/test/auth.test.ts
+      - .github/workflows/auth-integration-bootstrap.yml
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+      - name: Install and update workspace lockfile
+        run: pnpm install --no-frozen-lockfile
+      - name: Generate explicit Better Auth PostgreSQL migration
+        run: pnpm --filter @simplify-dev/database db:generate
+      - name: Format implementation and generated migration
+        run: >-
+          pnpm exec prettier --write
+          modules/auth
+          packages/database/src/schema.ts
+          packages/database/src/server.ts
+          apps/web/app
+          apps/web/components/sign-in-button.tsx
+          apps/web/components/sign-in-button.module.css
+          apps/web/components/sign-out-button.tsx
+          apps/web/components/app-shell-client.tsx
+          apps/web/styles/sign-in.module.css
+          apps/web/styles/studio.module.css
+          apps/web/package.json
+          packages/database/package.json
+          .env.example
+          TODO.md
+          docs/architecture/ADR-010-better-auth-session-identity.md
+          apps/registry-api/src/auth.ts
+          apps/registry-api/test/auth.test.ts
+          packages/database/drizzle
+      - name: Verify authentication and dependent workspace packages
+        run: |
+          pnpm exec turbo run typecheck --filter=@simplify-dev/module-auth... --filter=@simplify-dev/web... --filter=@simplify-dev/registry-api...
+          pnpm --filter @simplify-dev/module-auth test
+          pnpm --filter @simplify-dev/registry-api test
+      - name: Verify production web build
+        run: pnpm exec turbo run build --filter=@simplify-dev/web...
+      - name: Remove temporary bootstrap workflow
+        run: rm .github/workflows/auth-integration-bootstrap.yml
+      - name: Commit generated migration, lockfile and verified implementation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No generated or formatting changes to commit."
+            exit 0
+          fi
+          git commit -m "build(auth): generate persistence migration and lock dependencies"
+          git push origin HEAD:dev
