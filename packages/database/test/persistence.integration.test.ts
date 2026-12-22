@@ -305,5 +305,4 @@ describe.skipIf(!databaseUrl)('PostgreSQL persistence integration', () => {
       database.db.select().from(authSessions).where(eq(authSessions.userId, userId)),
     ).resolves.toHaveLength(0);
   });
-
 });
