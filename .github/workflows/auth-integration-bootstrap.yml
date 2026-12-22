@@ -19,6 +19,7 @@ on:
       - apps/web/styles/studio.module.css
       - apps/web/package.json
       - packages/database/package.json
+      - package.json
       - pnpm-lock.yaml
       - .env.example
       - TODO.md
