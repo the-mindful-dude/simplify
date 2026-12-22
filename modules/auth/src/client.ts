@@ -45,7 +45,7 @@ export async function getRegistryApiAccessToken(
   if (pendingRequest) return pendingRequest;
 
   const generation = cacheGeneration;
-  pendingRequest = (async () => {
+  const request = (async () => {
     let response: Response;
     try {
       response = await fetcher('/api/auth/token', {
@@ -111,11 +111,13 @@ export async function getRegistryApiAccessToken(
       };
     }
     return payload.accessToken;
-  })().finally(() => {
-    pendingRequest = undefined;
+  })();
+  const trackedRequest = request.finally(() => {
+    if (pendingRequest === trackedRequest) pendingRequest = undefined;
   });
+  pendingRequest = trackedRequest;
 
-  return pendingRequest;
+  return trackedRequest;
 }
 
 /** Clears the in-memory token cache, including in-flight cache writes. */
