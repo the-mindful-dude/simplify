@@ -1,0 +1,22 @@
+.page {
+  min-height: 100%;
+  padding-block: var(--sd-spacing-10) var(--sd-spacing-16);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sd-spacing-6);
+}
+
+.identity {
+  max-width: 42rem;
+  padding: var(--sd-spacing-6);
+}
+
+@media (max-width: 40rem) {
+  .heading {
+    flex-direction: column;
+  }
+}
