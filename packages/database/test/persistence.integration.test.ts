@@ -7,7 +7,15 @@ import { createDatabase } from '../src/client.js';
 import { createPostgresGitHubAccountConnectionStore } from '../src/github-account-store.js';
 import { createPostgresOrganizationStore } from '../src/organization-store.js';
 import { createPostgresWebhookDeliveryStore } from '../src/webhook-delivery-store.js';
-import { organizationAuditEvents, organizationMemberships, organizations } from '../src/schema.js';
+import {
+  authAccounts,
+  authSessions,
+  authUsers,
+  authVerifications,
+  organizationAuditEvents,
+  organizationMemberships,
+  organizations,
+} from '../src/schema.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -232,4 +240,70 @@ describe.skipIf(!databaseUrl)('PostgreSQL persistence integration', () => {
       }),
     ).resolves.toBe(true);
   });
+
+  it('persists Better Auth users, GitHub accounts, sessions and verification records with user cascades', async () => {
+    if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
+    const suffix = randomUUID();
+    const userId = 'auth-user-' + suffix;
+    const sessionToken = 'auth-session-' + suffix;
+    const verificationId = randomUUID();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+    await database.db.insert(authUsers).values({
+      id: userId,
+      name: 'Auth integration user',
+      email: `auth-${suffix}@example.test`,
+      emailVerified: true,
+    });
+    await database.db.insert(authAccounts).values({
+      id: randomUUID(),
+      accountId: 'github-' + suffix,
+      providerId: 'github',
+      userId,
+      accessToken: 'integration-access-token',
+      scope: 'read:user user:email',
+    });
+    await database.db.insert(authSessions).values({
+      id: randomUUID(),
+      token: sessionToken,
+      userId,
+      expiresAt,
+    });
+    await database.db.insert(authVerifications).values({
+      id: verificationId,
+      identifier: 'auth-user:' + userId,
+      value: 'integration-verification-value',
+      expiresAt,
+    });
+
+    const [user] = await database.db.select().from(authUsers).where(eq(authUsers.id, userId));
+    const [account] = await database.db
+      .select()
+      .from(authAccounts)
+      .where(eq(authAccounts.userId, userId));
+    const [session] = await database.db
+      .select()
+      .from(authSessions)
+      .where(eq(authSessions.token, sessionToken));
+    const [verification] = await database.db
+      .select()
+      .from(authVerifications)
+      .where(eq(authVerifications.id, verificationId));
+
+    expect(user).toMatchObject({ id: userId, emailVerified: true });
+    expect(account).toMatchObject({ providerId: 'github', userId, scope: 'read:user user:email' });
+    expect(session).toMatchObject({ token: sessionToken, userId });
+    expect(verification).toMatchObject({ identifier: 'auth-user:' + userId });
+
+    await database.db.delete(authUsers).where(eq(authUsers.id, userId));
+    await database.db.delete(authVerifications).where(eq(authVerifications.id, verificationId));
+
+    await expect(
+      database.db.select().from(authAccounts).where(eq(authAccounts.userId, userId)),
+    ).resolves.toHaveLength(0);
+    await expect(
+      database.db.select().from(authSessions).where(eq(authSessions.userId, userId)),
+    ).resolves.toHaveLength(0);
+  });
+
 });
