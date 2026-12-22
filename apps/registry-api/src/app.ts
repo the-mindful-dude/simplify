@@ -7,7 +7,10 @@ import {
   loadWebhookReceiverConfig,
 } from '@simplify-dev/github';
 import type { WebhookDeliveryStore, WebhookEventPort } from '@simplify-dev/github';
-import { createWebhookDeliveryStore } from '@simplify-dev/server-persistence/server';
+import { createOrganizationStore, createWebhookDeliveryStore } from '@simplify-dev/server-persistence/server';
+import { ORGANIZATION_PERMISSIONS, OrganizationMembershipService } from '@simplify-dev/organizations';
+
+import { createSessionTokenVerifier, loadSessionTokenConfig, SessionAuthenticationError } from './auth.js';
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
@@ -16,6 +19,8 @@ export interface CreateRequestHandlerOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly deliveryStore?: WebhookDeliveryStore;
   readonly eventHandlers?: WebhookEventPort;
+  readonly sessionVerifier?: (token: string) => Promise<{ readonly userId: string }>;
+  readonly membershipService?: Pick<OrganizationMembershipService, 'authorize'>;
 }
 
 interface ErrorMapping {
@@ -107,6 +112,25 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       ? createWebhookDeliveryStore(env.DATABASE_URL)
       : new InMemoryWebhookDeliveryStore());
   let handler: ReturnType<typeof createGitHubWebhookHandler> | undefined;
+  let sessionVerifier = options.sessionVerifier;
+  let membershipService = options.membershipService;
+
+  function resolveSessionVerifier() {
+    if (!sessionVerifier) {
+      sessionVerifier = createSessionTokenVerifier(loadSessionTokenConfig(env));
+    }
+    return sessionVerifier;
+  }
+
+  function resolveMembershipService() {
+    if (!membershipService) {
+      if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required for organization authorization.');
+      membershipService = new OrganizationMembershipService({
+        store: createOrganizationStore(env.DATABASE_URL),
+      });
+    }
+    return membershipService;
+  }
 
   function resolveHandler() {
     if (!handler) {
@@ -131,7 +155,50 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
-    if (url === '/webhooks/github' && request.method === 'POST') {
+    const accessMatch = url?.match(/^\\/v1\\/organizations\\/([^/?]+)\\/access(?:\\?.*)?$/);
+    if (accessMatch && request.method === 'GET') {
+      const authorization = request.headers.authorization;
+      const bearer = typeof authorization === 'string' ? authorization.match(/^Bearer\\s+(.+)$/i)?.[1] : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(accessMatch[1]!);
+        const service = resolveMembershipService();
+        const decisions = await Promise.all(
+          ORGANIZATION_PERMISSIONS.map((permission) =>
+            service.authorize({ organizationId, userId: identity.userId }, permission),
+          ),
+        );
+        const membership = decisions.find((decision) => decision.membership)?.membership;
+        if (!membership) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        const permissions = Object.fromEntries(
+          decisions.map((decision) => [decision.permission, decision.allowed]),
+        );
+        sendJson(response, 200, {
+          organizationId,
+          membership: { role: membership.role, status: membership.status },
+          permissions,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error: error.code === 'verification_unavailable' ? 'identity_provider_unavailable' : 'invalid_token',
+          });
+          return;
+        }
+        sendJson(response, 503, { error: 'organization_authorization_unavailable' });
+        return;
+      }
+    }
+
+    if (url === '/webhooks/github' && request.method === 'POST')
       try {
         const body = await collectBody(request);
         const result = await resolveHandler().handle(

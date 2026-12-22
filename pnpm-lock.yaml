@@ -68,6 +68,9 @@ importers:
 
   apps/registry-api:
     dependencies:
+      '@simplify-dev/organizations':
+        specifier: workspace:*
+        version: link:../../packages/organizations
       '@simplify-dev/github':
         specifier: workspace:*
         version: link:../../packages/github
