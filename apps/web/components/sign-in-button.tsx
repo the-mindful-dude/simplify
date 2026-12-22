@@ -33,7 +33,11 @@ export function SignInButton() {
       <Button fullWidth size="lg" loading={pending} onClick={signIn}>
         Continue with GitHub
       </Button>
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

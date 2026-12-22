@@ -1,4 +1,8 @@
-import { getAuth, isTrustedAuthOrigin, issueApiAccessToken } from '@simplify-dev/module-auth/server';
+import {
+  getAuth,
+  isTrustedAuthOrigin,
+  issueApiAccessToken,
+} from '@simplify-dev/module-auth/server';
 
 export const dynamic = 'force-dynamic';
 

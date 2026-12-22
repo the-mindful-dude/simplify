@@ -44,9 +44,13 @@ describe('registry API browser token client', () => {
       .mockResolvedValueOnce(tokenResponse('first-token', 30))
       .mockResolvedValueOnce(tokenResponse('second-token', 300));
 
-    await expect(getRegistryApiAccessToken({ fetcher, now: () => now })).resolves.toBe('first-token');
+    await expect(getRegistryApiAccessToken({ fetcher, now: () => now })).resolves.toBe(
+      'first-token',
+    );
     now += 16_000;
-    await expect(getRegistryApiAccessToken({ fetcher, now: () => now })).resolves.toBe('second-token');
+    await expect(getRegistryApiAccessToken({ fetcher, now: () => now })).resolves.toBe(
+      'second-token',
+    );
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
@@ -66,13 +70,17 @@ describe('registry API browser token client', () => {
   it('distinguishes an expired browser session from an unavailable token service', async () => {
     clearRegistryApiAccessTokenCache();
     await expect(
-      getRegistryApiAccessToken({ fetcher: vi.fn(async () => new Response(null, { status: 401 })) }),
+      getRegistryApiAccessToken({
+        fetcher: vi.fn(async () => new Response(null, { status: 401 })),
+      }),
     ).rejects.toMatchObject({
       code: 'authentication_required',
     });
 
     await expect(
-      getRegistryApiAccessToken({ fetcher: vi.fn(async () => new Response(null, { status: 503 })) }),
+      getRegistryApiAccessToken({
+        fetcher: vi.fn(async () => new Response(null, { status: 503 })),
+      }),
     ).rejects.toMatchObject({ code: 'token_unavailable' });
   });
 
@@ -86,11 +94,17 @@ describe('registry API browser token client', () => {
 
     await expect(
       getRegistryApiAccessToken({
-        fetcher: vi.fn(async () => new Response(JSON.stringify({
-          accessToken: 'token',
-          tokenType: 'Bearer',
-          expiresIn: 3600,
-        }), { status: 200 })),
+        fetcher: vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                accessToken: 'token',
+                tokenType: 'Bearer',
+                expiresIn: 3600,
+              }),
+              { status: 200 },
+            ),
+        ),
       }),
     ).rejects.toMatchObject({ code: 'invalid_token_response' });
   });

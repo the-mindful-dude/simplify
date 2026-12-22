@@ -25,7 +25,12 @@ function resolvePrivateKey(value: string) {
 
 function validateConfig(config: ApiTokenConfig): number {
   const ttl = config.ttlSeconds ?? 300;
-  if (!config.privateKey.trim() || !config.keyId.trim() || !config.issuer.trim() || !config.audience.trim()) {
+  if (
+    !config.privateKey.trim() ||
+    !config.keyId.trim() ||
+    !config.issuer.trim() ||
+    !config.audience.trim()
+  ) {
     throw new Error('API token signing requires a private key, key ID, issuer and audience.');
   }
   if (!Number.isInteger(ttl) || ttl < 30 || ttl > 600) {
@@ -54,7 +59,11 @@ export function createApiAccessToken(
     jti: randomUUID(),
   });
   const signingInput = `${header}.${claims}`;
-  const signature = sign('RSA-SHA256', Buffer.from(signingInput), resolvePrivateKey(config.privateKey));
+  const signature = sign(
+    'RSA-SHA256',
+    Buffer.from(signingInput),
+    resolvePrivateKey(config.privateKey),
+  );
   return {
     accessToken: `${signingInput}.${signature.toString('base64url')}`,
     tokenType: 'Bearer',

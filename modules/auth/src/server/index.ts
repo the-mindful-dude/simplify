@@ -39,7 +39,8 @@ function createAuthInstance() {
   const secret = required(env, 'BETTER_AUTH_SECRET');
   const githubClientId = required(env, 'GITHUB_APP_CLIENT_ID');
   const githubClientSecret = required(env, 'GITHUB_APP_CLIENT_SECRET');
-  if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must contain at least 32 characters.');
+  if (secret.length < 32)
+    throw new Error('BETTER_AUTH_SECRET must contain at least 32 characters.');
 
   return betterAuth({
     appName: 'simplify.dev',

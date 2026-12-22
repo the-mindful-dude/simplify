@@ -15,6 +15,13 @@
       "when": 1797886532226,
       "tag": "0001_many_pretty_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797947344147,
+      "tag": "0002_glossy_silver_sable",
+      "breakpoints": true
     }
   ]
 }

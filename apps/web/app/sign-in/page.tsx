@@ -15,9 +15,13 @@ export default function SignInPage() {
       <Container size="sm">
         <Card variant="elevated" className={styles.card}>
           <Stack gap="5">
-            <div className={styles.mark} aria-hidden="true">s</div>
+            <div className={styles.mark} aria-hidden="true">
+              s
+            </div>
             <Stack gap="2">
-              <Text as="h1" variant="lead" weight="semibold">Sign in to Simplify</Text>
+              <Text as="h1" variant="lead" weight="semibold">
+                Sign in to Simplify
+              </Text>
               <Text as="p" tone="muted">
                 Use your GitHub account to access organization-owned assets, integrations and
                 publishing workflows.

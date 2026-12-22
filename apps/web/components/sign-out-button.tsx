@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  authClient,
-  clearRegistryApiAccessTokenCache,
-} from '@simplify-dev/module-auth/client';
+import { authClient, clearRegistryApiAccessTokenCache } from '@simplify-dev/module-auth/client';
 import { Button } from '@simplify-dev/ui';
 import { useState } from 'react';
 

@@ -26,7 +26,9 @@ describe('registry API token issuance', () => {
     const input = `${header}.${claims}`;
 
     expect(issued).toMatchObject({ tokenType: 'Bearer', expiresIn: 300 });
-    expect(verify('RSA-SHA256', Buffer.from(input), publicKey, Buffer.from(signature!, 'base64url'))).toBe(true);
+    expect(
+      verify('RSA-SHA256', Buffer.from(input), publicKey, Buffer.from(signature!, 'base64url')),
+    ).toBe(true);
     expect(JSON.parse(Buffer.from(header!, 'base64url').toString())).toMatchObject({
       alg: 'RS256',
       kid: 'simplify-test-key',
@@ -58,7 +60,9 @@ describe('registry API token issuance', () => {
   it('rejects invalid user IDs and unsafe token lifetimes', () => {
     const { config } = createConfig();
     expect(() => createApiAccessToken('', config)).toThrow(/user ID/);
-    expect(() => createApiAccessToken('user_123', { ...config, ttlSeconds: 3600 })).toThrow(/between 30 and 600 seconds/);
+    expect(() => createApiAccessToken('user_123', { ...config, ttlSeconds: 3600 })).toThrow(
+      /between 30 and 600 seconds/,
+    );
   });
 
   it('accepts escaped PEM newlines from environment files', () => {
