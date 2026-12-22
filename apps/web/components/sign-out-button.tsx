@@ -1,6 +1,9 @@
 'use client';
 
-import { authClient } from '@simplify-dev/module-auth/client';
+import {
+  authClient,
+  clearRegistryApiAccessTokenCache,
+} from '@simplify-dev/module-auth/client';
 import { Button } from '@simplify-dev/ui';
 import { useState } from 'react';
 
@@ -9,6 +12,7 @@ export function SignOutButton() {
   const [error, setError] = useState<string | null>(null);
 
   async function signOut() {
+    clearRegistryApiAccessTokenCache();
     setPending(true);
     setError(null);
     try {
