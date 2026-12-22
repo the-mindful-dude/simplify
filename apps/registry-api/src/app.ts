@@ -20,7 +20,7 @@ export interface CreateRequestHandlerOptions {
   readonly deliveryStore?: WebhookDeliveryStore;
   readonly eventHandlers?: WebhookEventPort;
   readonly sessionVerifier?: (token: string) => Promise<{ readonly userId: string }>;
-  readonly membershipService?: Pick<OrganizationMembershipService, 'authorize'>;
+  readonly membershipService?: Pick<OrganizationMembershipService, 'authorizeMany'>;
 }
 
 interface ErrorMapping {
@@ -167,10 +167,9 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         const identity = await resolveSessionVerifier()(bearer);
         const organizationId = decodeURIComponent(accessMatch[1]!);
         const service = resolveMembershipService();
-        const decisions = await Promise.all(
-          ORGANIZATION_PERMISSIONS.map((permission) =>
-            service.authorize({ organizationId, userId: identity.userId }, permission),
-          ),
+        const decisions = await service.authorizeMany(
+          { organizationId, userId: identity.userId },
+          ORGANIZATION_PERMISSIONS,
         );
         const membership = decisions.find((decision) => decision.membership)?.membership;
         if (!membership) {

@@ -280,29 +280,31 @@ describe('registry-api HTTP boundary', () => {
 
 
   it('returns session-derived organization permissions without trusting caller-supplied user IDs', async () => {
-    const authorize = vi.fn(async (actor, permission) => ({
-      allowed: permission === 'organization.read' || permission === 'assets.publish',
-      permission,
-      reason: permission === 'organization.read' || permission === 'assets.publish'
-        ? 'allowed' as const
-        : 'permission_denied' as const,
-      membership: {
-        id: 'membership_1',
-        organizationId: actor.organizationId,
-        userId: actor.userId,
-        role: 'publisher' as const,
-        status: 'active' as const,
-        createdAt: '2026-12-22T00:00:00.000Z',
-        updatedAt: '2026-12-22T00:00:00.000Z',
-      },
-    }));
+    const authorizeMany = vi.fn(async (actor, permissions) =>
+      permissions.map((permission) => ({
+        allowed: permission === 'organization.read' || permission === 'assets.publish',
+        permission,
+        reason: permission === 'organization.read' || permission === 'assets.publish'
+          ? 'allowed' as const
+          : 'permission_denied' as const,
+        membership: {
+          id: 'membership_1',
+          organizationId: actor.organizationId,
+          userId: actor.userId,
+          role: 'publisher' as const,
+          status: 'active' as const,
+          createdAt: '2026-12-22T00:00:00.000Z',
+          updatedAt: '2026-12-22T00:00:00.000Z',
+        },
+      })),
+    );
     const sessionVerifier = vi.fn(async (token: string) => {
       if (token !== 'valid-session-token') throw new Error('invalid session');
       return { userId: 'authenticated-user' };
     });
     const port = await startTestServer({
       sessionVerifier,
-      membershipService: { authorize },
+      membershipService: { authorizeMany },
     });
 
     const response = await send(port, {
@@ -313,8 +315,8 @@ describe('registry-api HTTP boundary', () => {
 
     expect(response.status).toBe(200);
     expect(sessionVerifier).toHaveBeenCalledWith('valid-session-token');
-    expect(authorize).toHaveBeenCalled();
-    expect(authorize.mock.calls.every(([actor]) => actor.userId === 'authenticated-user')).toBe(true);
+    expect(authorizeMany).toHaveBeenCalledTimes(1);
+    expect(authorizeMany.mock.calls[0]?.[0].userId).toBe('authenticated-user');
     expect(JSON.parse(response.body)).toMatchObject({
       organizationId: 'org_1',
       membership: { role: 'publisher', status: 'active' },
@@ -329,7 +331,7 @@ describe('registry-api HTTP boundary', () => {
   it('rejects organization access requests without a bearer token', async () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'authenticated-user' })),
-      membershipService: { authorize: vi.fn() },
+      membershipService: { authorizeMany: vi.fn() },
     });
 
     const response = await send(port, {

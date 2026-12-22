@@ -83,19 +83,44 @@ export class OrganizationMembershipService {
     actor: MembershipActor,
     permission: OrganizationPermission,
   ): Promise<AuthorizationDecision> {
+    const [decision] = await this.authorizeMany(actor, [permission]);
+    return decision!;
+  }
+
+  /**
+   * Resolves a permission snapshot from one membership read and one store
+   * transaction. API consumers should use this when they need the complete
+   * organization capability set for a signed-in actor.
+   */
+  async authorizeMany(
+    actor: MembershipActor,
+    permissions: readonly OrganizationPermission[],
+  ): Promise<readonly AuthorizationDecision[]> {
     const organizationId = requiredId(actor.organizationId, 'Organization ID');
     const userId = requiredId(actor.userId, 'User ID');
+    const requested = [...new Set(permissions)];
     return this.store.transaction(async (transaction) => {
       const membership = await transaction.findMembership(organizationId, userId);
       if (!membership) {
-        return { allowed: false, permission, reason: 'membership_not_found' };
+        return requested.map((permission) => ({
+          allowed: false,
+          permission,
+          reason: 'membership_not_found' as const,
+        }));
       }
       if (membership.status !== 'active') {
-        return { allowed: false, permission, reason: 'membership_not_active' };
+        return requested.map((permission) => ({
+          allowed: false,
+          permission,
+          reason: 'membership_not_active' as const,
+          membership,
+        }));
       }
-      return roleHasPermission(membership.role, permission)
-        ? { allowed: true, permission, reason: 'allowed', membership }
-        : { allowed: false, permission, reason: 'permission_denied', membership };
+      return requested.map((permission) =>
+        roleHasPermission(membership.role, permission)
+          ? { allowed: true, permission, reason: 'allowed' as const, membership }
+          : { allowed: false, permission, reason: 'permission_denied' as const, membership },
+      );
     });
   }
 
