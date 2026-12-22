@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   clearRegistryApiAccessTokenCache,
   getRegistryApiAccessToken,
-  RegistryApiTokenError,
 } from '../src/client.js';
 
 function tokenResponse(accessToken = 'signed-token', expiresIn = 300) {
