@@ -6,12 +6,13 @@ Node.js HTTP service for registry transport and GitHub webhook ingestion. The cu
 
 - `GET /healthz` — process health response.
 - `POST /webhooks/github` — signature-verified GitHub webhook ingestion.
+- `GET /v1/organizations/{organizationId}/access` — verifies an end-user bearer token and returns the caller's active membership role plus the organization's permission snapshot.
 
 When `DATABASE_URL` is configured, webhook delivery claims and organization GitHub account connections use PostgreSQL. The production server wires signed installation lifecycle events to the durable connection store and rejects production startup when the database or complete GitHub App configuration is missing. Local development can still use the in-memory webhook adapter when no database is configured.
 
 The installation lifecycle adapter applies suspend, unsuspend and deletion events to every Simplify organization connected through the installation. Its database writes are transactional; a failed write cannot leave organizations sharing an installation with inconsistent connection status.
 
-This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution.
+This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint is the first authenticated organization API surface; it does not issue sessions or replace the planned Better Auth server adapter.
 
 ## Intended responsibilities
 
@@ -35,7 +36,7 @@ This does not yet provide full publication retry orchestration, public registry 
 
 ## Configuration
 
-Production requires:
+Production webhook ingestion requires:
 
 - `DATABASE_URL`
 - `GITHUB_APP_ID`
@@ -43,6 +44,14 @@ Production requires:
 - `GITHUB_APP_CLIENT_ID`
 - `GITHUB_APP_CLIENT_SECRET`
 - `GITHUB_APP_WEBHOOK_SECRET`
+
+Organization access verification additionally requires:
+
+- `AUTH_JWKS_URL` — HTTPS JWKS endpoint for the configured identity provider.
+- `AUTH_ISSUER` — exact expected `iss` claim.
+- `AUTH_AUDIENCE` — expected API audience in the token's `aud` claim.
+
+The API accepts RS256-signed JWTs only, validates issuer, audience, subject, expiry and not-before claims, and caches the signing-key set for five minutes. The token subject is treated as the authenticated user ID; callers cannot supply an actor ID in the request. The identity provider must issue tokens with a stable subject matching the user ID persisted by the future Better Auth adapter.
 
 The server closes the shared PostgreSQL pool when the HTTP server closes. Database migrations remain an explicit deployment operation; startup does not migrate the database.
 

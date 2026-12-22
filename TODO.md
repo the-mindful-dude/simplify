@@ -82,6 +82,7 @@ Tracking: [#21 — Implement organization-first identity, membership and authori
 - [x] Implement the framework-independent membership/role authorization domain, invitation acceptance, owner safeguards and transaction-bound audit events. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Persist organizations, memberships, roles and membership audit events through PostgreSQL with transaction-bound writes. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Persist authenticated user identities and session-derived organization actor context through the server-only auth adapter. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Add registry API RS256/JWKS bearer-token verification and a session-derived organization permission snapshot endpoint. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement organization-scoped publisher namespaces and visibility. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Implement server-side permission checks for asset editing, GitHub account connection management, publishing and private reads. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [ ] Make organization-owned assets survive member removal or departure. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
