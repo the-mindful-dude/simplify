@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  clearRegistryApiAccessTokenCache,
-  getRegistryApiAccessToken,
-} from '../src/client.js';
+import { clearRegistryApiAccessTokenCache, getRegistryApiAccessToken } from '../src/client.js';
 
 function tokenResponse(accessToken = 'signed-token', expiresIn = 300) {
   return new Response(JSON.stringify({ accessToken, tokenType: 'Bearer', expiresIn }), {
