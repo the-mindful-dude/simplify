@@ -45,6 +45,9 @@ export function SiteHeader({ assetCount, libraryCount, schemaVersion }: SiteHead
           <Badge variant="neutral" size="sm" hiddenBelow="lg">
             schema v{schemaVersion}
           </Badge>
+          <Button asChild variant="primary" size="sm">
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
         </div>
       </Container>
     </header>
