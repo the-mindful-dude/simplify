@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - dev
-    paths:
-      - apps/registry-api/src/app.ts
-      - apps/registry-api/src/auth.ts
-      - apps/registry-api/test/auth.test.ts
-      - apps/registry-api/test/server.test.ts
 
 permissions:
   contents: write
