@@ -7,7 +7,7 @@ import { betterAuth } from 'better-auth';
 import { createApiAccessToken, createApiJwks } from './token.js';
 import type { ApiTokenConfig } from './token.js';
 
-let authInstance: ReturnType<typeof betterAuth> | undefined;
+let authInstance: ReturnType<typeof createAuthInstance> | undefined;
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
   const value = env[key]?.trim();
@@ -33,10 +33,7 @@ function apiTokenConfig(env: NodeJS.ProcessEnv = process.env): ApiTokenConfig {
   };
 }
 
-/** Lazy initialization keeps production secrets out of the Next.js build step. */
-export function getAuth() {
-  if (authInstance) return authInstance;
-
+function createAuthInstance() {
   const env = process.env;
   const baseURL = required(env, 'BETTER_AUTH_URL');
   const secret = required(env, 'BETTER_AUTH_SECRET');
@@ -44,7 +41,7 @@ export function getAuth() {
   const githubClientSecret = required(env, 'GITHUB_APP_CLIENT_SECRET');
   if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must contain at least 32 characters.');
 
-  authInstance = betterAuth({
+  return betterAuth({
     appName: 'simplify.dev',
     baseURL,
     secret,
@@ -62,6 +59,11 @@ export function getAuth() {
       updateAge: 60 * 60 * 24,
     },
   });
+}
+
+/** Lazy initialization keeps production secrets out of the Next.js build step. */
+export function getAuth() {
+  authInstance ??= createAuthInstance();
   return authInstance;
 }
 
