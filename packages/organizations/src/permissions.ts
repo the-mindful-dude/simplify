@@ -7,6 +7,8 @@ const ROLE_PERMISSIONS: Readonly<Record<OrganizationRole, ReadonlySet<Organizati
     'members.invite',
     'members.remove',
     'members.roles.manage',
+    'github.account.read',
+    'github.account.read',
     'github.account.connect',
     'github.account.disconnect',
     'assets.create',
@@ -34,6 +36,7 @@ const ROLE_PERMISSIONS: Readonly<Record<OrganizationRole, ReadonlySet<Organizati
   ]),
   publisher: new Set([
     'organization.read',
+    'github.account.read',
     'assets.create',
     'assets.update',
     'assets.validate',
@@ -43,6 +46,7 @@ const ROLE_PERMISSIONS: Readonly<Record<OrganizationRole, ReadonlySet<Organizati
   ]),
   maintainer: new Set([
     'organization.read',
+    'github.account.read',
     'assets.update',
     'assets.validate',
     'private_assets.read',

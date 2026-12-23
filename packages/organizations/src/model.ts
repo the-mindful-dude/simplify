@@ -10,6 +10,7 @@ export const ORGANIZATION_PERMISSIONS = [
   'members.invite',
   'members.remove',
   'members.roles.manage',
+  'github.account.read',
   'github.account.connect',
   'github.account.disconnect',
   'assets.create',
