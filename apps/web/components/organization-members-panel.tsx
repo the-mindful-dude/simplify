@@ -187,11 +187,13 @@ export function OrganizationMembersPanel({
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
-                  {(['owner', 'admin', 'publisher', 'maintainer', 'member'] as const).map((value) => (
-                    <Select.Item value={value} key={value}>
-                      {value}
-                    </Select.Item>
-                  ))}
+                  {(['owner', 'admin', 'publisher', 'maintainer', 'member'] as const).map(
+                    (value) => (
+                      <Select.Item value={value} key={value}>
+                        {value}
+                      </Select.Item>
+                    ),
+                  )}
                 </Select.Content>
               </Select>
             </label>

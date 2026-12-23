@@ -1,6 +1,15 @@
 'use client';
 
-import { Button, Card, Collapsible, CollapsibleContent, CollapsibleTrigger, InputField, Stack, Text } from '@simplify-dev/ui';
+import {
+  Button,
+  Card,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  InputField,
+  Stack,
+  Text,
+} from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
