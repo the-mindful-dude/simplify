@@ -93,6 +93,14 @@ function createManifest(
     license: 'MIT',
     targets: [{ language: 'typescript', framework: 'react' }],
     implementations,
+    installation: {
+      modes: [
+        {
+          mode: 'source',
+          files: [{ source: 'src/install.ts', target: 'src/install.ts' }],
+        },
+      ],
+    },
     documentation: { readme: 'README.md' },
   });
 }
@@ -104,7 +112,7 @@ describe('GitHub publication source bundles', () => {
     const { service, getRepositoryFile } = createService(validManifest);
     const bundles = await service.readAssetBundles(snapshot);
 
-    expect(getRepositoryFile).toHaveBeenCalledTimes(3);
+    expect(getRepositoryFile).toHaveBeenCalledTimes(4);
     expect(getRepositoryFile).toHaveBeenCalledWith(
       42,
       'acme',
@@ -119,7 +127,14 @@ describe('GitHub publication source bundles', () => {
       'assets/button/README.md',
       snapshot.commitSha,
     );
-    expect(bundles[0]?.files).toHaveLength(2);
+    expect(getRepositoryFile).toHaveBeenCalledWith(
+      42,
+      'acme',
+      'assets',
+      'assets/button/src/install.ts',
+      snapshot.commitSha,
+    );
+    expect(bundles[0]?.files).toHaveLength(3);
     const source = bundles[0]?.files.find((file) => file.path.endsWith('src/index.ts'));
     expect(source?.integrity).toBe(
       \`sha256-\${createHash('sha256').update('export const button = true;').digest('base64')}\`,
