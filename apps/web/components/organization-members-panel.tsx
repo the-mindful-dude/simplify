@@ -300,7 +300,6 @@ export function PendingOrganizationInvitations({
       );
       await load();
       onAccepted?.();
-      onAccepted?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'accept_failed'));
     } finally {
