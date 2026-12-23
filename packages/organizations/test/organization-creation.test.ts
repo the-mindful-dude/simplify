@@ -30,6 +30,9 @@ class OrganizationMemoryStore implements OrganizationStore {
         memberships.get(organizationId + ':' + userId),
       listMemberships: async (organizationId) =>
         [...memberships.values()].filter((item) => item.organizationId === organizationId),
+      listPendingInvitationsForUser: async () => [],
+      listOrganizationMembers: async () => [],
+      findUserByEmail: async () => undefined,
       listOrganizationsForUser: async (userId) =>
         [...memberships.values()]
           .filter((item) => item.userId === userId && item.status === 'active')
