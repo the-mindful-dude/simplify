@@ -149,7 +149,12 @@ async function mapWithConcurrency<T, R>(
   const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
     while (nextIndex < items.length) {
       const index = nextIndex++;
-      results[index] = await mapper(items[index]!);
+      try {
+        results[index] = await mapper(items[index]!);
+      } catch (error) {
+        nextIndex = items.length;
+        throw error;
+      }
     }
   });
   await Promise.all(workers);
@@ -160,11 +165,20 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
   const value = manifest;
   const paths: string[] = [];
   const add = (candidate: unknown) => {
-    if (typeof candidate !== 'string' || candidate.length === 0 || candidate.length > 512 ||
-      candidate.startsWith('/') || candidate.includes('\\') || hasControlCharacters(candidate) ||
+    if (
+      typeof candidate !== 'string' ||
+      candidate.length === 0 ||
+      candidate.length > 512 ||
+      candidate.startsWith('/') ||
+      candidate.includes('\\') ||
+      hasControlCharacters(candidate) ||
       candidate.split('/').some((part) => part === '' || part === '.' || part === '..') ||
-      /^[A-Za-z]:/.test(candidate)) {
-      throw new GitHubIntegrationError('manifest_path_invalid', 'Asset file paths must be safe relative paths.');
+      /^[A-Za-z]:/.test(candidate)
+    ) {
+      throw new GitHubIntegrationError(
+        'manifest_path_invalid',
+        'Asset file paths must be safe relative paths.',
+      );
     }
     paths.push(candidate);
   };
@@ -180,17 +194,54 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
   if (value.preview && typeof value.preview === 'object' && !Array.isArray(value.preview)) {
     add((value.preview as Record<string, unknown>).entry);
   }
-  if (value.documentation && typeof value.documentation === 'object' && !Array.isArray(value.documentation)) {
+  if (
+    value.documentation &&
+    typeof value.documentation === 'object' &&
+    !Array.isArray(value.documentation)
+  ) {
     const docs = value.documentation as Record<string, unknown>;
     if (docs.readme !== undefined) add(docs.readme);
     if (docs.changelog !== undefined) add(docs.changelog);
     if (docs.examples !== undefined) {
-      if (!Array.isArray(docs.examples)) throw new GitHubIntegrationError('repository_file_invalid', 'Documentation examples must be an array.');
+      if (!Array.isArray(docs.examples)) {
+        throw new GitHubIntegrationError(
+          'repository_file_invalid',
+          'Documentation examples must be an array.',
+        );
+      }
       for (const example of docs.examples) add(example);
     }
   }
+  if (value.installation && typeof value.installation === 'object' && !Array.isArray(value.installation)) {
+    const installation = value.installation as Record<string, unknown>;
+    if (Array.isArray(installation.modes)) {
+      for (const mode of installation.modes) {
+        if (!mode || typeof mode !== 'object' || Array.isArray(mode)) continue;
+        const files = (mode as Record<string, unknown>).files;
+        if (files === undefined) continue;
+        if (!Array.isArray(files)) {
+          throw new GitHubIntegrationError(
+            'repository_file_invalid',
+            'Installation mode files must be an array.',
+          );
+        }
+        for (const file of files) {
+          if (!file || typeof file !== 'object' || Array.isArray(file)) {
+            throw new GitHubIntegrationError(
+              'repository_file_invalid',
+              'Installation file declarations must be objects.',
+            );
+          }
+          add((file as Record<string, unknown>).source);
+        }
+      }
+    }
+  }
   if (paths.length === 0 || paths.length > 100 || new Set(paths).size !== paths.length) {
-    throw new GitHubIntegrationError('manifest_path_invalid', 'An asset must declare 1 to 100 unique source files.');
+    throw new GitHubIntegrationError(
+      'manifest_path_invalid',
+      'An asset must declare 1 to 100 unique source files.',
+    );
   }
   return paths;
 }
@@ -367,7 +418,10 @@ export class GitHubPublicationSourceService {
       return { manifestPath: manifestFile.path, manifest, paths };
     });
 
-    const referenceCount = declarations.reduce((total, declaration) => total + declaration.paths.length, 0);
+    const referenceCount = declarations.reduce(
+      (total, declaration) => total + declaration.paths.length,
+      0,
+    );
     if (referenceCount > MAX_PUBLICATION_FILE_REFERENCES) {
       throw new GitHubIntegrationError(
         'payload_too_large',
