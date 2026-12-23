@@ -268,9 +268,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
               status: connection.status,
               connectedAt: connection.connectedAt,
               updatedAt: connection.updatedAt,
-              ...(connection.disconnectedAt
-                ? { disconnectedAt: connection.disconnectedAt }
-                : {}),
+              ...(connection.disconnectedAt ? { disconnectedAt: connection.disconnectedAt } : {}),
             },
           });
           return;

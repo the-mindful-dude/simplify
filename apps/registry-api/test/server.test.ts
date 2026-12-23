@@ -374,12 +374,16 @@ describe('registry-api HTTP boundary', () => {
         visibility: 'private',
       },
     ];
-    const authorizeMany = vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-      permissions.map((permission) => ({
-        allowed: permission === 'github.account.read',
-        permission,
-        reason: permission === 'github.account.read' ? ('allowed' as const) : ('permission_denied' as const),
-      })),
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'github.account.read',
+          permission,
+          reason:
+            permission === 'github.account.read'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+        })),
     );
     const githubAccountService = {
       inspect: vi.fn(async () => connection),
@@ -430,12 +434,13 @@ describe('registry-api HTTP boundary', () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
       membershipService: {
-        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-          permissions.map((permission) => ({
-            allowed: false,
-            permission,
-            reason: 'permission_denied' as const,
-          })),
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: false,
+              permission,
+              reason: 'permission_denied' as const,
+            })),
         ),
       },
       githubAccountService,
@@ -465,12 +470,16 @@ describe('registry-api HTTP boundary', () => {
       updatedAt: '2026-12-23T11:00:00.000Z',
       disconnectedAt: '2026-12-23T11:00:00.000Z',
     };
-    const authorizeMany = vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-      permissions.map((permission) => ({
-        allowed: permission === 'github.account.disconnect',
-        permission,
-        reason: permission === 'github.account.disconnect' ? ('allowed' as const) : ('permission_denied' as const),
-      })),
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'github.account.disconnect',
+          permission,
+          reason:
+            permission === 'github.account.disconnect'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+        })),
     );
     const githubAccountService = {
       inspect: vi.fn(),
