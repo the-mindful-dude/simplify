@@ -1,0 +1,42 @@
+name: Temporary organization onboarding formatter
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - apps/web/app/api/organizations/route.ts
+      - apps/web/components/organization-overview.tsx
+      - packages/database/src/organization-store.ts
+      - packages/database/test/organization-concurrency.integration.test.ts
+      - packages/organizations/test/organization-creation.test.ts
+      - .github/workflows/organization-format-repair.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/web/app/api/organizations/route.ts apps/web/components/organization-overview.tsx packages/database/src/organization-store.ts packages/database/test/organization-concurrency.integration.test.ts packages/organizations/test/organization-creation.test.ts
+      - run: rm .github/workflows/organization-format-repair.yml
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style(studio): format organization onboarding implementation"
+          git push origin HEAD:dev
