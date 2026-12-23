@@ -183,11 +183,17 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
     paths.push(candidate);
   };
   if (!Array.isArray(value.implementations)) {
-    throw new GitHubIntegrationError('repository_file_invalid', 'An asset manifest must declare implementations.');
+    throw new GitHubIntegrationError(
+      'repository_file_invalid',
+      'An asset manifest must declare implementations.',
+    );
   }
   for (const implementation of value.implementations) {
     if (!implementation || typeof implementation !== 'object' || Array.isArray(implementation)) {
-      throw new GitHubIntegrationError('repository_file_invalid', 'An implementation declaration is invalid.');
+      throw new GitHubIntegrationError(
+        'repository_file_invalid',
+        'An implementation declaration is invalid.',
+      );
     }
     add((implementation as Record<string, unknown>).entry);
   }
@@ -255,7 +261,9 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
 }
 
 function joinManifestDirectory(manifestPath: string, assetPath: string): string {
-  const directory = manifestPath.includes('/') ? manifestPath.slice(0, manifestPath.lastIndexOf('/')) : '';
+  const directory = manifestPath.includes('/')
+    ? manifestPath.slice(0, manifestPath.lastIndexOf('/'))
+    : '';
   return directory ? `${directory}/${assetPath}` : assetPath;
 }
 
@@ -433,7 +441,8 @@ export class GitHubPublicationSourceService {
     if (referenceCount > MAX_PUBLICATION_FILE_REFERENCES) {
       throw new GitHubIntegrationError(
         'payload_too_large',
-        `A publication may declare at most ${MAX_PUBLICATION_FILE_REFERENCES} source-file references.`,
+        `A publication may declare at most ${MAX_PUBLICATION_FILE_REFERENCES} ` +
+          'source-file references.',
       );
     }
 
