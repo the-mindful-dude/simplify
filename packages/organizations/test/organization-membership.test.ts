@@ -235,7 +235,9 @@ describe('organization membership and authorization', () => {
     await expect(service.acceptInvitation('org-a', 'pending-to-cancel')).rejects.toMatchObject({
       code: 'invitation_not_found',
     });
-    expect(store.events().map((event) => event.action)).toContain('membership.invitation_cancelled');
+    expect(store.events().map((event) => event.action)).toContain(
+      'membership.invitation_cancelled',
+    );
   });
 
   it('prevents removal of the final owner and permits an owner handoff', async () => {
