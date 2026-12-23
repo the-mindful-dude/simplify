@@ -56,9 +56,11 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 export function OrganizationMembersPanel({
   organizationId,
   currentRole,
+  onMembershipChanged,
 }: {
   readonly organizationId: string;
   readonly currentRole: Role;
+  readonly onMembershipChanged?: () => void;
 }) {
   const [members, setMembers] = useState<readonly MemberEntry[]>([]);
   const [email, setEmail] = useState('');
@@ -102,6 +104,7 @@ export function OrganizationMembersPanel({
       setEmail('');
       setNotice(`Invitation created for ${email.trim()}.`);
       await load();
+      onAccepted?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'invite_failed'));
     } finally {
@@ -124,6 +127,7 @@ export function OrganizationMembersPanel({
       );
       setNotice('Member role updated.');
       await load();
+      onMembershipChanged?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'role_update_failed'));
     } finally {
@@ -143,6 +147,7 @@ export function OrganizationMembersPanel({
       );
       setNotice('Member removed. Their access has been revoked.');
       await load();
+      onMembershipChanged?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'remove_failed'));
     } finally {
@@ -266,7 +271,11 @@ export function OrganizationMembersPanel({
   );
 }
 
-export function PendingOrganizationInvitations() {
+export function PendingOrganizationInvitations({
+  onAccepted,
+}: {
+  readonly onAccepted?: () => void;
+}) {
   const [invitations, setInvitations] = useState<readonly InvitationEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);

@@ -117,7 +117,7 @@ export function OrganizationOverview() {
         </Text>
       </Stack>
 
-      <PendingOrganizationInvitations />
+      <PendingOrganizationInvitations onAccepted={() => void loadOrganizations()} />
       {loading ? <p className={styles.status}>Loading your organizations…</p> : null}
       {!loading && organizations.length === 0 ? (
         <Card variant="default" className={styles.identity}>
