@@ -1,12 +1,15 @@
 import { and, eq, gt, lt } from 'drizzle-orm';
+
 import type { Database } from './client.js';
 import { githubInstallationStates } from './schema.js';
+
 export interface DurableGitHubInstallationState {
   readonly stateHash: string;
   readonly organizationId: string;
   readonly userId: string;
   readonly expiresAt: string;
 }
+
 export interface DurableGitHubInstallationStateStore {
   create(state: DurableGitHubInstallationState): Promise<void>;
   consume(
@@ -14,6 +17,7 @@ export interface DurableGitHubInstallationStateStore {
     now: string,
   ): Promise<Omit<DurableGitHubInstallationState, 'stateHash'> | undefined>;
 }
+
 export function createPostgresGitHubInstallationStateStore(
   database: Database,
 ): DurableGitHubInstallationStateStore {
@@ -22,14 +26,12 @@ export function createPostgresGitHubInstallationStateStore(
       await database
         .delete(githubInstallationStates)
         .where(lt(githubInstallationStates.expiresAt, new Date()));
-      await database
-        .insert(githubInstallationStates)
-        .values({
-          stateHash: state.stateHash,
-          organizationId: state.organizationId,
-          userId: state.userId,
-          expiresAt: new Date(state.expiresAt),
-        });
+      await database.insert(githubInstallationStates).values({
+        stateHash: state.stateHash,
+        organizationId: state.organizationId,
+        userId: state.userId,
+        expiresAt: new Date(state.expiresAt),
+      });
     },
     async consume(stateHash, now) {
       const [row] = await database
