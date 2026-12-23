@@ -73,7 +73,9 @@ export function createGitHubWebhookEventHandlers(
 export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const githubAccountService = createGitHubAccountConnectionService(env);
   const installationStateService = env.DATABASE_URL
-    ? new GitHubInstallationStateService({ store: createGitHubInstallationStateStore(env.DATABASE_URL) })
+    ? new GitHubInstallationStateService({
+        store: createGitHubInstallationStateStore(env.DATABASE_URL),
+      })
     : undefined;
   const eventHandlers = githubAccountService
     ? createGitHubAccountConnectionEventPort(githubAccountService)

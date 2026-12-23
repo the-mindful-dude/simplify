@@ -106,15 +106,29 @@ export class GitHubAccountConnectionService {
   }
 
   /** Connect after the callback installation is fetched directly from GitHub. */
-  async connectInstallation(organizationInput: string, installationId: number): Promise<GitHubAccountConnection> {
+  async connectInstallation(
+    organizationInput: string,
+    installationId: number,
+  ): Promise<GitHubAccountConnection> {
     const organizationId = organizationIdOf(organizationInput);
-    if (!Number.isSafeInteger(installationId) || installationId <= 0) throw new GitHubIntegrationError('payload_invalid', 'A valid GitHub App installation ID is required.');
+    if (!Number.isSafeInteger(installationId) || installationId <= 0)
+      throw new GitHubIntegrationError(
+        'payload_invalid',
+        'A valid GitHub App installation ID is required.',
+      );
     const installation = await this.appClient.getInstallation(installationId);
-    if (installation.suspended) throw new GitHubIntegrationError('installation_suspended', 'The GitHub App installation is suspended.');
+    if (installation.suspended)
+      throw new GitHubIntegrationError(
+        'installation_suspended',
+        'The GitHub App installation is suspended.',
+      );
     return this.persistVerifiedInstallation(organizationId, installation);
   }
 
-  private async persistVerifiedInstallation(organizationId: string, installation: GitHubInstallation): Promise<GitHubAccountConnection> {
+  private async persistVerifiedInstallation(
+    organizationId: string,
+    installation: GitHubInstallation,
+  ): Promise<GitHubAccountConnection> {
     const previous = await this.store.findByOrganizationId(organizationId);
     const sameAccount =
       previous?.githubAccountId === installation.accountId &&

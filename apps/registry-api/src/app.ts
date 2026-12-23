@@ -37,7 +37,10 @@ export interface CreateRequestHandlerOptions {
   readonly eventHandlers?: WebhookEventPort;
   readonly sessionVerifier?: (token: string) => Promise<{ readonly userId: string }>;
   readonly membershipService?: Pick<OrganizationMembershipService, 'authorizeMany'>;
-  readonly githubAccountService?: Pick<GitHubAccountConnectionService, 'inspect' | 'disconnect' | 'listRepositories'> &
+  readonly githubAccountService?: Pick<
+    GitHubAccountConnectionService,
+    'inspect' | 'disconnect' | 'listRepositories'
+  > &
     Partial<Pick<GitHubAccountConnectionService, 'connectInstallation'>>;
   readonly installationStateService?: Pick<GitHubInstallationStateService, 'create' | 'consume'>;
 }
@@ -241,8 +244,11 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 400, { error: 'github_installation_state_invalid_or_expired' });
           return;
         }
-        if (!Number.isSafeInteger(installationId) || installationId <= 0 ||
-          (setupAction !== 'install' && setupAction !== 'update')) {
+        if (
+          !Number.isSafeInteger(installationId) ||
+          installationId <= 0 ||
+          (setupAction !== 'install' && setupAction !== 'update')
+        ) {
           sendJson(response, 400, { error: 'github_installation_callback_invalid' });
           return;
         }
@@ -254,18 +260,32 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 403, { error: 'organization_access_denied' });
           return;
         }
-        const connection = await githubAccountService.connectInstallation(pending.organizationId, installationId);
+        const connection = await githubAccountService.connectInstallation(
+          pending.organizationId,
+          installationId,
+        );
         response.setHeader('Cache-Control', 'private, no-store');
-        sendJson(response, 200, { connected: true, connection: {
-          id: connection.id, organizationId: connection.organizationId,
-          accountLogin: connection.accountLogin, accountType: connection.accountType,
-          status: connection.status, connectedAt: connection.connectedAt,
-        } });
+        sendJson(response, 200, {
+          connected: true,
+          connection: {
+            id: connection.id,
+            organizationId: connection.organizationId,
+            accountLogin: connection.accountLogin,
+            accountType: connection.accountType,
+            status: connection.status,
+            connectedAt: connection.connectedAt,
+          },
+        });
       } catch (error) {
         if (error instanceof GitHubIntegrationError) {
-          const status = error.code === 'installation_suspended' ? 409 :
-            error.code === 'installation_not_found' ? 404 :
-            error.code === 'account_mismatch' ? 409 : 503;
+          const status =
+            error.code === 'installation_suspended'
+              ? 409
+              : error.code === 'installation_not_found'
+                ? 404
+                : error.code === 'account_mismatch'
+                  ? 409
+                  : 503;
           sendJson(response, status, { error: 'github_installation_connection_failed' });
           return;
         }
@@ -277,8 +297,10 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
     const startMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/github\/installation(?:\?.*)?$/);
     if (startMatch && request.method === 'POST') {
       const authorization = request.headers.authorization;
-      const bearer = typeof authorization === 'string'
-        ? authorization.match(/^Bearer\s+(.+)$/i)?.[1] : undefined;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
       if (!bearer) {
         sendJson(response, 401, { error: 'authentication_required' });
         return;
@@ -303,13 +325,19 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
           return;
         }
-        const state = await installationStateService.create({ organizationId, userId: identity.userId });
+        const state = await installationStateService.create({
+          organizationId,
+          userId: identity.userId,
+        });
         response.setHeader('Cache-Control', 'private, no-store');
         sendJson(response, 200, { installationUrl: buildGitHubAppInstallationUrl(appSlug, state) });
       } catch (error) {
         if (error instanceof SessionAuthenticationError) {
           sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
-            error: error.code === 'verification_unavailable' ? 'identity_provider_unavailable' : 'invalid_token',
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
           });
           return;
         }
