@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  Button,
-  InputField,
-  Select,
-  Text,
-} from '@simplify-dev/ui';
+import { Button, InputField, Select, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
