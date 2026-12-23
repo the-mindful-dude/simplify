@@ -19,6 +19,12 @@ GitHub OAuth identity, organization GitHub account connection, GitHub App instal
 
 Disconnecting the organization's GitHub account or revoking installation access blocks future repository discovery and publication. It does not delete organization assets, remove historical provenance or invalidate already stored immutable publication artifacts.
 
+## Installation callback security
+
+The GitHub App installation flow is organization-scoped and must not be confused with GitHub OAuth sign-in. The authenticated API start operation authorizes `github.account.connect` and issues a cryptographically random, short-lived state capability. Persist only its SHA-256 hash together with the initiating organization, user and expiry. The public GitHub Setup URL callback atomically consumes that state once, validates the installation callback fields, and rechecks the initiating user's current organization permission before changing the connection. Resolve account ID, account type and login by fetching the installation through the GitHub App API; never accept those identity fields from callback query parameters. Callback responses must not be cached or leak the state through referrer headers.
+
+The GitHub App's Setup URL points to the registry API callback endpoint. The API returns a result payload; Studio owns the subsequent user-facing success, failure and navigation experience.
+
 ## Consequences
 
 Persistence and API contracts must model organization GitHub account connections, GitHub App installation state, per-operation repository selections and immutable publication provenance separately. Studio must present account connection management separately from repository selection and publication history. Existing repository-link and push-driven synchronization designs are superseded for the MVP.

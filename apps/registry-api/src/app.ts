@@ -230,6 +230,8 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
     const callbackMatch = url?.match(/^\/github\/installation\/callback(?:\?.*)?$/);
     if (callbackMatch && request.method === 'GET') {
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.setHeader('Referrer-Policy', 'no-referrer');
       const callbackUrl = new URL(url!, 'http://registry-api.local');
       const state = callbackUrl.searchParams.get('state') ?? '';
       const installationId = Number(callbackUrl.searchParams.get('installation_id'));
