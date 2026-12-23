@@ -32,7 +32,7 @@ function createService(manifest: string, fileContent = 'export const button = tr
       if (path === 'assets/button/asset.json') return manifest;
       if (path.startsWith('assets/button/src/')) return fileContent;
       if (path === 'assets/button/README.md') return '# Button';
-      throw new Error(\`Unexpected repository path: \${path}\`);
+      throw new Error(`Unexpected repository path: ${path}`);
     },
   );
   const appClient = {
@@ -137,7 +137,7 @@ describe('GitHub publication source bundles', () => {
     expect(bundles[0]?.files).toHaveLength(3);
     const source = bundles[0]?.files.find((file) => file.path.endsWith('src/index.ts'));
     expect(source?.integrity).toBe(
-      \`sha256-\${createHash('sha256').update('export const button = true;').digest('base64')}\`,
+      `sha256-${createHash('sha256').update('export const button = true;').digest('base64')}`,
     );
     expect(source?.size).toBe(Buffer.byteLength('export const button = true;'));
   });
@@ -213,10 +213,10 @@ describe('GitHub publication source bundles', () => {
 
   it('rejects a publication whose combined source files exceed the aggregate size limit', async () => {
     const implementations = Array.from({ length: 6 }, (_, index) => ({
-      id: \`implementation-\${index}\`,
+      id: `implementation-${index}`,
       target: { language: 'typescript', framework: 'react' },
       mode: 'source',
-      entry: \`src/file-\${index}.ts\`,
+      entry: `src/file-${index}.ts`,
     }));
     const { service } = createService(createManifest(implementations), 'x'.repeat(1_800_000));
 
