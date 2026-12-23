@@ -30,9 +30,9 @@ const githubAppConfigKeys = [
  * production must not silently accept installation events without persisting
  * their organization-wide connection state changes.
  */
-export function createGitHubWebhookEventHandlers(
+export function createGitHubAccountConnectionService(
   env: NodeJS.ProcessEnv = process.env,
-): WebhookEventPort | undefined {
+): GitHubAccountConnectionService | undefined {
   const hasDatabase = Boolean(env.DATABASE_URL?.trim());
   const missingAppConfig = githubAppConfigKeys.filter((key) => !env[key]?.trim());
 
@@ -51,19 +51,32 @@ export function createGitHubWebhookEventHandlers(
   }
 
   const appClient = createGitHubAppClient(loadGitHubAppConfig(env));
-  const connections = new GitHubAccountConnectionService({
+  return new GitHubAccountConnectionService({
     appClient,
     store: createGitHubAccountConnectionStore(env.DATABASE_URL),
   });
+}
 
-  return createGitHubAccountConnectionEventPort(connections);
+/**
+ * Builds the webhook lifecycle adapter from the same durable connection
+ * service used by authenticated GitHub integration HTTP routes.
+ */
+export function createGitHubWebhookEventHandlers(
+  env: NodeJS.ProcessEnv = process.env,
+): WebhookEventPort | undefined {
+  const connections = createGitHubAccountConnectionService(env);
+  return connections ? createGitHubAccountConnectionEventPort(connections) : undefined;
 }
 
 export function startServer(env: NodeJS.ProcessEnv = process.env) {
-  const eventHandlers = createGitHubWebhookEventHandlers(env);
+  const githubAccountService = createGitHubAccountConnectionService(env);
+  const eventHandlers = githubAccountService
+    ? createGitHubAccountConnectionEventPort(githubAccountService)
+    : undefined;
   const requestHandler = createRequestHandler({
     env,
     ...(eventHandlers ? { eventHandlers } : {}),
+    ...(githubAccountService ? { githubAccountService } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
