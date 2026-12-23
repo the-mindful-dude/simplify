@@ -91,6 +91,19 @@ describe('organization GitHub account connection lifecycle', () => {
     expect(await connections.listRepositories('org_123')).toEqual([client.repository]);
   });
 
+  it('connects directly from a callback installation ID using the account identity fetched from GitHub', async () => {
+    const { connections, client } = setup();
+    const connection = await connections.connectInstallation('org_123', 77);
+    expect(connection).toMatchObject({
+      organizationId: 'org_123',
+      githubAccountId: client.installation.accountId,
+      accountType: client.installation.accountType,
+      accountLogin: client.installation.account,
+      installationId: client.installation.installationId,
+      status: 'active',
+    });
+  });
+
   it('rejects a callback whose installation account identity differs', async () => {
     const { connections } = setup();
     await expect(

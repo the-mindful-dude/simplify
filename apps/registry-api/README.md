@@ -10,12 +10,14 @@ Node.js HTTP service for registry transport and GitHub webhook ingestion. The cu
 - `GET /v1/organizations/{organizationId}/github/connection` — requires `github.account.read`; inspects the connected GitHub App installation and returns a cache-disabled connection summary.
 - `GET /v1/organizations/{organizationId}/github/repositories` — requires `github.account.read`; lists repositories accessible to the organization's active GitHub App installation.
 - `DELETE /v1/organizations/{organizationId}/github/connection` — requires `github.account.disconnect`; disconnects the organization without deleting historical connection provenance.
+- `POST /v1/organizations/{organizationId}/github/installation` — requires a verified bearer session and `github.account.connect`; creates a one-use, ten-minute state and returns the GitHub App installation URL.
+- `GET /github/installation/callback` — consumes the installation state once, rechecks the initiating user's current organization permission, fetches the installation from GitHub and persists the verified account/installation connection.
 
 When `DATABASE_URL` is configured, webhook delivery claims and organization GitHub account connections use PostgreSQL. The production server wires signed installation lifecycle events to the durable connection store and rejects production startup when the database or complete GitHub App configuration is missing. Local development can still use the in-memory webhook adapter when no database is configured.
 
 The installation lifecycle adapter applies suspend, unsuspend and deletion events to every Simplify organization connected through the installation. Its database writes are transactional; a failed write cannot leave organizations sharing an installation with inconsistent connection status.
 
-This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint exposes the authenticated permission snapshot. GitHub connection inspection, repository discovery and disconnect are also session-bound and independently authorize their required organization permission. GitHub connection reads use `Cache-Control: private, no-store`. These endpoints do not yet implement the installation creation/callback flow or publication orchestration.
+This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint exposes the authenticated permission snapshot. GitHub connection inspection, repository discovery and disconnect are also session-bound and independently authorize their required organization permission. GitHub connection reads use `Cache-Control: private, no-store`. The installation flow stores only a SHA-256 hash of its random state, expires after ten minutes, and atomically consumes the state so callbacks cannot be replayed. The callback derives the GitHub account identity from the authenticated GitHub App API rather than trusting callback query parameters. The GitHub App's configured Setup URL must point to `/github/installation/callback`; `GITHUB_APP_SLUG` is required to generate the installation URL. This flow does not yet provide a Studio settings interface or publication orchestration.
 
 ## Intended responsibilities
 
@@ -49,6 +51,7 @@ Production webhook ingestion requires:
 - `GITHUB_APP_CLIENT_ID`
 - `GITHUB_APP_CLIENT_SECRET`
 - `GITHUB_APP_WEBHOOK_SECRET`
+- `GITHUB_APP_SLUG` — GitHub App slug used to create the account installation URL.
 
 Organization access verification additionally requires:
 
