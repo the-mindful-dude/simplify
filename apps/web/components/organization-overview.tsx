@@ -151,6 +151,7 @@ export function OrganizationOverview() {
                   <OrganizationMembersPanel
                     organizationId={organization.id}
                     currentRole={membership.role}
+                    onMembershipChanged={() => void loadOrganizations()}
                   />
                 </CollapsibleContent>
               </Collapsible>

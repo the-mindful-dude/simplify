@@ -2,9 +2,6 @@
 
 import {
   Button,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
   InputField,
   Select,
   Text,
@@ -308,6 +305,7 @@ export function PendingOrganizationInvitations({
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
       );
       await load();
+      onAccepted?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'accept_failed'));
     } finally {
