@@ -1,6 +1,14 @@
 'use client';
 
-import { Button, InputField, Text } from '@simplify-dev/ui';
+import {
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  InputField,
+  Select,
+  Text,
+} from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -170,17 +178,22 @@ export function OrganizationMembersPanel({
           {canManageRoles && membership.status === 'active' ? (
             <label className={styles.visuallyCompactLabel}>
               <span className={styles.srOnly}>Role for {user.name}</span>
-              <select
+              <Select
                 value={membership.role}
+                onValueChange={(value) => void changeRole(user.id, value as Role)}
                 disabled={busy === user.id}
-                onChange={(event) => void changeRole(user.id, event.target.value as Role)}
               >
-                {(['owner', 'admin', 'publisher', 'maintainer', 'member'] as const).map((value) => (
-                  <option value={value} key={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
+                <Select.Trigger aria-label={`Role for ${user.name}`}>
+                  <Select.Value />
+                </Select.Trigger>
+                <Select.Content>
+                  {(['owner', 'admin', 'publisher', 'maintainer', 'member'] as const).map((value) => (
+                    <Select.Item value={value} key={value}>
+                      {value}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select>
             </label>
           ) : null}
           {currentRole === 'owner' ||
@@ -209,19 +222,24 @@ export function OrganizationMembersPanel({
             onChange={(event) => setEmail(event.target.value)}
             placeholder="teammate@example.com"
           />
-          <label className={styles.visuallyCompactLabel}>
-            Invitation role
-            <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
-              {(currentRole === 'owner'
-                ? ['owner', 'admin', 'publisher', 'maintainer', 'member']
-                : ['publisher', 'maintainer', 'member']
-              ).map((value) => (
-                <option value={value} key={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.visuallyCompactLabel}>
+            <span>Invitation role</span>
+            <Select value={role} onValueChange={(value) => setRole(value as Role)}>
+              <Select.Trigger aria-label="Invitation role">
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Content>
+                {(currentRole === 'owner'
+                  ? ['owner', 'admin', 'publisher', 'maintainer', 'member']
+                  : ['publisher', 'maintainer', 'member']
+                ).map((value) => (
+                  <Select.Item value={value} key={value}>
+                    {value}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select>
+          </div>
           <Button
             type="submit"
             size="sm"

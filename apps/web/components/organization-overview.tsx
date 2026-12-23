@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, InputField, Stack, Text } from '@simplify-dev/ui';
+import { Button, Card, Collapsible, CollapsibleContent, CollapsibleTrigger, InputField, Stack, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -134,13 +134,17 @@ export function OrganizationOverview() {
                 <span aria-hidden="true">·</span>
                 <span>{membership.role}</span>
               </div>
-              <details className={styles.membersDetails}>
-                <summary>Manage members</summary>
-                <OrganizationMembersPanel
-                  organizationId={organization.id}
-                  currentRole={membership.role}
-                />
-              </details>
+              <Collapsible className={styles.membersDetails}>
+                <CollapsibleTrigger className={styles.membersDisclosureTrigger}>
+                  Manage members
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <OrganizationMembersPanel
+                    organizationId={organization.id}
+                    currentRole={membership.role}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
             </article>
           ))}
         </div>

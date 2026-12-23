@@ -139,14 +139,9 @@
   font-size: var(--sd-font-size-sm);
 }
 
-.visuallyCompactLabel select {
-  min-height: 2.5rem;
-  padding-inline: var(--sd-spacing-3);
-  border: 1px solid var(--sd-color-border);
-  border-radius: var(--sd-radius-lg);
-  background: var(--sd-color-surface);
-  color: var(--sd-color-text);
-  text-transform: capitalize;
+.visuallyCompactLabel > span {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
 }
 
 .srOnly {
@@ -168,15 +163,19 @@
   border-top: 1px solid var(--sd-color-border);
 }
 
-.membersDetails > summary {
+.membersDisclosureTrigger {
   width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--sd-color-text-muted);
+  font: inherit;
   font-size: var(--sd-font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  user-select: none;
 }
 
-.membersDetails[open] > summary {
+.membersDisclosureTrigger:hover,
+.membersDisclosureTrigger:focus-visible {
   color: var(--sd-color-text);
 }
