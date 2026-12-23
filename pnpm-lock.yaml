@@ -87,6 +87,12 @@ importers:
       '@simplify-dev/module-auth':
         specifier: workspace:*
         version: link:../../modules/auth
+      '@simplify-dev/organizations':
+        specifier: workspace:*
+        version: link:../../packages/organizations
+      '@simplify-dev/server-persistence':
+        specifier: workspace:*
+        version: link:../../packages/server-persistence
       '@simplify-dev/module-core':
         specifier: workspace:*
         version: link:../../modules/core

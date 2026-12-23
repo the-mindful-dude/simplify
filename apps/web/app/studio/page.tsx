@@ -23,7 +23,7 @@ export default async function StudioPage() {
                 SIMPLIFY STUDIO
               </Text>
               <Text as="h1" variant="lead" weight="semibold">
-                Your workspace starts here
+                Your organizations
               </Text>
               <Text as="p" tone="muted">
                 Manage your organizations, memberships and publishing access from one place.
