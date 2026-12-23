@@ -30,6 +30,7 @@ function createService(manifest: string, fileContent = 'export const button = tr
     expect(sha).toBe(snapshot.commitSha);
     if (path === 'assets/button/asset.json') return manifest;
     if (path === 'assets/button/src/index.ts') return fileContent;
+    if (path === 'assets/button/README.md') return '# Button';
     throw new Error(`Unexpected repository path: ${path}`);
   });
   const appClient = {
