@@ -57,10 +57,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const email = body.email.trim().toLowerCase();
-    if (
-      email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return Response.json(
         { error: 'invalid_invitation' },
         { status: 400, headers: privateOrganizationHeaders },

@@ -11,7 +11,12 @@ import type {
 } from '@simplify-dev/organizations';
 
 import type { Database } from './client.js';
-import { authUsers, organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
+import {
+  authUsers,
+  organizationAuditEvents,
+  organizationMemberships,
+  organizations,
+} from './schema.js';
 
 function toOrganization(row: typeof organizations.$inferSelect): Organization {
   return {
@@ -139,15 +144,15 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
               )
               .orderBy(asc(authUsers.name));
             return rows.map((row) => ({
-                membership: toMembership(row.membership),
-                user: {
-                  id: row.user.id,
-                  name: row.user.name,
-                  email: row.user.email,
-                  emailVerified: row.user.emailVerified,
-                  ...(row.user.image ? { image: row.user.image } : {}),
-                },
-              }));
+              membership: toMembership(row.membership),
+              user: {
+                id: row.user.id,
+                name: row.user.name,
+                email: row.user.email,
+                emailVerified: row.user.emailVerified,
+                ...(row.user.image ? { image: row.user.image } : {}),
+              },
+            }));
           },
           findUserByEmail: async (email) => {
             const [row] = await tx

@@ -9,7 +9,12 @@ import styles from '../styles/studio.module.css';
 type Role = 'owner' | 'admin' | 'publisher' | 'maintainer' | 'member';
 interface MemberEntry {
   readonly membership: { readonly userId: string; readonly role: Role; readonly status: string };
-  readonly user: { readonly id: string; readonly name: string; readonly email: string; readonly emailVerified: boolean };
+  readonly user: {
+    readonly id: string;
+    readonly name: string;
+    readonly email: string;
+    readonly emailVerified: boolean;
+  };
 }
 interface InvitationEntry {
   readonly organization: { readonly id: string; readonly name: string; readonly slug: string };
@@ -18,12 +23,18 @@ interface InvitationEntry {
 
 function errorMessage(code: string): string {
   switch (code) {
-    case 'permission_denied': return 'Your organization role does not allow this action.';
-    case 'last_owner': return 'An organization must always have at least one active owner.';
-    case 'member_already_exists': return 'This user already has a membership or pending invitation.';
-    case 'invitee_not_found': return 'No verified Simplify account was found for that email address.';
-    case 'authentication_required': return 'Your session has expired. Sign in again.';
-    default: return 'The organization request could not be completed.';
+    case 'permission_denied':
+      return 'Your organization role does not allow this action.';
+    case 'last_owner':
+      return 'An organization must always have at least one active owner.';
+    case 'member_already_exists':
+      return 'This user already has a membership or pending invitation.';
+    case 'invitee_not_found':
+      return 'No verified Simplify account was found for that email address.';
+    case 'authentication_required':
+      return 'Your session has expired. Sign in again.';
+    default:
+      return 'The organization request could not be completed.';
   }
 }
 
@@ -64,7 +75,9 @@ export function OrganizationMembersPanel({
     }
   }, [organizationId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,10 +86,11 @@ export function OrganizationMembersPanel({
     setError(null);
     setNotice(null);
     try {
-      await requestJson(
-        `/api/organizations/${encodeURIComponent(organizationId)}/members`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, role }) },
-      );
+      await requestJson(`/api/organizations/${encodeURIComponent(organizationId)}/members`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, role }),
+      });
       setEmail('');
       setNotice(`Invitation created for ${email.trim()}.`);
       await load();
@@ -94,7 +108,11 @@ export function OrganizationMembersPanel({
     try {
       await requestJson(
         `/api/organizations/${encodeURIComponent(organizationId)}/members/${encodeURIComponent(userId)}`,
-        { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: nextRole }) },
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: nextRole }),
+        },
       );
       setNotice('Member role updated.');
       await load();
@@ -130,8 +148,12 @@ export function OrganizationMembersPanel({
   return (
     <section className={styles.membersPanel} aria-label="Organization members">
       <div className={styles.membersHeading}>
-        <Text as="h3" weight="semibold">Members</Text>
-        <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>Refresh</Button>
+        <Text as="h3" weight="semibold">
+          Members
+        </Text>
+        <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
+          Refresh
+        </Button>
       </div>
       {loading ? <p className={styles.status}>Loading members…</p> : null}
       {!loading && members.length === 0 ? <p className={styles.status}>No members found.</p> : null}
@@ -140,7 +162,9 @@ export function OrganizationMembersPanel({
           <div className={styles.memberIdentity}>
             <span className={styles.memberName}>{user.name}</span>
             <span className={styles.memberEmail}>{user.email}</span>
-            {membership.status === 'pending' ? <span className={styles.pendingLabel}>Invitation pending</span> : null}
+            {membership.status === 'pending' ? (
+              <span className={styles.pendingLabel}>Invitation pending</span>
+            ) : null}
           </div>
           <span className={styles.memberRole}>{membership.role}</span>
           {canManageRoles && membership.status === 'active' ? (
@@ -152,13 +176,23 @@ export function OrganizationMembersPanel({
                 onChange={(event) => void changeRole(user.id, event.target.value as Role)}
               >
                 {(['owner', 'admin', 'publisher', 'maintainer', 'member'] as const).map((value) => (
-                  <option value={value} key={value}>{value}</option>
+                  <option value={value} key={value}>
+                    {value}
+                  </option>
                 ))}
               </select>
             </label>
           ) : null}
-          {(currentRole === 'owner' || (currentRole === 'admin' && membership.role !== 'owner' && membership.role !== 'admin')) ? (
-            <Button size="sm" variant="destructive" disabled={busy === user.id} onClick={() => void remove(user.id)}>
+          {currentRole === 'owner' ||
+          (currentRole === 'admin' &&
+            membership.role !== 'owner' &&
+            membership.role !== 'admin') ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={busy === user.id}
+              onClick={() => void remove(user.id)}
+            >
               Remove
             </Button>
           ) : null}
@@ -181,16 +215,33 @@ export function OrganizationMembersPanel({
               {(currentRole === 'owner'
                 ? ['owner', 'admin', 'publisher', 'maintainer', 'member']
                 : ['publisher', 'maintainer', 'member']
-              ).map((value) => <option value={value} key={value}>{value}</option>)}
+              ).map((value) => (
+                <option value={value} key={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </label>
-          <Button type="submit" size="sm" loading={busy === 'invite'} disabled={!email.trim() || busy !== null}>
+          <Button
+            type="submit"
+            size="sm"
+            loading={busy === 'invite'}
+            disabled={!email.trim() || busy !== null}
+          >
             Invite member
           </Button>
         </form>
       ) : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {notice ? <p className={styles.status} role="status">{notice}</p> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className={styles.status} role="status">
+          {notice}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -215,7 +266,9 @@ export function PendingOrganizationInvitations() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function accept(organizationId: string) {
     setBusy(organizationId);
@@ -234,24 +287,39 @@ export function PendingOrganizationInvitations() {
   }
 
   if (loading || invitations.length === 0) {
-    return error ? <p className={styles.error} role="alert">{error}</p> : null;
+    return error ? (
+      <p className={styles.error} role="alert">
+        {error}
+      </p>
+    ) : null;
   }
 
   return (
     <section className={styles.invitationPanel} aria-labelledby="pending-invitations-heading">
-      <Text as="h2" variant="lead" weight="semibold" id="pending-invitations-heading">Invitations</Text>
+      <Text as="h2" variant="lead" weight="semibold" id="pending-invitations-heading">
+        Invitations
+      </Text>
       {invitations.map(({ organization, membership }) => (
         <div className={styles.invitationRow} key={organization.id}>
           <div className={styles.memberIdentity}>
             <span className={styles.memberName}>{organization.name}</span>
             <span className={styles.memberEmail}>Invited as {membership.role}</span>
           </div>
-          <Button size="sm" loading={busy === organization.id} disabled={busy !== null} onClick={() => void accept(organization.id)}>
+          <Button
+            size="sm"
+            loading={busy === organization.id}
+            disabled={busy !== null}
+            onClick={() => void accept(organization.id)}
+          >
             Accept invitation
           </Button>
         </div>
       ))}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }

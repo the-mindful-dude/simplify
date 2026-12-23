@@ -45,15 +45,18 @@ export function trustedMutation(request: Request): Response | null {
 export function organizationErrorResponse(error: unknown): Response {
   if (error instanceof OrganizationAuthorizationError) {
     const status =
-      error.code === 'permission_denied' ? 403 :
-      error.code === 'membership_not_found' || error.code === 'invitation_not_found' ? 404 :
-      error.code === 'membership_not_active' ? 403 :
-      error.code === 'member_already_exists' ? 409 :
-      error.code === 'last_owner' ? 409 : 400;
-    return Response.json(
-      { error: error.code },
-      { status, headers: privateOrganizationHeaders },
-    );
+      error.code === 'permission_denied'
+        ? 403
+        : error.code === 'membership_not_found' || error.code === 'invitation_not_found'
+          ? 404
+          : error.code === 'membership_not_active'
+            ? 403
+            : error.code === 'member_already_exists'
+              ? 409
+              : error.code === 'last_owner'
+                ? 409
+                : 400;
+    return Response.json({ error: error.code }, { status, headers: privateOrganizationHeaders });
   }
   return Response.json(
     { error: 'organization_operation_unavailable' },

@@ -26,8 +26,13 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
     const body: unknown = await request.json();
-    if (!body || typeof body !== 'object' || !('role' in body) || typeof body.role !== 'string' ||
-      !ORGANIZATION_ROLES.includes(body.role as (typeof ORGANIZATION_ROLES)[number])) {
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !('role' in body) ||
+      typeof body.role !== 'string' ||
+      !ORGANIZATION_ROLES.includes(body.role as (typeof ORGANIZATION_ROLES)[number])
+    ) {
       return Response.json(
         { error: 'invalid_role' },
         { status: 400, headers: privateOrganizationHeaders },

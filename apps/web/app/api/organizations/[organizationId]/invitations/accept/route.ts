@@ -23,7 +23,10 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
     const { organizationId } = await context.params;
-    const membership = await organizationMembershipService().acceptInvitation(organizationId, userId);
+    const membership = await organizationMembershipService().acceptInvitation(
+      organizationId,
+      userId,
+    );
     return Response.json({ membership }, { headers: privateOrganizationHeaders });
   } catch (error) {
     return organizationErrorResponse(error);

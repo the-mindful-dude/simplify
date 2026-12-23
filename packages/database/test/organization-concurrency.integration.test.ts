@@ -83,20 +83,26 @@ describe.skipIf(!databaseUrl)('PostgreSQL organization concurrency', () => {
         inviteeUserId: inviteeId,
         role: 'publisher',
       });
-      await expect(membershipService.listPendingInvitationsForUser(inviteeId)).resolves.toMatchObject([
-        { organization: { id: organization.id }, membership: { status: 'pending', role: 'publisher' } },
+      await expect(
+        membershipService.listPendingInvitationsForUser(inviteeId),
+      ).resolves.toMatchObject([
+        {
+          organization: { id: organization.id },
+          membership: { status: 'pending', role: 'publisher' },
+        },
       ]);
       await expect(
         membershipService.listMembers({ organizationId: organization.id, userId: ownerId }),
       ).resolves.toMatchObject([
         { user: { id: inviteeId, email }, membership: { role: 'publisher', status: 'pending' } },
-        { user: { id: ownerId, name: 'Integration Owner' }, membership: { role: 'owner', status: 'active' } },
+        {
+          user: { id: ownerId, name: 'Integration Owner' },
+          membership: { role: 'owner', status: 'active' },
+        },
       ]);
 
       await membershipService.acceptInvitation(organization.id, inviteeId);
-      await expect(
-        membershipService.listPendingInvitationsForUser(inviteeId),
-      ).resolves.toEqual([]);
+      await expect(membershipService.listPendingInvitationsForUser(inviteeId)).resolves.toEqual([]);
       await expect(
         membershipService.listMembers({ organizationId: organization.id, userId: ownerId }),
       ).resolves.toMatchObject([

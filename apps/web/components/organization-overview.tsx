@@ -4,7 +4,10 @@ import { Button, Card, InputField, Stack, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { OrganizationMembersPanel, PendingOrganizationInvitations } from './organization-members-panel';
+import {
+  OrganizationMembersPanel,
+  PendingOrganizationInvitations,
+} from './organization-members-panel';
 import styles from '../styles/studio.module.css';
 
 interface OrganizationEntry {
@@ -131,7 +134,10 @@ export function OrganizationOverview() {
                 <span aria-hidden="true">·</span>
                 <span>{membership.role}</span>
               </div>
-              <OrganizationMembersPanel organizationId={organization.id} currentRole={membership.role} />
+              <OrganizationMembersPanel
+                organizationId={organization.id}
+                currentRole={membership.role}
+              />
             </article>
           ))}
         </div>
