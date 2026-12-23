@@ -241,17 +241,20 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         return;
       }
       try {
-        const pending = await installationStateService.consume(state);
-        if (!pending) {
-          sendJson(response, 400, { error: 'github_installation_state_invalid_or_expired' });
-          return;
-        }
+        // Validate untrusted callback parameters before consuming the one-time
+        // capability. A malformed callback must not invalidate a legitimate
+        // in-flight installation attempt.
         if (
           !Number.isSafeInteger(installationId) ||
           installationId <= 0 ||
           (setupAction !== 'install' && setupAction !== 'update')
         ) {
           sendJson(response, 400, { error: 'github_installation_callback_invalid' });
+          return;
+        }
+        const pending = await installationStateService.consume(state);
+        if (!pending) {
+          sendJson(response, 400, { error: 'github_installation_state_invalid_or_expired' });
           return;
         }
         const decisions = await resolveMembershipService().authorizeMany(
