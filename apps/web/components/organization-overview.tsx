@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Card, InputField, Stack, Text } from '@simplify-dev/ui';
+import { OrganizationMembersPanel, PendingOrganizationInvitations } from './organization-members-panel';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -14,7 +15,7 @@ interface OrganizationEntry {
     readonly createdAt: string;
   };
   readonly membership: {
-    readonly role: string;
+    readonly role: 'owner' | 'admin' | 'publisher' | 'maintainer' | 'member';
     readonly status: string;
   };
 }
@@ -104,6 +105,7 @@ export function OrganizationOverview() {
         </Text>
       </Stack>
 
+      <PendingOrganizationInvitations />
       {loading ? <p className={styles.status}>Loading your organizations…</p> : null}
       {!loading && organizations.length === 0 ? (
         <Card variant="default" className={styles.identity}>
@@ -129,6 +131,7 @@ export function OrganizationOverview() {
                 <span aria-hidden="true">·</span>
                 <span>{membership.role}</span>
               </div>
+              <OrganizationMembersPanel organizationId={organization.id} currentRole={membership.role} />
             </article>
           ))}
         </div>

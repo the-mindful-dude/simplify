@@ -81,3 +81,83 @@
   color: var(--sd-color-danger);
   font-size: var(--sd-font-size-sm);
 }
+
+.membersPanel,
+.invitationPanel {
+  display: grid;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-4);
+  border-top: 1px solid var(--sd-color-border);
+}
+
+.membersHeading,
+.memberRow,
+.invitationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sd-spacing-3);
+}
+
+.memberIdentity {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 12rem;
+  gap: 2px;
+}
+
+.memberName {
+  color: var(--sd-color-text);
+  font-weight: 600;
+}
+
+.memberEmail,
+.memberRole,
+.pendingLabel {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.pendingLabel {
+  color: var(--sd-color-warning);
+}
+
+.inviteForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-3);
+}
+
+.visuallyCompactLabel {
+  display: grid;
+  gap: var(--sd-spacing-1);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.visuallyCompactLabel select {
+  min-height: 2.5rem;
+  padding-inline: var(--sd-spacing-3);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-text);
+  text-transform: capitalize;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
