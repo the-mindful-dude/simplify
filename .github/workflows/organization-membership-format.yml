@@ -1,0 +1,62 @@
+name: Temporary organization membership formatter
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - apps/web/app/api/organizations/**
+      - apps/web/components/organization-members-panel.tsx
+      - apps/web/components/organization-overview.tsx
+      - apps/web/lib/organization-api.ts
+      - apps/web/styles/studio.module.css
+      - packages/organizations/src/**
+      - packages/organizations/test/organization-membership.test.ts
+      - packages/database/src/organization-store.ts
+      - packages/database/test/organization-concurrency.integration.test.ts
+      - apps/web/README.md
+      - packages/organizations/README.md
+      - packages/database/README.md
+      - TODO.md
+      - .github/workflows/organization-membership-format.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format membership implementation
+        run: |
+          pnpm exec prettier --write \
+            apps/web/app/api/organizations \
+            apps/web/components/organization-members-panel.tsx \
+            apps/web/components/organization-overview.tsx \
+            apps/web/lib/organization-api.ts \
+            apps/web/styles/studio.module.css \
+            packages/organizations/src \
+            packages/organizations/test/organization-membership.test.ts \
+            packages/database/src/organization-store.ts \
+            packages/database/test/organization-concurrency.integration.test.ts \
+            apps/web/README.md packages/organizations/README.md packages/database/README.md TODO.md
+      - run: rm .github/workflows/organization-membership-format.yml
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style(organizations): format member administration workflows"
+          git push origin HEAD:dev
