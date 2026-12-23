@@ -29,7 +29,7 @@ function createService(manifest: string, fileContent = 'export const button = tr
   const getRepositoryFile = vi.fn(async (_id: number, _owner: string, _name: string, path: string, sha: string) => {
     expect(sha).toBe(snapshot.commitSha);
     if (path === 'assets/button/asset.json') return manifest;
-    if (path === 'assets/button/src/index.ts') return fileContent;
+    if (path.startsWith('assets/button/src/')) return fileContent;
     if (path === 'assets/button/README.md') return '# Button';
     throw new Error(`Unexpected repository path: ${path}`);
   });
@@ -65,7 +65,17 @@ describe('GitHub publication source bundles', () => {
   const validManifest = JSON.stringify({
     schemaVersion: 1,
     id: 'ui/button',
-    implementations: [{ id: 'react', target: 'react', mode: 'source', entry: 'src/index.ts' }],
+    category: 'ui',
+    name: 'Button',
+    description: 'A reusable button.',
+    version: '1.0.0',
+    publisher: 'acme',
+    status: 'community',
+    license: 'MIT',
+    targets: [{ language: 'typescript', framework: 'react' }],
+    implementations: [
+      { id: 'react', target: { language: 'typescript', framework: 'react' }, mode: 'source', entry: 'src/index.ts' },
+    ],
     documentation: { readme: 'README.md' },
   });
 
@@ -85,19 +95,46 @@ describe('GitHub publication source bundles', () => {
   });
 
   it('rejects traversal paths before reading any declared source file', async () => {
-    const { service, getRepositoryFile } = createService(JSON.stringify({
-      implementations: [{ entry: '../secrets.txt' }],
-    }));
+    const invalidPathManifest = JSON.stringify({
+      schemaVersion: 1,
+      id: 'ui/button',
+      category: 'ui',
+      name: 'Button',
+      description: 'A reusable button.',
+      version: '1.0.0',
+      publisher: 'acme',
+      status: 'community',
+      license: 'MIT',
+      targets: [{ language: 'typescript', framework: 'react' }],
+      implementations: [
+        { id: 'react', target: { language: 'typescript', framework: 'react' }, mode: 'source', entry: '../secrets.txt' },
+      ],
+    });
+    const { service, getRepositoryFile } = createService(invalidPathManifest);
     await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
       code: 'manifest_path_invalid',
     });
-    expect(getRepositoryFile).toHaveBeenCalledTimes(2);
+    expect(getRepositoryFile).toHaveBeenCalledTimes(1);
   });
 
   it('rejects duplicate source declarations instead of producing ambiguous bundles', async () => {
-    const { service } = createService(JSON.stringify({
-      implementations: [{ entry: 'src/index.ts' }, { entry: 'src/index.ts' }],
-    }));
+    const duplicateManifest = JSON.stringify({
+      schemaVersion: 1,
+      id: 'ui/button',
+      category: 'ui',
+      name: 'Button',
+      description: 'A reusable button.',
+      version: '1.0.0',
+      publisher: 'acme',
+      status: 'community',
+      license: 'MIT',
+      targets: [{ language: 'typescript', framework: 'react' }],
+      implementations: [
+        { id: 'react', target: { language: 'typescript', framework: 'react' }, mode: 'source', entry: 'src/index.ts' },
+        { id: 'react-native', target: { language: 'typescript', framework: 'react' }, mode: 'source', entry: 'src/index.ts' },
+      ],
+    });
+    const { service } = createService(duplicateManifest);
     await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
       code: 'manifest_path_invalid',
     });
@@ -107,6 +144,44 @@ describe('GitHub publication source bundles', () => {
     const { service } = createService('{not-json');
     await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
       code: 'repository_file_invalid',
+    });
+  });
+
+  it('rejects manifests that do not satisfy the canonical asset schema', async () => {
+    const { service, getRepositoryFile } = createService(JSON.stringify({
+      schemaVersion: 1,
+      id: 'ui/button',
+      implementations: [{ id: 'react', target: { language: 'typescript' }, mode: 'source', entry: 'src/index.ts' }],
+    }));
+    await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
+      code: 'repository_file_invalid',
+    });
+    expect(getRepositoryFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a publication whose combined source files exceed the aggregate size limit', async () => {
+    const implementations = Array.from({ length: 6 }, (_, index) => ({
+      id: `implementation-${index}`,
+      target: { language: 'typescript', framework: 'react' },
+      mode: 'source',
+      entry: `src/file-${index}.ts`,
+    }));
+    const manifest = JSON.stringify({
+      schemaVersion: 1,
+      id: 'ui/button',
+      category: 'ui',
+      name: 'Button',
+      description: 'A reusable button.',
+      version: '1.0.0',
+      publisher: 'acme',
+      status: 'community',
+      license: 'MIT',
+      targets: [{ language: 'typescript', framework: 'react' }],
+      implementations,
+    });
+    const { service } = createService(manifest, 'x'.repeat(1_800_000));
+    await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
+      code: 'payload_too_large',
     });
   });
 
