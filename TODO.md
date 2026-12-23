@@ -82,6 +82,7 @@ Tracking: [#21 — Implement organization-first identity, membership and authori
 - [x] Implement the framework-independent membership/role authorization domain, invitation acceptance, owner safeguards and transaction-bound audit events. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Expose authenticated member directory, verified-account invitation, role change, member removal, pending invitation listing and session-bound invitation acceptance APIs. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Add Studio member administration and pending invitation acceptance with role-aware controls and actionable failure states. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
+- [x] Refresh the organization directory after membership changes and invitation acceptance so revoked or changed access is reflected immediately in Studio. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Distinguish pending-invitation cancellation from active membership removal in the durable organization audit stream. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Extend PostgreSQL queries and integration coverage for account lookup, member directory, invitation lifecycle, acceptance and revocation. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
 - [x] Persist organizations, memberships, roles and membership audit events through PostgreSQL with transaction-bound writes. ([#21](https://github.com/the-mindful-dude/simplify/issues/21))
