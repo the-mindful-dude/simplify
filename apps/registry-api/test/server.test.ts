@@ -615,6 +615,37 @@ describe('registry-api HTTP boundary', () => {
     expect(connectInstallation).toHaveBeenCalledWith('org_1', 987);
   });
 
+  it('does not consume valid installation state for malformed callback parameters', async () => {
+    const consume = vi.fn(async () => ({
+      organizationId: 'org_1',
+      userId: 'owner-user',
+      expiresAt: '2026-12-23T12:10:00.000Z',
+    }));
+    const connectInstallation = vi.fn();
+    const port = await startTestServer({
+      membershipService: { authorizeMany: vi.fn() },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation,
+      },
+      installationStateService: { create: vi.fn(), consume },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: `/github/installation/callback?installation_id=not-a-number&setup_action=install&state=${'D'.repeat(43)}`,
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({
+      error: 'github_installation_callback_invalid',
+    });
+    expect(consume).not.toHaveBeenCalled();
+    expect(connectInstallation).not.toHaveBeenCalled();
+  });
+
   it('rejects replayed or expired installation state before touching GitHub', async () => {
     const connectInstallation = vi.fn();
     const port = await startTestServer({
