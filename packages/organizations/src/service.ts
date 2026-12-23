@@ -351,7 +351,7 @@ export class OrganizationMembershipService {
         organizationId,
         actorUserId,
         subjectUserId,
-        action: 'membership.removed',
+        action: previous.status === 'pending' ? 'membership.invitation_cancelled' : 'membership.removed',
         occurredAt: timestamp,
         metadata: { previousRole: previous.role },
       });

@@ -47,6 +47,7 @@ export interface OrganizationMembership {
 export type OrganizationAuditAction =
   | 'organization.created'
   | 'membership.invited'
+  | 'membership.invitation_cancelled'
   | 'membership.accepted'
   | 'membership.role_changed'
   | 'membership.removed';

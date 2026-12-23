@@ -128,7 +128,15 @@ The existing localStorage workspace selector is only a development UI fixture. I
 - Private metadata and artifacts are never served from a public shared cache.
 - Ownership changes and privileged actions are auditable.
 
-## 8. Implementation boundaries
+## 8. Membership invitation lifecycle
+
+The current Studio membership workflow invites an existing Simplify account by its verified email address. The API authorizes `members.invite` before looking up an email, preventing unauthorized account enumeration. Pending membership records are bound to the stable Simplify user ID, not to an email string or caller-supplied identity. Invitations are shown to that authenticated user in Studio and can only be accepted using the user ID derived from their Better Auth session. A request body cannot select the invitee identity.
+
+Owners may invite any role, including owner and admin. Admins may invite publisher, maintainer and member roles only. Owners may change roles; owners and admins may remove eligible members subject to the owner/admin safeguards. Removing a pending membership cancels the invitation and emits `membership.invitation_cancelled`; removing an active membership emits `membership.removed`. All state changes and audit events share the organization transaction.
+
+Invitation delivery is currently in-product. Email notification delivery, invitations for people without an existing Simplify account, and expiring/revocable email-link tokens are not implemented and must not be implied by the current UI.
+
+## 9. Implementation boundaries
 
 - Authentication provider/session handling belongs in the auth boundary.
 - Organization membership and permissions belong in the identity/organization domain.

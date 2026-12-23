@@ -134,10 +134,13 @@ export function OrganizationOverview() {
                 <span aria-hidden="true">·</span>
                 <span>{membership.role}</span>
               </div>
-              <OrganizationMembersPanel
-                organizationId={organization.id}
-                currentRole={membership.role}
-              />
+              <details className={styles.membersDetails}>
+                <summary>Manage members</summary>
+                <OrganizationMembersPanel
+                  organizationId={organization.id}
+                  currentRole={membership.role}
+                />
+              </details>
             </article>
           ))}
         </div>

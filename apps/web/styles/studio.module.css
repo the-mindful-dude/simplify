@@ -160,3 +160,23 @@
   white-space: nowrap;
   border: 0;
 }
+
+.membersDetails {
+  display: grid;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-3);
+  border-top: 1px solid var(--sd-color-border);
+}
+
+.membersDetails > summary {
+  width: fit-content;
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.membersDetails[open] > summary {
+  color: var(--sd-color-text);
+}
