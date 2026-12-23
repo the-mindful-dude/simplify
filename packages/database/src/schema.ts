@@ -102,6 +102,17 @@ export const githubAccountConnections = pgTable(
   ],
 );
 
+export const githubInstallationStates = pgTable(
+  'github_installation_states',
+  {
+    stateHash: text('state_hash').primaryKey(),
+    organizationId: text('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  (table) => [index('github_installation_states_expires_idx').on(table.expiresAt)],
+);
+
 export const webhookDeliveries = pgTable(
   'github_webhook_deliveries',
   {

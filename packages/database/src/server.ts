@@ -1,6 +1,7 @@
 import { closeDatabase, getDatabase, createDatabase } from './client.js';
 import { createPostgresOrganizationStore } from './organization-store.js';
 import { createPostgresGitHubAccountConnectionStore } from './github-account-store.js';
+import { createPostgresGitHubInstallationStateStore } from './github-installation-state-store.js';
 import { createPostgresWebhookDeliveryStore } from './webhook-delivery-store.js';
 import { authAccounts, authSessions, authUsers, authVerifications } from './schema.js';
 
@@ -12,6 +13,10 @@ export function createOrganizationStore(connectionString?: string) {
 
 export function createGitHubAccountConnectionStore(connectionString?: string) {
   return createPostgresGitHubAccountConnectionStore(getDatabase(connectionString).db);
+}
+
+export function createGitHubInstallationStateStore(connectionString?: string) {
+  return createPostgresGitHubInstallationStateStore(getDatabase(connectionString).db);
 }
 
 export function createWebhookDeliveryStore(connectionString?: string) {

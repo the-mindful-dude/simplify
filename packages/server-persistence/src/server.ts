@@ -1,11 +1,12 @@
 import {
   closeDatabase,
   createGitHubAccountConnectionStore as createDatabaseGitHubAccountConnectionStore,
+  createGitHubInstallationStateStore as createDatabaseGitHubInstallationStateStore,
   createOrganizationStore as createDatabaseOrganizationStore,
   createWebhookDeliveryStore as createDatabaseWebhookDeliveryStore,
 } from '@simplify-dev/database/server';
 
-import type { GitHubAccountConnectionStore, WebhookDeliveryStore } from '@simplify-dev/github';
+import type { GitHubAccountConnectionStore, GitHubInstallationStateStore, WebhookDeliveryStore } from '@simplify-dev/github';
 import type { OrganizationStore } from '@simplify-dev/organizations';
 
 /**
@@ -14,6 +15,10 @@ import type { OrganizationStore } from '@simplify-dev/organizations';
  */
 export function createOrganizationStore(connectionString?: string): OrganizationStore {
   return createDatabaseOrganizationStore(connectionString);
+}
+
+export function createGitHubInstallationStateStore(connectionString?: string): GitHubInstallationStateStore {
+  return createDatabaseGitHubInstallationStateStore(connectionString);
 }
 
 export function createWebhookDeliveryStore(connectionString?: string): WebhookDeliveryStore {

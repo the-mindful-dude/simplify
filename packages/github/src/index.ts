@@ -3,6 +3,7 @@ export * from './config.js';
 export * from './ports.js';
 export * from './auth.js';
 export * from './oauth.js';
+export * from './installation-state.js';
 export * from './repositories.js';
 export * from './metadata.js';
 export * from './webhooks/webhook-config.js';
