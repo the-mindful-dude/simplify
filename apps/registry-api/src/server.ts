@@ -23,6 +23,7 @@ const githubAppConfigKeys = [
   'GITHUB_APP_CLIENT_ID',
   'GITHUB_APP_CLIENT_SECRET',
   'GITHUB_APP_WEBHOOK_SECRET',
+  'GITHUB_APP_SLUG',
 ] as const;
 
 /**

@@ -307,7 +307,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         sendJson(response, 401, { error: 'authentication_required' });
         return;
       }
-      if (!installationStateService) {
+      if (!installationStateService || !githubAccountService?.connectInstallation) {
         sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
         return;
       }
