@@ -63,7 +63,7 @@ and are recoverable only from git history. ADR-016…020 were accepted by user d
 | [ADR-025](./ADR-025-public-discovery-and-authenticated-studio.md)                       | Separate anonymous public discovery from the authenticated organization Studio.                                                                  | Accepted               |
 | [ADR-026](./ADR-026-multiple-platform-themes.md)                                        | Support multiple named palettes with Cocoa as the default and mode independent from theme.                                                       | Accepted               |
 | [ADR-027](./ADR-027-organization-github-account-and-publication-scoped-repositories.md) | Organization GitHub account connection and publication-scoped repositories                                                                       | Accepted               |
-| [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Bound and validate source ingestion at an immutable commit                                                                                         | Accepted — implemented |
+| [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Bound and validate source ingestion at an immutable commit                                                                                       | Accepted — implemented |
 
 ADR-007…015 were ratified as Accepted on 2026-11-24 (user: "proceed"); the original ratification
 record was deleted at `cbaeacd` and is recoverable only from git history. Their binding rules are summarized in
@@ -102,4 +102,4 @@ ratified contracts for the redesign, not shipped UI, auth, database, or deployme
 
 ADR-001…028 are indexed with intent summaries in [Architecture Decision Records](#architecture-decision-records-adr) above. Records live in this directory; the former `.agents/decisions/` originals for ADR-005…015 were deleted at `cbaeacd` and are recoverable only from git history.
 
-ADR-021…026 record product decisions accepted on 2026-12-21. ADR-017 remains the database boundary but its user-scoped workspace ownership was superseded by ADR-023. ADR-020 retains Cocoa as the default palette; its dark-only scope was superseded by ADR-026. ADR-012's local artifact resolver is restricted to fixtures/local tooling by ADR-021. The documents are considered stable once workspace tooling enforces their rules in CI.
+ADR-021…026 record product decisions accepted on 2026-12-21. ADR-027 and ADR-028 record the GitHub connection and bounded publication-ingestion contracts. ADR-017 remains the database boundary but its user-scoped workspace ownership was superseded by ADR-023. ADR-020 retains Cocoa as the default palette; its dark-only scope was superseded by ADR-026. ADR-012's local artifact resolver is restricted to fixtures/local tooling by ADR-021. The documents are considered stable once workspace tooling enforces their rules in CI.
