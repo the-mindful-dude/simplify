@@ -148,6 +148,20 @@ describe('registry-api HTTP boundary', () => {
     ).toThrow('GitHub App configuration is required in production');
   });
 
+  it('requires the GitHub App slug in production before enabling the installation workflow', () => {
+    expect(() =>
+      createGitHubWebhookEventHandlers({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://simplify:simplify@localhost:5432/simplify',
+        GITHUB_APP_ID: '123',
+        GITHUB_APP_PRIVATE_KEY: 'test-private-key',
+        GITHUB_APP_CLIENT_ID: 'client-id',
+        GITHUB_APP_CLIENT_SECRET: 'client-secret',
+        GITHUB_APP_WEBHOOK_SECRET: 'webhook-secret',
+      }),
+    ).toThrow('GITHUB_APP_SLUG');
+  });
+
   it('keeps local webhook development available without production integrations', () => {
     expect(createGitHubWebhookEventHandlers({ NODE_ENV: 'development' })).toBeUndefined();
   });
