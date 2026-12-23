@@ -158,7 +158,7 @@ export function OrganizationMembersPanel({
             </label>
           ) : null}
           {(currentRole === 'owner' || (currentRole === 'admin' && membership.role !== 'owner' && membership.role !== 'admin')) ? (
-            <Button size="sm" variant="ghost" color="danger" disabled={busy === user.id} onClick={() => void remove(user.id)}>
+            <Button size="sm" variant="destructive" disabled={busy === user.id} onClick={() => void remove(user.id)}>
               Remove
             </Button>
           ) : null}

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import type {
   Organization,
@@ -135,15 +135,11 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
               .where(
                 and(
                   eq(organizationMemberships.organizationId, organizationId),
-                  // Pending invitations are visible to managers; removed/suspended accounts
-                  // are retained in the audit trail but not in the active directory.
-                  // The API's manager permission is checked by the domain service.
+                  inArray(organizationMemberships.status, ['active', 'pending']),
                 ),
               )
               .orderBy(asc(authUsers.name));
-            return rows
-              .filter((row) => row.membership.status === 'active' || row.membership.status === 'pending')
-              .map((row) => ({
+            return rows.map((row) => ({
                 membership: toMembership(row.membership),
                 user: {
                   id: row.user.id,
