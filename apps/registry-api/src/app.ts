@@ -224,13 +224,13 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
     }
 
     const githubMatch = url?.match(
-      /^\\/v1\\/organizations\\/([^/?]+)\\/github\\/(connection|repositories)(?:\\?.*)?$/,
+      /^\/v1\/organizations\/([^/?]+)\/github\/(connection|repositories)(?:\?.*)?$/,
     );
     if (githubMatch && (request.method === 'GET' || request.method === 'DELETE')) {
       const authorization = request.headers.authorization;
       const bearer =
         typeof authorization === 'string'
-          ? authorization.match(/^Bearer\\s+(.+)$/i)?.[1]
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
           : undefined;
       if (!bearer) {
         sendJson(response, 401, { error: 'authentication_required' });
