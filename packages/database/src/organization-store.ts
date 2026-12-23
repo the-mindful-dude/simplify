@@ -4,15 +4,14 @@ import type {
   Organization,
   OrganizationAuditEvent,
   OrganizationMembership,
-  OrganizationMembershipSummary,
   OrganizationMemberSummary,
+  OrganizationMembershipSummary,
   OrganizationStore,
   OrganizationTransaction,
 } from '@simplify-dev/organizations';
 
 import type { Database } from './client.js';
-import { authUsers } from './schema.js';
-import { organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
+import { authUsers, organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
 
 function toOrganization(row: typeof organizations.$inferSelect): Organization {
   return {
