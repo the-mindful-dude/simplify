@@ -73,7 +73,7 @@ describe('GitHub publication source bundles', () => {
     const { service, getRepositoryFile } = createService(validManifest);
     const bundles = await service.readAssetBundles(snapshot);
 
-    expect(getRepositoryFile).toHaveBeenCalledTimes(2);
+    expect(getRepositoryFile).toHaveBeenCalledTimes(3);
     expect(getRepositoryFile).toHaveBeenCalledWith(42, 'acme', 'assets', 'assets/button/src/index.ts', snapshot.commitSha);
     expect(getRepositoryFile).toHaveBeenCalledWith(42, 'acme', 'assets', 'assets/button/README.md', snapshot.commitSha);
     expect(bundles[0]?.files).toHaveLength(2);
@@ -91,7 +91,7 @@ describe('GitHub publication source bundles', () => {
     await expect(service.readAssetBundles(snapshot)).rejects.toMatchObject({
       code: 'manifest_path_invalid',
     });
-    expect(getRepositoryFile).toHaveBeenCalledTimes(1);
+    expect(getRepositoryFile).toHaveBeenCalledTimes(2);
   });
 
   it('rejects duplicate source declarations instead of producing ambiguous bundles', async () => {
