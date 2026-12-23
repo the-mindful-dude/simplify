@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Stack, Text } from '@simplify-dev/ui';
+import { Button, Card, InputField, Stack, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -135,27 +135,25 @@ export function OrganizationOverview() {
       ) : null}
 
       <form className={styles.createForm} onSubmit={createOrganization}>
-        <label className={styles.formField}>
-          Organization name
-          <input
-            autoComplete="organization"
-            maxLength={80}
-            required
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Acme Engineering"
-          />
-        </label>
-        <label className={styles.formField}>
-          Slug (optional)
-          <input
-            autoComplete="off"
-            maxLength={63}
-            value={slug}
-            onChange={(event) => setSlug(event.target.value)}
-            placeholder="acme-engineering"
-          />
-        </label>
+        <InputField
+          className={styles.formField}
+          label="Organization name"
+          autoComplete="organization"
+          maxLength={80}
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="e.g. Acme Engineering"
+        />
+        <InputField
+          className={styles.formField}
+          label="Slug (optional)"
+          autoComplete="off"
+          maxLength={63}
+          value={slug}
+          onChange={(event) => setSlug(event.target.value)}
+          placeholder="acme-engineering"
+        />
         <Button type="submit" loading={creating} disabled={!name.trim() || creating}>
           Create organization
         </Button>

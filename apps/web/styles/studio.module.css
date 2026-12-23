@@ -72,16 +72,6 @@
   font-size: var(--sd-font-size-sm);
 }
 
-.formField input {
-  min-height: 2.75rem;
-  width: 100%;
-  padding-inline: var(--sd-spacing-3);
-  border: 1px solid var(--sd-color-border);
-  border-radius: var(--sd-radius-lg);
-  background: var(--sd-color-surface);
-  color: var(--sd-color-text);
-}
-
 .status {
   color: var(--sd-color-text-muted);
   font-size: var(--sd-font-size-sm);
