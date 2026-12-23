@@ -96,7 +96,6 @@ export function OrganizationMembersPanel({
       setEmail('');
       setNotice(`Invitation created for ${email.trim()}.`);
       await load();
-      onAccepted?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'invite_failed'));
     } finally {
@@ -300,6 +299,7 @@ export function PendingOrganizationInvitations({
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
       );
       await load();
+      onAccepted?.();
       onAccepted?.();
     } catch (cause) {
       setError(errorMessage(cause instanceof Error ? cause.message : 'accept_failed'));
