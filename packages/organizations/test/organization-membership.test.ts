@@ -31,6 +31,7 @@ class TransactionalMemoryStore implements OrganizationStore {
         memberships.get(this.key(organizationId, userId)),
       listMemberships: async (organizationId) =>
         [...memberships.values()].filter((item) => item.organizationId === organizationId),
+      listOrganizationsForUser: async () => [],
       saveMembership: async (membership) => {
         memberships.set(this.key(membership.organizationId, membership.userId), membership);
       },

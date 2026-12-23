@@ -7,6 +7,11 @@ import type { Organization, OrganizationAuditEvent, OrganizationMembership } fro
  *
  * Audit events and membership writes must commit or roll back together.
  */
+export interface OrganizationMembershipSummary {
+  readonly organization: Organization;
+  readonly membership: OrganizationMembership;
+}
+
 export interface OrganizationTransaction {
   /** Locks the organization row for the remainder of this transaction. */
   lockOrganization(organizationId: string): Promise<void>;
@@ -17,6 +22,8 @@ export interface OrganizationTransaction {
     userId: string,
   ): Promise<OrganizationMembership | undefined>;
   listMemberships(organizationId: string): Promise<readonly OrganizationMembership[]>;
+  /** Returns organizations for which this user has an active membership. */
+  listOrganizationsForUser(userId: string): Promise<readonly OrganizationMembershipSummary[]>;
   saveMembership(membership: OrganizationMembership): Promise<void>;
   appendAuditEvent(event: OrganizationAuditEvent): Promise<void>;
 }

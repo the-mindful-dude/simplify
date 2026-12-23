@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { OrganizationAuthorizationError } from './model.js';
 import type { Organization, OrganizationMembership } from './model.js';
-import type { OrganizationStore } from './ports.js';
+import type { OrganizationMembershipSummary, OrganizationStore } from './ports.js';
 
 export interface CreateOrganizationInput {
   readonly userId: string;
@@ -52,6 +52,14 @@ export class OrganizationService {
     this.store = options.store;
     this.now = options.now ?? (() => new Date());
     this.createId = options.createId ?? randomUUID;
+  }
+
+  async listForUser(userIdInput: string): Promise<readonly OrganizationMembershipSummary[]> {
+    const userId = userIdInput.trim();
+    if (!userId || userId.length > 128) {
+      throw new OrganizationAuthorizationError('invalid_input', 'A valid user ID is required.');
+    }
+    return this.store.transaction((transaction) => transaction.listOrganizationsForUser(userId));
   }
 
   async create(

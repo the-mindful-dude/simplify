@@ -21,6 +21,21 @@ describe.skipIf(!databaseUrl)('PostgreSQL organization concurrency', () => {
     await database?.client.end({ timeout: 5 });
   });
 
+  it('lists only organizations for active memberships and returns the persisted role', async () => {
+    if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
+    const store = createPostgresOrganizationStore(database.db);
+    const service = new OrganizationService({ store });
+    const userId = randomUUID();
+    const { organization } = await service.create({ userId, name: 'Organization directory integration', slug: `directory-${randomUUID().slice(0, 12)}` });
+    try {
+      await expect(service.listForUser(userId)).resolves.toMatchObject([{ organization: { id: organization.id }, membership: { role: 'owner', status: 'active' } }]);
+      await database.db.update(organizationMemberships).set({ status: 'suspended' }).where(eq(organizationMemberships.organizationId, organization.id));
+      await expect(service.listForUser(userId)).resolves.toEqual([]);
+    } finally {
+      await database.db.delete(organizations).where(eq(organizations.id, organization.id));
+    }
+  });
+
   it('serializes concurrent owner removals and preserves one active owner', async () => {
     if (!database) throw new Error('DATABASE_URL was not configured for this integration suite.');
 

@@ -1,15 +1,20 @@
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import type {
   Organization,
   OrganizationAuditEvent,
   OrganizationMembership,
+  OrganizationMembershipSummary,
   OrganizationStore,
   OrganizationTransaction,
 } from '@simplify-dev/organizations';
 
 import type { Database } from './client.js';
 import { organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
+
+function toOrganization(row: typeof organizations.$inferSelect): Organization {
+  return { id: row.id, name: row.name, slug: row.slug, createdByUserId: row.createdByUserId, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
+}
 
 function toMembership(row: typeof organizationMemberships.$inferSelect): OrganizationMembership {
   return {
@@ -66,6 +71,14 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
               )
               .limit(1);
             return row ? toMembership(row) : undefined;
+          },
+          listOrganizationsForUser: async (userId): Promise<readonly OrganizationMembershipSummary[]> => {
+            const rows = await tx.select({ organization: organizations, membership: organizationMemberships })
+              .from(organizations)
+              .innerJoin(organizationMemberships, eq(organizationMemberships.organizationId, organizations.id))
+              .where(and(eq(organizationMemberships.userId, userId), eq(organizationMemberships.status, 'active')))
+              .orderBy(asc(organizations.name));
+            return rows.map((row) => ({ organization: toOrganization(row.organization), membership: toMembership(row.membership) }));
           },
           listMemberships: async (organizationId) => {
             const rows = await tx
