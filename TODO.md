@@ -50,11 +50,16 @@ Tracking: [#15 — Define extensible asset contracts and GitHub-backed registry 
 - [x] Document publisher-qualified identity while retaining stable category/name asset IDs. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [x] Specify manifest-declared repository paths as the only production ingestion scope. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Evolve the schema with type-specific, schema-validated extensions. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
-- [ ] Define explicit file roles and source path containment for every implementation, documentation and preview file. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Validate selected asset manifests against the canonical asset JSON Schema before reading their declared files. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Resolve implementation entries, preview entries, documentation references and installer source files only through safe manifest-relative paths. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Enforce per-manifest, aggregate manifest, per-file, aggregate source-size and total source-reference limits during ingestion. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Bound concurrent source reads and deduplicate repeated repository paths within a publication bundle. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Compute SHA-256 integrity digests and byte sizes for source files resolved at the selected immutable commit. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Add manifest compatibility/migration behavior and validation fixtures. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Define a provider-neutral source repository contract with a GitHub implementation. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Remove production filesystem registry discovery and retain local filesystem fixtures only for explicit test/tooling use. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
-- [ ] Ensure each asset version resolves from one immutable source commit and integrity record. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Persist resolved bundles as immutable artifacts and create organization-owned publication/version records with idempotent version conflict handling. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [ ] Ensure each published asset version remains retrievable independently of current repository availability. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Add contract tests proving new asset types do not require hardcoded core registry branches. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 
 ## Phase 2 — First-class recipes and structured documentation
