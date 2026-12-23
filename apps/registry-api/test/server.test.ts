@@ -41,7 +41,7 @@ const openServers: Server[] = [];
 async function startTestServer(
   options: Pick<
     CreateRequestHandlerOptions,
-    'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService' | 'githubAccountService'
+    'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService' | 'githubAccountService' | 'installationStateService'
   > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
@@ -50,6 +50,7 @@ async function startTestServer(
     ...(options.sessionVerifier ? { sessionVerifier: options.sessionVerifier } : {}),
     ...(options.membershipService ? { membershipService: options.membershipService } : {}),
     ...(options.githubAccountService ? { githubAccountService: options.githubAccountService } : {}),
+    ...(options.installationStateService ? { installationStateService: options.installationStateService } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -505,6 +506,56 @@ describe('registry-api HTTP boundary', () => {
       disconnected: true,
       connection: { status: 'disconnected' },
     });
+  });
+
+  it('starts GitHub App installation after authenticating and authorizing the organization actor', async () => {
+    const create = vi.fn(async () => 'A'.repeat(43));
+    const port = await startTestServer({
+      env: { GITHUB_APP_SLUG: 'simplify-dev' },
+      sessionVerifier: vi.fn(async () => ({ userId: 'owner-user' })),
+      membershipService: { authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({ allowed: permission === 'github.account.connect', permission, reason: 'allowed' as const }))) },
+      installationStateService: { create, consume: vi.fn() },
+    });
+    const response = await send(port, { method: 'POST', path: '/v1/organizations/org_1/github/installation', headers: { authorization: 'Bearer valid-session-token' } });
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(JSON.parse(response.body).installationUrl).toBe(`https://github.com/apps/simplify-dev/installations/new?state=${'A'.repeat(43)}`);
+    expect(create).toHaveBeenCalledWith({ organizationId: 'org_1', userId: 'owner-user' });
+  });
+
+  it('consumes installation state, rechecks connect permission and saves the verified installation', async () => {
+    const consume = vi.fn(async () => ({ organizationId: 'org_1', userId: 'owner-user', expiresAt: '2026-12-23T12:10:00.000Z' }));
+    const connectInstallation = vi.fn(async () => ({
+      id: 'connection_2', organizationId: 'org_1', githubAccountId: '42', accountType: 'Organization' as const,
+      accountLogin: 'simplify-dev', installationId: 987, status: 'active' as const,
+      connectedAt: '2026-12-23T12:00:00.000Z', updatedAt: '2026-12-23T12:00:00.000Z',
+    }));
+    const authorizeMany = vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+      permissions.map((permission) => ({ allowed: permission === 'github.account.connect', permission, reason: 'allowed' as const })));
+    const port = await startTestServer({
+      membershipService: { authorizeMany },
+      githubAccountService: { inspect: vi.fn(), listRepositories: vi.fn(), disconnect: vi.fn(), connectInstallation },
+      installationStateService: { create: vi.fn(), consume },
+    });
+    const response = await send(port, { method: 'GET', path: `/github/installation/callback?installation_id=987&setup_action=install&state=${'B'.repeat(43)}` });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toMatchObject({ connected: true, connection: { organizationId: 'org_1', accountLogin: 'simplify-dev' } });
+    expect(authorizeMany).toHaveBeenCalledWith({ organizationId: 'org_1', userId: 'owner-user' }, ['github.account.connect']);
+    expect(connectInstallation).toHaveBeenCalledWith('org_1', 987);
+  });
+
+  it('rejects replayed or expired installation state before touching GitHub', async () => {
+    const connectInstallation = vi.fn();
+    const port = await startTestServer({
+      membershipService: { authorizeMany: vi.fn() },
+      githubAccountService: { inspect: vi.fn(), listRepositories: vi.fn(), disconnect: vi.fn(), connectInstallation },
+      installationStateService: { create: vi.fn(), consume: vi.fn(async () => undefined) },
+    });
+    const response = await send(port, { method: 'GET', path: `/github/installation/callback?installation_id=987&setup_action=install&state=${'C'.repeat(43)}` });
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({ error: 'github_installation_state_invalid_or_expired' });
+    expect(connectInstallation).not.toHaveBeenCalled();
   });
 
   it('serves health checks and rejects unknown routes', async () => {

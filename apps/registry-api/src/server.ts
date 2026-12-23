@@ -4,12 +4,14 @@ import { pathToFileURL } from 'node:url';
 import {
   createGitHubAccountConnectionEventPort,
   createGitHubAppClient,
+  GitHubInstallationStateService,
   GitHubAccountConnectionService,
   loadGitHubAppConfig,
 } from '@simplify-dev/github';
 import {
   closeServerPersistence,
   createGitHubAccountConnectionStore,
+  createGitHubInstallationStateStore,
 } from '@simplify-dev/server-persistence/server';
 import type { WebhookEventPort } from '@simplify-dev/github';
 
@@ -70,6 +72,9 @@ export function createGitHubWebhookEventHandlers(
 
 export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const githubAccountService = createGitHubAccountConnectionService(env);
+  const installationStateService = env.DATABASE_URL
+    ? new GitHubInstallationStateService({ store: createGitHubInstallationStateStore(env.DATABASE_URL) })
+    : undefined;
   const eventHandlers = githubAccountService
     ? createGitHubAccountConnectionEventPort(githubAccountService)
     : undefined;
@@ -77,6 +82,7 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
     env,
     ...(eventHandlers ? { eventHandlers } : {}),
     ...(githubAccountService ? { githubAccountService } : {}),
+    ...(installationStateService ? { installationStateService } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
