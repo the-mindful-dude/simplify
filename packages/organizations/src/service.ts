@@ -322,16 +322,20 @@ export class OrganizationMembershipService {
         { organizationId, userId: actorUserId },
         'members.remove',
       );
-      const previous = activeMembership(
-        await transaction.findMembership(organizationId, subjectUserId),
-      );
+      const previous = await transaction.findMembership(organizationId, subjectUserId);
+      if (!previous || previous.status === 'removed' || previous.status === 'suspended') {
+        throw new OrganizationAuthorizationError(
+          'membership_not_found',
+          'The user has no removable organization membership.',
+        );
+      }
       if (actor.role !== 'owner' && (previous.role === 'owner' || previous.role === 'admin')) {
         throw new OrganizationAuthorizationError(
           'permission_denied',
           'Only an organization owner can remove another owner or admin.',
         );
       }
-      if (previous.role === 'owner') {
+      if (previous.role === 'owner' && previous.status === 'active') {
         await this.assertAnotherActiveOwner(transaction, organizationId, subjectUserId);
       }
 

@@ -1,3 +1,5 @@
+import { createOrganizationStore } from '@simplify-dev/server-persistence/server';
+
 import {
   authenticatedUserId,
   organizationErrorResponse,
@@ -69,9 +71,7 @@ export async function POST(request: Request, context: RouteContext) {
     const service = organizationMembershipService();
     // Authorize before looking up an email to prevent unauthorized account enumeration.
     await service.require({ organizationId, userId }, 'members.invite');
-    const store = (await import('@simplify-dev/server-persistence/server')).createOrganizationStore(
-      process.env.DATABASE_URL,
-    );
+    const store = createOrganizationStore(process.env.DATABASE_URL);
     const invitee = await store.transaction((transaction) => transaction.findUserByEmail(email));
     if (!invitee || !invitee.emailVerified) {
       return Response.json(

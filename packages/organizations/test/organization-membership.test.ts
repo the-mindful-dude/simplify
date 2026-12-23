@@ -222,6 +222,21 @@ describe('organization membership and authorization', () => {
     ).rejects.toMatchObject({ code: 'permission_denied' });
   });
 
+  it('allows an authorized manager to cancel a pending invitation', async () => {
+    await service.inviteMember({
+      organizationId: 'org-a',
+      userId: 'owner-1',
+      inviteeUserId: 'pending-to-cancel',
+      role: 'publisher',
+    });
+    await expect(
+      service.removeMember({ organizationId: 'org-a', userId: 'owner-1' }, 'pending-to-cancel'),
+    ).resolves.toMatchObject({ status: 'removed', role: 'publisher' });
+    await expect(service.acceptInvitation('org-a', 'pending-to-cancel')).rejects.toMatchObject({
+      code: 'invitation_not_found',
+    });
+  });
+
   it('prevents removal of the final owner and permits an owner handoff', async () => {
     await expect(
       service.removeMember({ organizationId: 'org-a', userId: 'owner-1' }, 'owner-1'),

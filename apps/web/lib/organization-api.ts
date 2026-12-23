@@ -24,7 +24,8 @@ export function organizationMembershipService() {
 }
 
 export function trustedMutation(request: Request): Response | null {
-  if (!isTrustedAuthOrigin(request.headers.get('origin'))) {
+  const origin = request.headers.get('origin');
+  if (!origin || !isTrustedAuthOrigin(origin)) {
     return Response.json(
       { error: 'origin_not_allowed' },
       { status: 403, headers: privateOrganizationHeaders },

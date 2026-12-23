@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type {
   Organization,
@@ -158,7 +158,7 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
             const [row] = await tx
               .select()
               .from(authUsers)
-              .where(ilike(authUsers.email, email))
+              .where(eq(sql`lower(${authUsers.email})`, email))
               .limit(1);
             return row
               ? {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, InputField, Stack, Text } from '@simplify-dev/ui';
+import { Button, InputField, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -179,7 +179,7 @@ export function OrganizationMembersPanel({
             Invitation role
             <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
               {(currentRole === 'owner'
-                ? ['admin', 'publisher', 'maintainer', 'member']
+                ? ['owner', 'admin', 'publisher', 'maintainer', 'member']
                 : ['publisher', 'maintainer', 'member']
               ).map((value) => <option value={value} key={value}>{value}</option>)}
             </select>
