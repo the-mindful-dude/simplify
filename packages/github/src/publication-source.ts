@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { assetManifestSchema } from '@simplify-dev/schemas';
 import { GitHubIntegrationError } from './errors.js';
 import type { GitHubAppClient } from './ports.js';
 import type { GitHubAccountConnectionService } from './account-connections.js';
@@ -55,6 +57,17 @@ export interface GitHubPublicationSourceServiceOptions {
 }
 
 const shaPattern = /^[0-9a-f]{40,64}$/i;
+const MAX_MANIFEST_FILE_BYTES = 1_000_000;
+const MAX_PUBLICATION_MANIFEST_BYTES = 5_000_000;
+const MAX_ASSET_FILE_BYTES = 2_000_000;
+const MAX_PUBLICATION_FILE_BYTES = 10_000_000;
+const MAX_PUBLICATION_FILE_REFERENCES = 500;
+const SOURCE_READ_CONCURRENCY = 8;
+
+const manifestAjv = new Ajv2020({ allErrors: true, strict: true });
+const assetManifestValidator = manifestAjv.compile(
+  assetManifestSchema as Parameters<typeof manifestAjv.compile>[0],
+);
 
 function hasControlCharacters(value: string): boolean {
   return Array.from(value).some((character) => {
@@ -108,16 +121,47 @@ function validateRef(ref: string): string {
   return value;
 }
 
-
-function assetRelativePaths(manifest: unknown): readonly string[] {
-  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
-    throw new GitHubIntegrationError('repository_file_invalid', 'An asset manifest must be a JSON object.');
+function validateAssetManifest(
+  manifest: unknown,
+  manifestPath: string,
+): Readonly<Record<string, unknown>> {
+  if (!assetManifestValidator(manifest)) {
+    const issues = (assetManifestValidator.errors ?? [])
+      .slice(0, 8)
+      .map((error) => `${error.instancePath || '/'} ${error.message ?? 'is invalid'}`)
+      .join('; ');
+    throw new GitHubIntegrationError(
+      'repository_file_invalid',
+      `Asset manifest "${manifestPath}" does not match the canonical asset schema: ${issues}`,
+    );
   }
-  const value = manifest as Record<string, unknown>;
+
+  return manifest as Readonly<Record<string, unknown>>;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await mapper(items[index]!);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readonly string[] {
+  const value = manifest;
   const paths: string[] = [];
   const add = (candidate: unknown) => {
     if (typeof candidate !== 'string' || candidate.length === 0 || candidate.length > 512 ||
-      candidate.startsWith('/') || candidate.includes('\\\\') || hasControlCharacters(candidate) ||
+      candidate.startsWith('/') || candidate.includes('\\') || hasControlCharacters(candidate) ||
       candidate.split('/').some((part) => part === '' || part === '.' || part === '..') ||
       /^[A-Za-z]:/.test(candidate)) {
       throw new GitHubIntegrationError('manifest_path_invalid', 'Asset file paths must be safe relative paths.');
@@ -252,18 +296,33 @@ export class GitHubPublicationSourceService {
     }
 
     const paths = validatePaths(snapshot.manifestPaths);
-    return Promise.all(
-      paths.map(async (path) => ({
+    const manifests: PublicationManifestFile[] = [];
+    let totalBytes = 0;
+    for (const path of paths) {
+      const content = await this.appClient.getRepositoryFile(
+        connection.installationId,
+        repository.owner,
+        repository.name,
         path,
-        content: await this.appClient.getRepositoryFile(
-          connection.installationId,
-          repository.owner,
-          repository.name,
-          path,
-          snapshot.commitSha,
-        ),
-      })),
-    );
+        snapshot.commitSha,
+      );
+      const size = Buffer.byteLength(content, 'utf8');
+      if (size > MAX_MANIFEST_FILE_BYTES) {
+        throw new GitHubIntegrationError(
+          'payload_too_large',
+          `Manifest "${path}" exceeds the 1 MB per-manifest limit.`,
+        );
+      }
+      totalBytes += size;
+      if (totalBytes > MAX_PUBLICATION_MANIFEST_BYTES) {
+        throw new GitHubIntegrationError(
+          'payload_too_large',
+          'The publication exceeds the 5 MB aggregate manifest limit.',
+        );
+      }
+      manifests.push({ path, content });
+    }
+    return manifests;
   }
 
   /**
@@ -282,7 +341,14 @@ export class GitHubPublicationSourceService {
       snapshot.owner,
       snapshot.name,
     );
-    return Promise.all(manifests.map(async (manifestFile) => {
+    if (repository.repositoryId !== snapshot.repositoryId) {
+      throw new GitHubIntegrationError(
+        'repository_not_found',
+        'The publication source no longer resolves to the repository captured in its snapshot.',
+      );
+    }
+
+    const declarations = manifests.map((manifestFile) => {
       let parsed: unknown;
       try {
         parsed = JSON.parse(manifestFile.content);
@@ -293,33 +359,71 @@ export class GitHubPublicationSourceService {
           { cause: error },
         );
       }
-      const declaredPaths = assetRelativePaths(parsed);
-      const files = await Promise.all(declaredPaths.map(async (assetPath) => {
-        const path = joinManifestDirectory(manifestFile.path, assetPath);
-        const fileContent = await this.appClient.getRepositoryFile(
+
+      const manifest = validateAssetManifest(parsed, manifestFile.path);
+      const paths = assetRelativePaths(manifest).map((assetPath) =>
+        joinManifestDirectory(manifestFile.path, assetPath),
+      );
+      return { manifestPath: manifestFile.path, manifest, paths };
+    });
+
+    const referenceCount = declarations.reduce((total, declaration) => total + declaration.paths.length, 0);
+    if (referenceCount > MAX_PUBLICATION_FILE_REFERENCES) {
+      throw new GitHubIntegrationError(
+        'payload_too_large',
+        `A publication may declare at most ${MAX_PUBLICATION_FILE_REFERENCES} source-file references.`,
+      );
+    }
+
+    const uniquePaths = [...new Set(declarations.flatMap((declaration) => declaration.paths))];
+    let totalFileBytes = 0;
+    let sizeLimitExceeded = false;
+    const resolvedFiles = await mapWithConcurrency(
+      uniquePaths,
+      SOURCE_READ_CONCURRENCY,
+      async (path) => {
+        if (sizeLimitExceeded) {
+          throw new GitHubIntegrationError(
+            'payload_too_large',
+            'The publication exceeds the 10 MB aggregate source-file limit.',
+          );
+        }
+        const content = await this.appClient.getRepositoryFile(
           connection.installationId,
           repository.owner,
           repository.name,
           path,
           snapshot.commitSha,
         );
-        const bytes = Buffer.from(fileContent, 'utf8');
-        if (bytes.byteLength > 2_000_000) {
-          throw new GitHubIntegrationError('payload_too_large', `Declared source file "${path}" exceeds 2 MB.`);
+        const bytes = Buffer.from(content, 'utf8');
+        if (bytes.byteLength > MAX_ASSET_FILE_BYTES) {
+          throw new GitHubIntegrationError(
+            'payload_too_large',
+            `Declared source file "${path}" exceeds the 2 MB per-file limit.`,
+          );
+        }
+        totalFileBytes += bytes.byteLength;
+        if (totalFileBytes > MAX_PUBLICATION_FILE_BYTES) {
+          sizeLimitExceeded = true;
+          throw new GitHubIntegrationError(
+            'payload_too_large',
+            'The publication exceeds the 10 MB aggregate source-file limit.',
+          );
         }
         return {
           path,
-          content: fileContent,
+          content,
           size: bytes.byteLength,
           integrity: `sha256-${createHash('sha256').update(bytes).digest('base64')}`,
         };
-      }));
-      return {
-        manifestPath: manifestFile.path,
-        manifest: parsed as Readonly<Record<string, unknown>>,
-        files,
-      };
+      },
+    );
+
+    const filesByPath = new Map(resolvedFiles.map((file) => [file.path, file]));
+    return declarations.map((declaration) => ({
+      manifestPath: declaration.manifestPath,
+      manifest: declaration.manifest,
+      files: declaration.paths.map((path) => filesByPath.get(path)!),
     }));
   }
-
 }
