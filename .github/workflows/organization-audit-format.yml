@@ -1,0 +1,43 @@
+name: Temporary organization audit formatter
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - packages/organizations/src/model.ts
+      - packages/organizations/src/service.ts
+      - packages/organizations/test/organization-membership.test.ts
+      - apps/web/components/organization-overview.tsx
+      - apps/web/styles/studio.module.css
+      - docs/specifications/organization-model.md
+      - .github/workflows/organization-audit-format.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write packages/organizations/src/model.ts packages/organizations/src/service.ts packages/organizations/test/organization-membership.test.ts apps/web/components/organization-overview.tsx apps/web/styles/studio.module.css docs/specifications/organization-model.md
+      - run: rm .github/workflows/organization-audit-format.yml
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style(organizations): format invitation audit changes"
+          git push origin HEAD:dev
