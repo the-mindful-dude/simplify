@@ -108,8 +108,12 @@ export function OrganizationOverview() {
       {!loading && organizations.length === 0 ? (
         <Card variant="default" className={styles.identity}>
           <Stack gap="2">
-            <Text as="p" weight="medium">You are not part of an organization yet.</Text>
-            <Text as="p" tone="muted">Create one to establish an ownership boundary for your assets and publishing work.</Text>
+            <Text as="p" weight="medium">
+              You are not part of an organization yet.
+            </Text>
+            <Text as="p" tone="muted">
+              Create one to establish an ownership boundary for your assets and publishing work.
+            </Text>
           </Stack>
         </Card>
       ) : null}
@@ -117,7 +121,9 @@ export function OrganizationOverview() {
         <div className={styles.organizationGrid}>
           {organizations.map(({ organization, membership }) => (
             <article className={styles.organizationCard} key={organization.id}>
-              <Text as="p" weight="semibold">{organization.name}</Text>
+              <Text as="p" weight="semibold">
+                {organization.name}
+              </Text>
               <div className={styles.organizationMeta}>
                 <span>@{organization.slug}</span>
                 <span aria-hidden="true">·</span>
@@ -155,8 +161,16 @@ export function OrganizationOverview() {
         </Button>
       </form>
 
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {notice ? <p className={styles.status} role="status">{notice}</p> : null}
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className={styles.status} role="status">
+          {notice}
+        </p>
+      ) : null}
       {!loading && organizations.length > 0 ? (
         <Button variant="ghost" size="sm" onClick={() => void loadOrganizations()}>
           Refresh organizations

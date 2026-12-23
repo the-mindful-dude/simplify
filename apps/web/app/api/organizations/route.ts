@@ -18,11 +18,15 @@ async function authenticatedUser(request: Request) {
 export async function GET(request: Request) {
   try {
     const session = await authenticatedUser(request);
-    if (!session) return Response.json({ error: 'authentication_required' }, { status: 401, headers: noStore });
+    if (!session)
+      return Response.json({ error: 'authentication_required' }, { status: 401, headers: noStore });
     const organizations = await service().listForUser(session.user.id);
     return Response.json({ organizations }, { headers: noStore });
   } catch {
-    return Response.json({ error: 'organization_directory_unavailable' }, { status: 503, headers: noStore });
+    return Response.json(
+      { error: 'organization_directory_unavailable' },
+      { status: 503, headers: noStore },
+    );
   }
 }
 
@@ -37,7 +41,8 @@ export async function POST(request: Request) {
 
   try {
     const session = await authenticatedUser(request);
-    if (!session) return Response.json({ error: 'authentication_required' }, { status: 401, headers: noStore });
+    if (!session)
+      return Response.json({ error: 'authentication_required' }, { status: 401, headers: noStore });
     const body: unknown = await request.json();
     if (!body || typeof body !== 'object' || !('name' in body) || typeof body.name !== 'string') {
       return Response.json({ error: 'invalid_organization' }, { status: 400, headers: noStore });
@@ -54,6 +59,9 @@ export async function POST(request: Request) {
       const status = error.code === 'organization_slug_taken' ? 409 : 400;
       return Response.json({ error: error.code }, { status, headers: noStore });
     }
-    return Response.json({ error: 'organization_creation_unavailable' }, { status: 503, headers: noStore });
+    return Response.json(
+      { error: 'organization_creation_unavailable' },
+      { status: 503, headers: noStore },
+    );
   }
 }

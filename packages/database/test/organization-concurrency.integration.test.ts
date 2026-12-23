@@ -26,10 +26,19 @@ describe.skipIf(!databaseUrl)('PostgreSQL organization concurrency', () => {
     const store = createPostgresOrganizationStore(database.db);
     const service = new OrganizationService({ store });
     const userId = randomUUID();
-    const { organization } = await service.create({ userId, name: 'Organization directory integration', slug: `directory-${randomUUID().slice(0, 12)}` });
+    const { organization } = await service.create({
+      userId,
+      name: 'Organization directory integration',
+      slug: `directory-${randomUUID().slice(0, 12)}`,
+    });
     try {
-      await expect(service.listForUser(userId)).resolves.toMatchObject([{ organization: { id: organization.id }, membership: { role: 'owner', status: 'active' } }]);
-      await database.db.update(organizationMemberships).set({ status: 'suspended' }).where(eq(organizationMemberships.organizationId, organization.id));
+      await expect(service.listForUser(userId)).resolves.toMatchObject([
+        { organization: { id: organization.id }, membership: { role: 'owner', status: 'active' } },
+      ]);
+      await database.db
+        .update(organizationMemberships)
+        .set({ status: 'suspended' })
+        .where(eq(organizationMemberships.organizationId, organization.id));
       await expect(service.listForUser(userId)).resolves.toEqual([]);
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organization.id));

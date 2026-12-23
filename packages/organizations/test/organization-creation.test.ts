@@ -31,10 +31,14 @@ class OrganizationMemoryStore implements OrganizationStore {
       listMemberships: async (organizationId) =>
         [...memberships.values()].filter((item) => item.organizationId === organizationId),
       listOrganizationsForUser: async (userId) =>
-        [...memberships.values()].filter((item) => item.userId === userId && item.status === 'active').flatMap((membership) => {
-          const organization = [...organizations.values()].find((item) => item.id === membership.organizationId);
-          return organization ? [{ organization, membership }] : [];
-        }),
+        [...memberships.values()]
+          .filter((item) => item.userId === userId && item.status === 'active')
+          .flatMap((membership) => {
+            const organization = [...organizations.values()].find(
+              (item) => item.id === membership.organizationId,
+            );
+            return organization ? [{ organization, membership }] : [];
+          }),
       saveMembership: async (membership) => {
         memberships.set(membership.organizationId + ':' + membership.userId, membership);
       },
@@ -99,10 +103,17 @@ describe('organization creation', () => {
     const first = await service.create({ userId: 'user-1', name: 'First Organization' });
     const second = await service.create({ userId: 'user-2', name: 'Second Organization' });
     await store.transaction(async (transaction) => {
-      await transaction.saveMembership({ ...second.membership, userId: 'user-1', id: 'shared-membership' });
+      await transaction.saveMembership({
+        ...second.membership,
+        userId: 'user-1',
+        id: 'shared-membership',
+      });
     });
     const results = await service.listForUser('user-1');
-    expect(results.map((entry) => entry.organization.id)).toEqual([first.organization.id, second.organization.id]);
+    expect(results.map((entry) => entry.organization.id)).toEqual([
+      first.organization.id,
+      second.organization.id,
+    ]);
     expect(results.every((entry) => entry.membership.status === 'active')).toBe(true);
     await expect(service.listForUser(' ')).rejects.toMatchObject({ code: 'invalid_input' });
   });
