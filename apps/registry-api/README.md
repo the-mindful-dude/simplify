@@ -7,12 +7,15 @@ Node.js HTTP service for registry transport and GitHub webhook ingestion. The cu
 - `GET /healthz` — process health response.
 - `POST /webhooks/github` — signature-verified GitHub webhook ingestion.
 - `GET /v1/organizations/{organizationId}/access` — verifies an end-user bearer token and returns the caller's active membership role plus the organization's permission snapshot.
+- `GET /v1/organizations/{organizationId}/github/connection` — requires `github.account.read`; inspects the connected GitHub App installation and returns a cache-disabled connection summary.
+- `GET /v1/organizations/{organizationId}/github/repositories` — requires `github.account.read`; lists repositories accessible to the organization's active GitHub App installation.
+- `DELETE /v1/organizations/{organizationId}/github/connection` — requires `github.account.disconnect`; disconnects the organization without deleting historical connection provenance.
 
 When `DATABASE_URL` is configured, webhook delivery claims and organization GitHub account connections use PostgreSQL. The production server wires signed installation lifecycle events to the durable connection store and rejects production startup when the database or complete GitHub App configuration is missing. Local development can still use the in-memory webhook adapter when no database is configured.
 
 The installation lifecycle adapter applies suspend, unsuspend and deletion events to every Simplify organization connected through the installation. Its database writes are transactional; a failed write cannot leave organizations sharing an installation with inconsistent connection status.
 
-This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint is the first authenticated organization API surface; it does not issue sessions or replace the planned Better Auth server adapter.
+This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint exposes the authenticated permission snapshot. GitHub connection inspection, repository discovery and disconnect are also session-bound and independently authorize their required organization permission. GitHub connection reads use `Cache-Control: private, no-store`. These endpoints do not yet implement the installation creation/callback flow or publication orchestration.
 
 ## Intended responsibilities
 
@@ -28,6 +31,8 @@ This does not yet provide full publication retry orchestration, public registry 
 - Must not import frontend `modules/*`, React UI or Better Auth server internals.
 - Must not own or redefine the provider-neutral asset model.
 - Must enforce public/private visibility and organization authorization at the API boundary.
+- GitHub connection status and repository discovery must derive the actor from the verified bearer token and require `github.account.read`; disconnect must require `github.account.disconnect`.
+- Never expose installation tokens or private keys in API responses. Do not cache organization connection or repository responses in shared caches.
 - GitHub source reads occur through the connected organization GitHub account, selected repository, exact commit and explicit manifest paths.
 - Ordinary push webhooks must not trigger asset synchronization; release events may trigger publication only under explicit organization policy.
 - Must not scan local/server filesystems or recursively scan repositories to discover assets.
