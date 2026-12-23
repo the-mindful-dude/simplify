@@ -191,7 +191,11 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
     }
     add((implementation as Record<string, unknown>).entry);
   }
-  if (value.preview && typeof value.preview === 'object' && !Array.isArray(value.preview)) {
+  if (
+    value.preview &&
+    typeof value.preview === 'object' &&
+    !Array.isArray(value.preview)
+  ) {
     add((value.preview as Record<string, unknown>).entry);
   }
   if (
@@ -212,7 +216,11 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
       for (const example of docs.examples) add(example);
     }
   }
-  if (value.installation && typeof value.installation === 'object' && !Array.isArray(value.installation)) {
+  if (
+    value.installation &&
+    typeof value.installation === 'object' &&
+    !Array.isArray(value.installation)
+  ) {
     const installation = value.installation as Record<string, unknown>;
     if (Array.isArray(installation.modes)) {
       for (const mode of installation.modes) {
