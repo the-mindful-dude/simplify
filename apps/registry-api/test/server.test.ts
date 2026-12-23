@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeWebhookSignature } from '@simplify-dev/github';
 import type { MembershipActor, OrganizationPermission } from '@simplify-dev/organizations';
 import type {
+  GitHubAccountConnection,
+  GitHubRepositorySummary,
   InstallationLifecycleEvent,
   RepositoryLifecycleEvent,
   WebhookEventPort,
@@ -39,7 +41,7 @@ const openServers: Server[] = [];
 async function startTestServer(
   options: Pick<
     CreateRequestHandlerOptions,
-    'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService'
+    'env' | 'eventHandlers' | 'sessionVerifier' | 'membershipService' | 'githubAccountService'
   > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
@@ -47,6 +49,7 @@ async function startTestServer(
     ...(options.eventHandlers ? { eventHandlers: options.eventHandlers } : {}),
     ...(options.sessionVerifier ? { sessionVerifier: options.sessionVerifier } : {}),
     ...(options.membershipService ? { membershipService: options.membershipService } : {}),
+    ...(options.githubAccountService ? { githubAccountService: options.githubAccountService } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -346,6 +349,153 @@ describe('registry-api HTTP boundary', () => {
 
     expect(response.status).toBe(401);
     expect(JSON.parse(response.body)).toEqual({ error: 'authentication_required' });
+  });
+
+  it('authorizes GitHub connection inspection and repository discovery by organization role', async () => {
+    const connection: GitHubAccountConnection = {
+      id: 'connection_1',
+      organizationId: 'org_1',
+      githubAccountId: '12345',
+      accountType: 'Organization',
+      accountLogin: 'simplify-labs',
+      installationId: 987,
+      status: 'active',
+      connectedAt: '2026-12-23T10:00:00.000Z',
+      updatedAt: '2026-12-23T10:00:00.000Z',
+    };
+    const repositories: GitHubRepositorySummary[] = [
+      {
+        repositoryId: 'repo_1',
+        owner: 'simplify-labs',
+        name: 'assets',
+        fullName: 'simplify-labs/assets',
+        url: 'https://github.com/simplify-labs/assets',
+        defaultBranch: 'main',
+        visibility: 'private',
+      },
+    ];
+    const authorizeMany = vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+      permissions.map((permission) => ({
+        allowed: permission === 'github.account.read',
+        permission,
+        reason: permission === 'github.account.read' ? ('allowed' as const) : ('permission_denied' as const),
+      })),
+    );
+    const githubAccountService = {
+      inspect: vi.fn(async () => connection),
+      listRepositories: vi.fn(async () => repositories),
+      disconnect: vi.fn(async () => ({ ...connection, status: 'disconnected' as const })),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: { authorizeMany },
+      githubAccountService,
+    });
+
+    const status = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/connection',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+    const discovered = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/repositories',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(status.status).toBe(200);
+    expect(status.headers['cache-control']).toBe('private, no-store');
+    expect(JSON.parse(status.body)).toMatchObject({
+      connection: {
+        id: 'connection_1',
+        accountLogin: 'simplify-labs',
+        accountType: 'Organization',
+        status: 'active',
+      },
+    });
+    expect(discovered.status).toBe(200);
+    expect(JSON.parse(discovered.body).repositories).toEqual(repositories);
+    expect(githubAccountService.inspect).toHaveBeenCalledWith('org_1');
+    expect(githubAccountService.listRepositories).toHaveBeenCalledWith('org_1');
+    expect(authorizeMany).toHaveBeenCalledTimes(2);
+    expect(authorizeMany.mock.calls[0]?.[1]).toEqual(['github.account.read']);
+  });
+
+  it('denies GitHub integration reads to members without the dedicated permission', async () => {
+    const githubAccountService = {
+      inspect: vi.fn(),
+      listRepositories: vi.fn(),
+      disconnect: vi.fn(),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+          permissions.map((permission) => ({
+            allowed: false,
+            permission,
+            reason: 'permission_denied' as const,
+          })),
+        ),
+      },
+      githubAccountService,
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/repositories',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ error: 'organization_access_denied' });
+    expect(githubAccountService.listRepositories).not.toHaveBeenCalled();
+  });
+
+  it('requires the disconnect permission before revoking an organization GitHub connection', async () => {
+    const connection: GitHubAccountConnection = {
+      id: 'connection_1',
+      organizationId: 'org_1',
+      githubAccountId: '12345',
+      accountType: 'User',
+      accountLogin: 'publisher',
+      installationId: 987,
+      status: 'disconnected',
+      connectedAt: '2026-12-23T10:00:00.000Z',
+      updatedAt: '2026-12-23T11:00:00.000Z',
+      disconnectedAt: '2026-12-23T11:00:00.000Z',
+    };
+    const authorizeMany = vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+      permissions.map((permission) => ({
+        allowed: permission === 'github.account.disconnect',
+        permission,
+        reason: permission === 'github.account.disconnect' ? ('allowed' as const) : ('permission_denied' as const),
+      })),
+    );
+    const githubAccountService = {
+      inspect: vi.fn(),
+      listRepositories: vi.fn(),
+      disconnect: vi.fn(async () => connection),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'owner-user' })),
+      membershipService: { authorizeMany },
+      githubAccountService,
+    });
+
+    const response = await send(port, {
+      method: 'DELETE',
+      path: '/v1/organizations/org_1/github/connection',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(authorizeMany.mock.calls[0]?.[1]).toEqual(['github.account.disconnect']);
+    expect(githubAccountService.disconnect).toHaveBeenCalledWith('org_1');
+    expect(JSON.parse(response.body)).toMatchObject({
+      disconnected: true,
+      connection: { status: 'disconnected' },
+    });
   });
 
   it('serves health checks and rejects unknown routes', async () => {
