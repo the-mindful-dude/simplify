@@ -2,6 +2,7 @@
 
 import { Button, Card, Stack, Text } from '@simplify-dev/ui';
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
 import styles from '../styles/studio.module.css';
 
@@ -63,7 +64,7 @@ export function OrganizationOverview() {
     void loadOrganizations();
   }, [loadOrganizations]);
 
-  async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
+  async function createOrganization(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (creating) return;
     setCreating(true);
@@ -94,7 +95,7 @@ export function OrganizationOverview() {
   return (
     <section className={styles.organizations} aria-labelledby="organizations-heading">
       <Stack gap="2">
-        <Text as="h2" variant="heading" weight="semibold" id="organizations-heading">
+        <Text as="h2" variant="lead" weight="semibold" id="organizations-heading">
           Organizations
         </Text>
         <Text as="p" tone="muted">
