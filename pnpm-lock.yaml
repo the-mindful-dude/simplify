@@ -238,6 +238,9 @@ importers:
       '@simplify-dev/schemas':
         specifier: workspace:^
         version: link:../../schemas
+      ajv:
+        specifier: ^8.17.1
+        version: 8.20.0
 
   packages/interaction: {}
 
