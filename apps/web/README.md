@@ -43,6 +43,6 @@ The current Next.js route tree is still minimal and does not yet provide the com
 - `/.well-known/jwks.json` publishes the public signing key used by the registry API.
 - Configure the GitHub App OAuth callback as `{BETTER_AUTH_URL}/api/auth/callback/github`.
 
-The auth module and token bridge are documented in `modules/auth/README.md` and ADR-010. Authentication does not grant organization membership or permissions. Studio organization operations remain unavailable until their API endpoints enforce the membership service.
+The auth module and token bridge are documented in `modules/auth/README.md` and ADR-010. Authentication does not grant organization membership or permissions. Studio organization listing and creation are backed by the PostgreSQL organization store; each new organization, its initial owner membership and its audit event are committed atomically. The authenticated session supplies the creator identity, and organization listings include only active memberships. Further membership administration and GitHub connection operations remain gated on their dedicated authorization workflows.
 
 The registry header links to `/sign-in`. Browser code should use `getRegistryApiAccessToken()` from `@simplify-dev/module-auth/client` to obtain the API bearer token. The helper coalesces concurrent exchanges, refreshes before expiry and keeps the token in memory only; sign-out clears its cache.

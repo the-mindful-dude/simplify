@@ -20,3 +20,74 @@
     flex-direction: column;
   }
 }
+
+.organizations {
+  display: grid;
+  gap: var(--sd-spacing-4);
+}
+
+.organizationGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--sd-spacing-3);
+}
+
+.organizationCard {
+  display: grid;
+  gap: var(--sd-spacing-2);
+  width: 100%;
+  padding: var(--sd-spacing-5);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-text);
+  text-align: left;
+}
+
+.organizationMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sd-spacing-2);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.createForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sd-spacing-3);
+  padding: var(--sd-spacing-5);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-color-surface-raised);
+}
+
+.formField {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--sd-spacing-2);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.formField input {
+  min-height: 2.75rem;
+  width: 100%;
+  padding-inline: var(--sd-spacing-3);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-text);
+}
+
+.status {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.error {
+  color: var(--sd-color-danger);
+  font-size: var(--sd-font-size-sm);
+}
