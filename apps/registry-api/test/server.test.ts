@@ -544,6 +544,12 @@ describe('registry-api HTTP boundary', () => {
             })),
         ),
       },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation: vi.fn(),
+      },
       installationStateService: { create, consume: vi.fn() },
     });
     const response = await send(port, {
