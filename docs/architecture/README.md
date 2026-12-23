@@ -24,7 +24,7 @@ defines the product model and non-negotiable boundaries.
 10. [`ADR-002-dual-lockfiles.md`](./ADR-002-dual-lockfiles.md) — pnpm-primary with both lockfiles tracked.
 11. [`ADR-003-canonical-tokens-and-ui-contracts.md`](./ADR-003-canonical-tokens-and-ui-contracts.md) — canonical tokens and `packages/ui` component contracts.
 12. [`ADR-004-phase9-scope-and-tooling.md`](./ADR-004-phase9-scope-and-tooling.md) — Phase 9 scope, tooling baseline, Radix/DOM testing, and responsive API.
-13. [Architecture Decision Records](#architecture-decision-records-adr) below — complete ADR-001…027 index with status and intent.
+13. [Architecture Decision Records](#architecture-decision-records-adr) below — complete ADR-001…028 index with status and intent.
 
 ## Architecture Decision Records (ADR)
 
@@ -62,6 +62,7 @@ and are recoverable only from git history. ADR-016…020 were accepted by user d
 | [ADR-025](./ADR-025-public-discovery-and-authenticated-studio.md)                       | Separate anonymous public discovery from the authenticated organization Studio.                                                                  | Accepted               |
 | [ADR-026](./ADR-026-multiple-platform-themes.md)                                        | Support multiple named palettes with Cocoa as the default and mode independent from theme.                                                       | Accepted               |
 | [ADR-027](./ADR-027-organization-github-account-and-publication-scoped-repositories.md) | Organization GitHub account connection and publication-scoped repositories                                                                       | Accepted               |
+| [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Validate and bound GitHub publication source ingestion; pin files and integrity to one immutable commit                                           | Accepted — implemented |
 
 ADR-007…015 were ratified as Accepted on 2026-11-24 (user: "proceed"); the original ratification
 record was deleted at `cbaeacd` and is recoverable only from git history. Their binding rules are summarized in
@@ -96,8 +97,8 @@ ratified contracts for the redesign, not shipped UI, auth, database, or deployme
 | `ADR-004-phase9-scope-and-tooling.md`          | Accepted                                                           |
 | `ADR-005…015-*.md`                             | Accepted — transcribed from deleted `.agents/decisions/` originals |
 | `ADR-016…020-*.md`                             | Accepted — prior architecture contracts                            |
-| `ADR-021…026-*.md`                             | Accepted — current MVP product and architecture decisions          |
+| `ADR-021…028-*.md`                             | Accepted — current MVP product and architecture decisions          |
 
-ADR-001…027 are indexed with intent summaries in [Architecture Decision Records](#architecture-decision-records-adr) above. Records live in this directory; the former `.agents/decisions/` originals for ADR-005…015 were deleted at `cbaeacd` and are recoverable only from git history.
+ADR-001…028 are indexed with intent summaries in [Architecture Decision Records](#architecture-decision-records-adr) above. Records live in this directory; the former `.agents/decisions/` originals for ADR-005…015 were deleted at `cbaeacd` and are recoverable only from git history.
 
 ADR-021…026 record product decisions accepted on 2026-12-21. ADR-017 remains the database boundary but its user-scoped workspace ownership was superseded by ADR-023. ADR-020 retains Cocoa as the default palette; its dark-only scope was superseded by ADR-026. ADR-012's local artifact resolver is restricted to fixtures/local tooling by ADR-021. The documents are considered stable once workspace tooling enforces their rules in CI.
