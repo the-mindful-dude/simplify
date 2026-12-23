@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { GitHubIntegrationError } from './errors.js';
 import type { GitHubAppClient } from './ports.js';
 import type { GitHubAccountConnectionService } from './account-connections.js';
@@ -34,6 +35,17 @@ export interface PublicationSourceSnapshot {
 export interface PublicationManifestFile {
   readonly path: string;
   readonly content: string;
+}
+
+export interface PublicationSourceFile extends PublicationManifestFile {
+  readonly integrity: string;
+  readonly size: number;
+}
+
+export interface PublicationAssetBundle {
+  readonly manifestPath: string;
+  readonly manifest: Readonly<Record<string, unknown>>;
+  readonly files: readonly PublicationSourceFile[];
 }
 
 export interface GitHubPublicationSourceServiceOptions {
@@ -94,6 +106,54 @@ function validateRef(ref: string): string {
     );
   }
   return value;
+}
+
+
+function assetRelativePaths(manifest: unknown): readonly string[] {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new GitHubIntegrationError('repository_file_invalid', 'An asset manifest must be a JSON object.');
+  }
+  const value = manifest as Record<string, unknown>;
+  const paths: string[] = [];
+  const add = (candidate: unknown) => {
+    if (typeof candidate !== 'string' || candidate.length === 0 || candidate.length > 512 ||
+      candidate.startsWith('/') || candidate.includes('\\\\') || hasControlCharacters(candidate) ||
+      candidate.split('/').some((part) => part === '' || part === '.' || part === '..') ||
+      /^[A-Za-z]:/.test(candidate)) {
+      throw new GitHubIntegrationError('manifest_path_invalid', 'Asset file paths must be safe relative paths.');
+    }
+    paths.push(candidate);
+  };
+  if (!Array.isArray(value.implementations)) {
+    throw new GitHubIntegrationError('repository_file_invalid', 'An asset manifest must declare implementations.');
+  }
+  for (const implementation of value.implementations) {
+    if (!implementation || typeof implementation !== 'object' || Array.isArray(implementation)) {
+      throw new GitHubIntegrationError('repository_file_invalid', 'An implementation declaration is invalid.');
+    }
+    add((implementation as Record<string, unknown>).entry);
+  }
+  if (value.preview && typeof value.preview === 'object' && !Array.isArray(value.preview)) {
+    add((value.preview as Record<string, unknown>).entry);
+  }
+  if (value.documentation && typeof value.documentation === 'object' && !Array.isArray(value.documentation)) {
+    const docs = value.documentation as Record<string, unknown>;
+    if (docs.readme !== undefined) add(docs.readme);
+    if (docs.changelog !== undefined) add(docs.changelog);
+    if (docs.examples !== undefined) {
+      if (!Array.isArray(docs.examples)) throw new GitHubIntegrationError('repository_file_invalid', 'Documentation examples must be an array.');
+      for (const example of docs.examples) add(example);
+    }
+  }
+  if (paths.length === 0 || paths.length > 100 || new Set(paths).size !== paths.length) {
+    throw new GitHubIntegrationError('manifest_path_invalid', 'An asset must declare 1 to 100 unique source files.');
+  }
+  return paths;
+}
+
+function joinManifestDirectory(manifestPath: string, assetPath: string): string {
+  const directory = manifestPath.includes('/') ? manifestPath.slice(0, manifestPath.lastIndexOf('/')) : '';
+  return directory ? `${directory}/${assetPath}` : assetPath;
 }
 
 export class GitHubPublicationSourceService {
@@ -205,4 +265,61 @@ export class GitHubPublicationSourceService {
       })),
     );
   }
+
+  /**
+   * Resolves every declared source file at the immutable snapshot commit.
+   * It never lists directories or scans repositories. Each file is explicitly
+   * named by its manifest and receives a SHA-256 integrity digest.
+   */
+  async readAssetBundles(snapshot: PublicationSourceSnapshot): Promise<PublicationAssetBundle[]> {
+    const manifests = await this.readManifests(snapshot);
+    const connection = await this.connections.requireActiveConnection(
+      snapshot.organizationId,
+      snapshot.accountConnectionId,
+    );
+    const repository = await this.appClient.getRepository(
+      connection.installationId,
+      snapshot.owner,
+      snapshot.name,
+    );
+    return Promise.all(manifests.map(async (manifestFile) => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(manifestFile.content);
+      } catch (error) {
+        throw new GitHubIntegrationError(
+          'repository_file_invalid',
+          `Manifest "${manifestFile.path}" is not valid JSON.`,
+          { cause: error },
+        );
+      }
+      const declaredPaths = assetRelativePaths(parsed);
+      const files = await Promise.all(declaredPaths.map(async (assetPath) => {
+        const path = joinManifestDirectory(manifestFile.path, assetPath);
+        const fileContent = await this.appClient.getRepositoryFile(
+          connection.installationId,
+          repository.owner,
+          repository.name,
+          path,
+          snapshot.commitSha,
+        );
+        const bytes = Buffer.from(fileContent, 'utf8');
+        if (bytes.byteLength > 2_000_000) {
+          throw new GitHubIntegrationError('payload_too_large', `Declared source file "${path}" exceeds 2 MB.`);
+        }
+        return {
+          path,
+          content: fileContent,
+          size: bytes.byteLength,
+          integrity: `sha256-${createHash('sha256').update(bytes).digest('base64')}`,
+        };
+      }));
+      return {
+        manifestPath: manifestFile.path,
+        manifest: parsed as Readonly<Record<string, unknown>>,
+        files,
+      };
+    }));
+  }
+
 }
