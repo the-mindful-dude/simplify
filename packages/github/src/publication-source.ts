@@ -197,11 +197,7 @@ function assetRelativePaths(manifest: Readonly<Record<string, unknown>>): readon
     }
     add((implementation as Record<string, unknown>).entry);
   }
-  if (
-    value.preview &&
-    typeof value.preview === 'object' &&
-    !Array.isArray(value.preview)
-  ) {
+  if (value.preview && typeof value.preview === 'object' && !Array.isArray(value.preview)) {
     add((value.preview as Record<string, unknown>).entry);
   }
   if (
