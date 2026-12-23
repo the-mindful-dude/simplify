@@ -6,7 +6,7 @@ Private PostgreSQL persistence boundary for Simplify.
 
 - Owns the PostgreSQL connection lifecycle and Drizzle schema.
 - Owns explicit, reviewed database migrations.
-- Provides server-only persistence adapters for organization membership, GitHub account connections and webhook delivery claims.
+- Provides server-only persistence adapters for organization membership and account-directory projections, GitHub account connections and webhook delivery claims.
 - Keeps domain packages independent of PostgreSQL and transaction implementation details.
 
 The package has no browser entry point. Server consumers must import @simplify-dev/database/server.

@@ -17,6 +17,8 @@ The package depends on the `OrganizationStore` transaction port, not a database 
 
 The package intentionally contains no in-memory production adapter. Tests use an isolated transactional fake. PostgreSQL schema and migrations belong to `@simplify-dev/database`.
 
+The membership service also exposes authorized member-directory reads and the current user's pending-invitation list. Member discovery is permission-checked with `organization.read`; invitation acceptance receives the authenticated session user ID from the transport adapter. Removal can revoke active memberships or cancel pending invitations while retaining the last-active-owner invariant.
+
 ## Security boundary
 
 Callers must supply the authenticated Simplify session identity as the actor. Invitation acceptance must use the authenticated user ID from the session, not an invitee ID trusted from request input. This package does not validate sessions, invitation tokens, GitHub installations or repository permissions; those checks belong to their respective server boundaries.

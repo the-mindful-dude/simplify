@@ -4,7 +4,7 @@ import {
   organizationMembershipService,
   privateOrganizationHeaders,
   trustedMutation,
-} from '../../../../../../../lib/organization-api';
+} from '../../../../../../lib/organization-api';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,10 +1,10 @@
 'use client';
 
 import { Button, Card, InputField, Stack, Text } from '@simplify-dev/ui';
-import { OrganizationMembersPanel, PendingOrganizationInvitations } from './organization-members-panel';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { OrganizationMembersPanel, PendingOrganizationInvitations } from './organization-members-panel';
 import styles from '../styles/studio.module.css';
 
 interface OrganizationEntry {
