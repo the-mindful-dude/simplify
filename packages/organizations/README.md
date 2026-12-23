@@ -17,7 +17,7 @@ The package depends on the `OrganizationStore` transaction port, not a database 
 
 The package intentionally contains no in-memory production adapter. Tests use an isolated transactional fake. PostgreSQL schema and migrations belong to `@simplify-dev/database`.
 
-The membership service also exposes authorized member-directory reads and the current user's pending-invitation list. Member discovery is permission-checked with `organization.read`; invitation acceptance receives the authenticated session user ID from the transport adapter. Removal can revoke active memberships or cancel pending invitations while retaining the last-active-owner invariant.
+The membership service also exposes authorized member-directory reads and the current user's pending-invitation list. Member discovery is permission-checked with `organization.read`; invitation acceptance receives the authenticated session user ID from the transport adapter. Removal can revoke active memberships or cancel pending invitations while retaining the last-active-owner invariant. These operations emit distinct `membership.removed` and `membership.invitation_cancelled` audit actions so downstream history views can distinguish access revocation from an invitation being withdrawn.
 
 ## Security boundary
 
