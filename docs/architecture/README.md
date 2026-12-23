@@ -24,7 +24,8 @@ defines the product model and non-negotiable boundaries.
 10. [`ADR-002-dual-lockfiles.md`](./ADR-002-dual-lockfiles.md) — pnpm-primary with both lockfiles tracked.
 11. [`ADR-003-canonical-tokens-and-ui-contracts.md`](./ADR-003-canonical-tokens-and-ui-contracts.md) — canonical tokens and `packages/ui` component contracts.
 12. [`ADR-004-phase9-scope-and-tooling.md`](./ADR-004-phase9-scope-and-tooling.md) — Phase 9 scope, tooling baseline, Radix/DOM testing, and responsive API.
-13. [Architecture Decision Records](#architecture-decision-records-adr) below — complete ADR-001…028 index with status and intent.
+13. [Architecture Decision Records](#architecture-decision-records-adr) below — complete ADR-001…028
+    index with status and intent.
 
 ## Architecture Decision Records (ADR)
 
@@ -62,7 +63,7 @@ and are recoverable only from git history. ADR-016…020 were accepted by user d
 | [ADR-025](./ADR-025-public-discovery-and-authenticated-studio.md)                       | Separate anonymous public discovery from the authenticated organization Studio.                                                                  | Accepted               |
 | [ADR-026](./ADR-026-multiple-platform-themes.md)                                        | Support multiple named palettes with Cocoa as the default and mode independent from theme.                                                       | Accepted               |
 | [ADR-027](./ADR-027-organization-github-account-and-publication-scoped-repositories.md) | Organization GitHub account connection and publication-scoped repositories                                                                       | Accepted               |
-| [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Validate and bound GitHub publication source ingestion; pin files and integrity to one immutable commit                                           | Accepted — implemented |
+| [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Bound and validate source ingestion at an immutable commit                                                                                         | Accepted — implemented |
 
 ADR-007…015 were ratified as Accepted on 2026-11-24 (user: "proceed"); the original ratification
 record was deleted at `cbaeacd` and is recoverable only from git history. Their binding rules are summarized in
