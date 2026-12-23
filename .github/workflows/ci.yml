@@ -8,7 +8,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -37,21 +37,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Format publication source (temporary)
-        run: pnpm exec prettier --write packages/github/src/publication-source.ts
-
-      - name: Commit publication source formatting (temporary)
-        run: |
-          if git diff --quiet -- packages/github/src/publication-source.ts; then
-            echo "Publication source already formatted."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/github/src/publication-source.ts
-          git commit -m "style(github): apply Prettier to publication source"
-          git push origin HEAD:dev
 
       - name: Check formatting
         run: pnpm format:check
