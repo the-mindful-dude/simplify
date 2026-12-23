@@ -1,0 +1,39 @@
+name: Temporary API formatter
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - apps/registry-api/src/app.ts
+      - apps/registry-api/test/server.test.ts
+      - .github/workflows/api-format.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.19.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/registry-api/src/app.ts apps/registry-api/test/server.test.ts
+      - run: rm .github/workflows/api-format.yml
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style(api): format GitHub integration endpoints"
+          git push origin HEAD:dev
