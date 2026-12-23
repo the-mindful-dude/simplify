@@ -1,15 +1,17 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, ilike } from 'drizzle-orm';
 
 import type {
   Organization,
   OrganizationAuditEvent,
   OrganizationMembership,
   OrganizationMembershipSummary,
+  OrganizationMemberSummary,
   OrganizationStore,
   OrganizationTransaction,
 } from '@simplify-dev/organizations';
 
 import type { Database } from './client.js';
+import { authUsers } from './schema.js';
 import { organizationAuditEvents, organizationMemberships, organizations } from './schema.js';
 
 function toOrganization(row: typeof organizations.$inferSelect): Organization {
@@ -100,6 +102,73 @@ export function createPostgresOrganizationStore(database: Database): Organizatio
               organization: toOrganization(row.organization),
               membership: toMembership(row.membership),
             }));
+          },
+          listPendingInvitationsForUser: async (
+            userId,
+          ): Promise<readonly OrganizationMembershipSummary[]> => {
+            const rows = await tx
+              .select({ organization: organizations, membership: organizationMemberships })
+              .from(organizations)
+              .innerJoin(
+                organizationMemberships,
+                eq(organizationMemberships.organizationId, organizations.id),
+              )
+              .where(
+                and(
+                  eq(organizationMemberships.userId, userId),
+                  eq(organizationMemberships.status, 'pending'),
+                ),
+              )
+              .orderBy(asc(organizations.name));
+            return rows.map((row) => ({
+              organization: toOrganization(row.organization),
+              membership: toMembership(row.membership),
+            }));
+          },
+          listOrganizationMembers: async (
+            organizationId,
+          ): Promise<readonly OrganizationMemberSummary[]> => {
+            const rows = await tx
+              .select({ membership: organizationMemberships, user: authUsers })
+              .from(organizationMemberships)
+              .innerJoin(authUsers, eq(authUsers.id, organizationMemberships.userId))
+              .where(
+                and(
+                  eq(organizationMemberships.organizationId, organizationId),
+                  // Pending invitations are visible to managers; removed/suspended accounts
+                  // are retained in the audit trail but not in the active directory.
+                  // The API's manager permission is checked by the domain service.
+                ),
+              )
+              .orderBy(asc(authUsers.name));
+            return rows
+              .filter((row) => row.membership.status === 'active' || row.membership.status === 'pending')
+              .map((row) => ({
+                membership: toMembership(row.membership),
+                user: {
+                  id: row.user.id,
+                  name: row.user.name,
+                  email: row.user.email,
+                  emailVerified: row.user.emailVerified,
+                  ...(row.user.image ? { image: row.user.image } : {}),
+                },
+              }));
+          },
+          findUserByEmail: async (email) => {
+            const [row] = await tx
+              .select()
+              .from(authUsers)
+              .where(ilike(authUsers.email, email))
+              .limit(1);
+            return row
+              ? {
+                  id: row.id,
+                  name: row.name,
+                  email: row.email,
+                  emailVerified: row.emailVerified,
+                  ...(row.image ? { image: row.image } : {}),
+                }
+              : undefined;
           },
           listMemberships: async (organizationId) => {
             const rows = await tx

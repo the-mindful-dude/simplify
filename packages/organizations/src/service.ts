@@ -8,7 +8,12 @@ import type {
   OrganizationPermission,
   OrganizationRole,
 } from './model.js';
-import type { OrganizationStore, OrganizationTransaction } from './ports.js';
+import type {
+  OrganizationMemberSummary,
+  OrganizationMembershipSummary,
+  OrganizationStore,
+  OrganizationTransaction,
+} from './ports.js';
 import { roleHasPermission } from './permissions.js';
 
 export interface OrganizationMembershipServiceOptions {
@@ -122,6 +127,24 @@ export class OrganizationMembershipService {
           : { allowed: false, permission, reason: 'permission_denied' as const, membership },
       );
     });
+  }
+
+  async listMembers(actor: MembershipActor): Promise<readonly OrganizationMemberSummary[]> {
+    const organizationId = requiredId(actor.organizationId, 'Organization ID');
+    const userId = requiredId(actor.userId, 'User ID');
+    return this.store.transaction(async (transaction) => {
+      await requirePermission(transaction, { organizationId, userId }, 'organization.read');
+      return transaction.listOrganizationMembers(organizationId);
+    });
+  }
+
+  async listPendingInvitationsForUser(
+    userIdInput: string,
+  ): Promise<readonly OrganizationMembershipSummary[]> {
+    const userId = requiredId(userIdInput, 'User ID');
+    return this.store.transaction((transaction) =>
+      transaction.listPendingInvitationsForUser(userId),
+    );
   }
 
   async require(
