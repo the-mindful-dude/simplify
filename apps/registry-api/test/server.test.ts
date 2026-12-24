@@ -47,6 +47,7 @@ async function startTestServer(
     | 'membershipService'
     | 'githubAccountService'
     | 'installationStateService'
+    | 'publicationWorkflow'
   > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
@@ -58,6 +59,7 @@ async function startTestServer(
     ...(options.installationStateService
       ? { installationStateService: options.installationStateService }
       : {}),
+    ...(options.publicationWorkflow ? { publicationWorkflow: options.publicationWorkflow } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -667,6 +669,227 @@ describe('registry-api HTTP boundary', () => {
       error: 'github_installation_state_invalid_or_expired',
     });
     expect(connectInstallation).not.toHaveBeenCalled();
+  });
+
+
+  it('publishes an explicitly selected asset after session and organization authorization', async () => {
+    const publication = {
+      id: 'publication_1',
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'publisher-user',
+      source: {
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        url: 'https://github.com/acme/assets',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-verified',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [],
+    };
+    const publish = vi.fn(async () => ({ status: 'created' as const, publication }));
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'assets.publish',
+          permission,
+          reason: permission === 'assets.publish' ? ('allowed' as const) : ('permission_denied' as const),
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: { authorizeMany },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: {
+        authorization: 'Bearer valid-session-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'v1.2.0',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(authorizeMany).toHaveBeenCalledWith(
+      { organizationId: 'org_1', userId: 'publisher-user' },
+      ['assets.publish'],
+    );
+    expect(publish).toHaveBeenCalledWith({
+      organizationId: 'org_1',
+      actorId: 'publisher-user',
+      accountConnectionId: 'connection_1',
+      repositoryId: '987654',
+      owner: 'acme',
+      name: 'assets',
+      ref: 'v1.2.0',
+      manifestPath: 'assets/button/asset.json',
+    });
+    expect(JSON.parse(response.body)).toMatchObject({
+      status: 'created',
+      publication: {
+        assetId: 'components/button',
+        version: '1.2.0',
+        source: { commitSha: 'a'.repeat(40) },
+      },
+    });
+    expect(response.body).not.toContain('files');
+  });
+
+  it('rejects unauthorized publication and never invokes the publication workflow', async () => {
+    const publish = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: false,
+              permission,
+              reason: 'permission_denied' as const,
+            })),
+        ),
+      },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'main',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ error: 'organization_access_denied' });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('returns a stable conflict response when a published semantic version already contains different content', async () => {
+    const existing = {
+      id: 'publication_existing',
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'publisher-user',
+      source: {
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        url: 'https://github.com/acme/assets',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-existing',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [],
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+          permissions.map((permission) => ({
+            allowed: permission === 'assets.publish',
+            permission,
+            reason: 'allowed' as const,
+          })),
+        ),
+      },
+      publicationWorkflow: {
+        publish: vi.fn(async () => ({ status: 'version_conflict' as const, existing })),
+      },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'v1.2.0',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(JSON.parse(response.body)).toMatchObject({
+      error: 'asset_version_conflict',
+      existing: {
+        id: 'publication_existing',
+        assetId: 'components/button',
+        version: '1.2.0',
+        artifactIntegrity: 'sha256-existing',
+      },
+    });
+  });
+
+  it('rejects malformed publication request fields before source resolution', async () => {
+    const publish = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+          permissions.map((permission) => ({
+            allowed: permission === 'assets.publish',
+            permission,
+            reason: 'allowed' as const,
+          })),
+        ),
+      },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'main',
+        manifestPaths: ['**/*.json'],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({ error: 'publication_request_invalid' });
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it('serves health checks and rejects unknown routes', async () => {
