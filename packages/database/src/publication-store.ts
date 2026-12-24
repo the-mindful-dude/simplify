@@ -89,7 +89,7 @@ function assertSafeRelativePath(path: string, field: string): void {
     path.length === 0 ||
     path.length > 512 ||
     path.startsWith('/') ||
-    path.includes('\\\\') ||
+    path.includes('\\') ||
     /^[A-Za-z]:/.test(path) ||
     path.split('/').some((part) => part.length === 0 || part === '.' || part === '..') ||
     Array.from(path).some((character) => character.charCodeAt(0) < 0x20 || character.charCodeAt(0) === 0x7f)
