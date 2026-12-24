@@ -85,9 +85,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         'created',
       ]);
       const created =
-        concurrentAttempts[0]?.status === 'created'
-          ? concurrentAttempts[0]
-          : concurrentAttempts[1];
+        concurrentAttempts[0]?.status === 'created' ? concurrentAttempts[0] : concurrentAttempts[1];
       if (!created || created.status !== 'created') {
         throw new Error('Expected exactly one concurrent publication to create the version.');
       }
