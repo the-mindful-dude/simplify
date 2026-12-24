@@ -76,9 +76,21 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         publishedAt: '2026-12-24T12:00:00.000Z',
       } as const;
 
-      const created = await store.publish(candidate);
-      expect(created.status).toBe('created');
-      if (created.status !== 'created') throw new Error('Expected a newly created publication.');
+      const concurrentAttempts = await Promise.all([
+        store.publish(candidate),
+        store.publish({ ...candidate, id: randomUUID() }),
+      ]);
+      expect(concurrentAttempts.map((attempt) => attempt.status).sort()).toEqual([
+        'already_published',
+        'created',
+      ]);
+      const created =
+        concurrentAttempts[0]?.status === 'created'
+          ? concurrentAttempts[0]
+          : concurrentAttempts[1];
+      if (!created || created.status !== 'created') {
+        throw new Error('Expected exactly one concurrent publication to create the version.');
+      }
       expect(created.publication).toMatchObject({
         organizationId,
         assetId: 'components/button',
