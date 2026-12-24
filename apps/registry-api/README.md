@@ -10,6 +10,7 @@ Node.js HTTP service for registry transport and GitHub webhook ingestion. The cu
 - `GET /v1/organizations/{organizationId}/github/connection` — requires `github.account.read`; inspects the connected GitHub App installation and returns a cache-disabled connection summary.
 - `GET /v1/organizations/{organizationId}/github/repositories` — requires `github.account.read`; lists repositories accessible to the organization's active GitHub App installation.
 - `DELETE /v1/organizations/{organizationId}/github/connection` — requires `github.account.disconnect`; disconnects the organization without deleting historical connection provenance.
+- `POST /v1/organizations/{organizationId}/publications` — requires a verified bearer session and `assets.publish`; resolves one explicitly selected asset manifest and its declared files from the connected GitHub account at an immutable commit, then persists an immutable version and its artifacts. Returns `201` for a new version, `200` for an identical retry, and `409` for a conflicting existing version.
 - `POST /v1/organizations/{organizationId}/github/installation` — requires a verified bearer session and `github.account.connect`; creates a one-use, ten-minute state and returns the GitHub App installation URL.
 - `GET /github/installation/callback` — consumes the installation state once, rechecks the initiating user's current organization permission, fetches the installation from GitHub and persists the verified account/installation connection.
 
@@ -17,13 +18,13 @@ When `DATABASE_URL` is configured, webhook delivery claims and organization GitH
 
 The installation lifecycle adapter applies suspend, unsuspend and deletion events to every Simplify organization connected through the installation. Its database writes are transactional; a failed write cannot leave organizations sharing an installation with inconsistent connection status.
 
-This does not yet provide full publication retry orchestration, public registry reads, authenticated publishing endpoints or immutable artifact distribution. The access endpoint exposes the authenticated permission snapshot. GitHub connection inspection, repository discovery and disconnect are also session-bound and independently authorize their required organization permission. GitHub connection reads use `Cache-Control: private, no-store`. The installation flow stores only a SHA-256 hash of its random state, expires after ten minutes, and atomically consumes the state so callbacks cannot be replayed. The callback derives the GitHub account identity from the authenticated GitHub App API rather than trusting callback query parameters. The GitHub App's configured **Setup URL** must point to the registry API's absolute `/github/installation/callback` URL; `GITHUB_APP_SLUG` is required to generate the installation URL. The callback is a capability URL: its state value is single-use, short-lived and never stored in plaintext. Callback responses set `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. This flow does not yet provide a Studio settings interface or publication orchestration.
+The publication endpoint accepts only source-selection metadata; clients cannot upload or override the source files being published. It uses the token subject as the actor, checks `assets.publish`, revalidates the active organization GitHub connection and repository identity, and returns a private, non-cacheable publication summary. The persistence layer stores the validated manifest and files in PostgreSQL and verifies their integrity on subsequent reads. This is the first single-asset publication path; multi-asset atomic batches, public anonymous registry reads, catalog/search APIs and private asset read policies remain unimplemented. The access endpoint exposes the authenticated permission snapshot. GitHub connection inspection, repository discovery and disconnect are also session-bound and independently authorize their required organization permission. GitHub connection reads use `Cache-Control: private, no-store`. The installation flow stores only a SHA-256 hash of its random state, expires after ten minutes, and atomically consumes the state so callbacks cannot be replayed. The callback derives the GitHub account identity from the authenticated GitHub App API rather than trusting callback query parameters. The GitHub App's configured **Setup URL** must point to the registry API's absolute `/github/installation/callback` URL; `GITHUB_APP_SLUG` is required to generate the installation URL. The callback is a capability URL: its state value is single-use, short-lived and never stored in plaintext. Callback responses set `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. This flow does not yet provide a Studio settings interface or publication orchestration.
 
 ## Intended responsibilities
 
 - Versioned public registry reads and discovery.
 - Version/versioned manifest and declared artifact retrieval.
-- Authorized publication and validation coordination.
+- Authorized single-asset publication and validation coordination.
 - GitHub webhook ingestion and explicitly configured publication orchestration.
 - Stable error contracts, pagination, rate limits and cache behavior.
 
@@ -33,7 +34,7 @@ This does not yet provide full publication retry orchestration, public registry 
 - Must not import frontend `modules/*`, React UI or Better Auth server internals.
 - Must not own or redefine the provider-neutral asset model.
 - Must enforce public/private visibility and organization authorization at the API boundary.
-- GitHub connection status and repository discovery must derive the actor from the verified bearer token and require `github.account.read`; disconnect must require `github.account.disconnect`.
+- GitHub connection status and repository discovery must derive the actor from the verified bearer token and require `github.account.read`; disconnect must require `github.account.disconnect`; publication must derive the actor from the verified bearer token and require `assets.publish`.
 - Never expose installation tokens or private keys in API responses. Do not cache organization connection or repository responses in shared caches.
 - GitHub source reads occur through the connected organization GitHub account, selected repository, exact commit and explicit manifest paths.
 - Ordinary push webhooks must not trigger asset synchronization; release events may trigger publication only under explicit organization policy.
