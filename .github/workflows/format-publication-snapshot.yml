@@ -1,0 +1,41 @@
+name: Temporary format publication snapshot
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - packages/database/drizzle/meta/0004_snapshot.json
+      - .github/workflows/format-publication-snapshot.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format snapshot
+        run: pnpm exec prettier --write packages/database/drizzle/meta/0004_snapshot.json
+      - name: Commit formatting
+        run: |
+          if git diff --quiet -- packages/database/drizzle/meta/0004_snapshot.json; then
+            echo "Snapshot is already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/database/drizzle/meta/0004_snapshot.json
+          git commit -m "style(database): format publication schema snapshot"
+          git push origin HEAD:dev
