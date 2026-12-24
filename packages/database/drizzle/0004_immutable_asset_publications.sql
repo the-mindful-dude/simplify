@@ -18,7 +18,7 @@ CREATE TABLE "asset_publications" (
   "artifact_size" integer NOT NULL,
   "published_at" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "asset_publications_artifact_size_check" CHECK ("artifact_size" >= 0),
-  CONSTRAINT "asset_publications_commit_sha_check" CHECK ("commit_sha" ~ '^[0-9a-f]{40,64}$')
+  CONSTRAINT "asset_publications_commit_sha_check" CHECK (length("commit_sha") between 40 and 64 and "commit_sha" !~ '[^0-9a-f]')
 );
 --> statement-breakpoint
 ALTER TABLE "asset_publications" ADD CONSTRAINT "asset_publications_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;
