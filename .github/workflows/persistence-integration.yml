@@ -75,16 +75,6 @@ jobs:
       - name: Verify committed migrations match the Drizzle schema
         run: |
           pnpm --filter @simplify-dev/database db:generate
-          generated_sql="$(find packages/database/drizzle -maxdepth 1 -name '0005_*.sql' -print -quit)"
-          generated_snapshot="packages/database/drizzle/meta/0005_snapshot.json"
-          if [ -n "$generated_sql" ]; then
-            echo "Generated migration SQL:"
-            cat "$generated_sql"
-          fi
-          if [ -f "$generated_snapshot" ]; then
-            echo "Generated snapshot differences:"
-            diff -u packages/database/drizzle/meta/0004_snapshot.json "$generated_snapshot" || true
-          fi
           if [ -n "$(git status --porcelain -- packages/database/drizzle)" ]; then
             git status --short -- packages/database/drizzle
             echo "Generated migration metadata differs from the committed schema."
