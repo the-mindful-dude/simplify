@@ -7,7 +7,7 @@
 
 Validated source bundles must become durable registry versions. A published version must remain readable after its GitHub account is disconnected, its installation is revoked, or its source repository becomes unavailable. Re-fetching GitHub at read time would violate that requirement and would make the registry dependent on mutable external access.
 
-The current ingestion contract bounds one publication to 10 MB of source content and a maximum of 500 declared file references. This is small enough for a straightforward PostgreSQL-backed MVP artifact store and avoids introducing an object-storage service before a real scale requirement exists.
+The GitHub source resolver allows up to 10 MB of declared source content and 500 file references, while the persistence boundary applies a stricter 10 MB total artifact ceiling that includes canonicalized manifest bytes and UTF-8 source files. Individual files are limited to 2 MB. This text-only, bounded MVP is small enough for a straightforward PostgreSQL-backed artifact store and avoids introducing an object-storage service before a real scale requirement exists. Binary payloads require a byte-oriented storage adapter and are not silently decoded as text.
 
 ## Decision
 
