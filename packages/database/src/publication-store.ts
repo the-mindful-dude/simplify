@@ -1,0 +1,359 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { and, asc, eq } from 'drizzle-orm';
+
+import type { Database } from './client.js';
+import { assetPublicationFiles, assetPublications } from './schema.js';
+
+const MAX_FILES = 500;
+const MAX_FILE_BYTES = 2_000_000;
+const MAX_ARTIFACT_BYTES = 10_000_000;
+const SHA_PATTERN = /^[0-9a-f]{40,64}$/i;
+
+export interface PublicationSourceProvenance {
+  readonly accountConnectionId: string;
+  readonly repositoryId: string;
+  readonly owner: string;
+  readonly name: string;
+  readonly url: string;
+  readonly requestedRef: string;
+  readonly commitSha: string;
+}
+
+export interface PublicationFileCandidate {
+  readonly path: string;
+  readonly content: string;
+  readonly integrity: string;
+  readonly size: number;
+}
+
+export interface AssetPublicationCandidate {
+  readonly id?: string;
+  readonly organizationId: string;
+  readonly assetId: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly actorUserId: string;
+  readonly source: PublicationSourceProvenance;
+  readonly manifestPath: string;
+  readonly manifest: Readonly<Record<string, unknown>>;
+  readonly files: readonly PublicationFileCandidate[];
+  readonly publishedAt?: string;
+}
+
+export interface StoredPublicationFile {
+  readonly path: string;
+  readonly content: string;
+  readonly integrity: string;
+  readonly size: number;
+}
+
+export interface StoredAssetPublication {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly assetId: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly actorUserId: string;
+  readonly source: PublicationSourceProvenance;
+  readonly manifestPath: string;
+  readonly manifest: Readonly<Record<string, unknown>>;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+  readonly files: readonly StoredPublicationFile[];
+}
+
+export type PublishAssetVersionResult =
+  | { readonly status: 'created'; readonly publication: StoredAssetPublication }
+  | { readonly status: 'already_published'; readonly publication: StoredAssetPublication }
+  | { readonly status: 'version_conflict'; readonly existing: StoredAssetPublication };
+
+export interface PublicationStore {
+  publish(candidate: AssetPublicationCandidate): Promise<PublishAssetVersionResult>;
+  getVersion(
+    organizationId: string,
+    assetId: string,
+    version: string,
+  ): Promise<StoredAssetPublication | undefined>;
+}
+
+function requireText(value: string, field: string, maxLength = 2048): string {
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maxLength) {
+    throw new Error(`Invalid publication field: ${field}.`);
+  }
+  return value.trim();
+}
+
+function assertSafeRelativePath(path: string, field: string): void {
+  if (
+    path.length === 0 ||
+    path.length > 512 ||
+    path.startsWith('/') ||
+    path.includes('\\\\') ||
+    /^[A-Za-z]:/.test(path) ||
+    path.split('/').some((part) => part.length === 0 || part === '.' || part === '..') ||
+    Array.from(path).some((character) => character.charCodeAt(0) < 0x20 || character.charCodeAt(0) === 0x7f)
+  ) {
+    throw new Error(`Unsafe ${field} path.`);
+  }
+}
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+    .join(',')}}`;
+}
+
+function sha256(value: string | Buffer): string {
+  return `sha256-${createHash('sha256').update(value).digest('base64')}`;
+}
+
+function normalizeCandidate(candidate: AssetPublicationCandidate) {
+  const organizationId = requireText(candidate.organizationId, 'organizationId');
+  const assetId = requireText(candidate.assetId, 'assetId', 256);
+  const version = requireText(candidate.version, 'version', 128);
+  const publisher = requireText(candidate.publisher, 'publisher', 256);
+  const actorUserId = requireText(candidate.actorUserId, 'actorUserId', 256);
+  const source = {
+    accountConnectionId: requireText(candidate.source.accountConnectionId, 'accountConnectionId'),
+    repositoryId: requireText(candidate.source.repositoryId, 'repositoryId', 128),
+    owner: requireText(candidate.source.owner, 'repository owner', 256),
+    name: requireText(candidate.source.name, 'repository name', 256),
+    url: requireText(candidate.source.url, 'repository URL', 2048),
+    requestedRef: requireText(candidate.source.requestedRef, 'requested ref', 255),
+    commitSha: requireText(candidate.source.commitSha, 'commit SHA', 64).toLowerCase(),
+  };
+  if (!SHA_PATTERN.test(source.commitSha)) {
+    throw new Error('A publication must retain a full immutable Git commit SHA.');
+  }
+
+  const manifestPath = requireText(candidate.manifestPath, 'manifestPath', 512);
+  assertSafeRelativePath(manifestPath, 'manifest');
+  if (!manifestPath.endsWith('.json')) throw new Error('The asset manifest path must end in .json.');
+
+  const manifest = JSON.parse(JSON.stringify(candidate.manifest)) as Record<string, unknown>;
+  if (
+    !manifest ||
+    Array.isArray(manifest) ||
+    typeof manifest !== 'object' ||
+    manifest.id !== assetId ||
+    manifest.version !== version ||
+    manifest.publisher !== publisher
+  ) {
+    throw new Error('Publication identity and publisher must match the validated asset manifest.');
+  }
+
+  if (!Array.isArray(candidate.files) || candidate.files.length === 0 || candidate.files.length > MAX_FILES) {
+    throw new Error(`A publication must contain 1 to ${MAX_FILES} source files.`);
+  }
+
+  const seen = new Set<string>();
+  let sourceBytes = 0;
+  const files = candidate.files.map((file) => {
+    const path = requireText(file.path, 'file path', 512);
+    assertSafeRelativePath(path, 'source file');
+    if (seen.has(path)) throw new Error(`Duplicate publication source path: ${path}.`);
+    seen.add(path);
+    if (typeof file.content !== 'string') throw new Error(`Source file ${path} must be UTF-8 text.`);
+    const bytes = Buffer.from(file.content, 'utf8');
+    if (bytes.byteLength > MAX_FILE_BYTES) {
+      throw new Error(`Source file ${path} exceeds the 2 MB per-file limit.`);
+    }
+    const integrity = sha256(bytes);
+    if (file.integrity !== integrity || file.size !== bytes.byteLength) {
+      throw new Error(`Source file integrity metadata does not match its content: ${path}.`);
+    }
+    sourceBytes += bytes.byteLength;
+    return { path, content: file.content, integrity, size: bytes.byteLength };
+  });
+
+  const manifestBytes = Buffer.byteLength(canonicalJson(manifest), 'utf8');
+  const artifactSize = manifestBytes + sourceBytes;
+  if (artifactSize > MAX_ARTIFACT_BYTES) {
+    throw new Error('The immutable publication artifact exceeds the 10 MB storage limit.');
+  }
+
+  const artifactIntegrity = sha256(
+    canonicalJson({
+      manifestPath,
+      manifest,
+      files: [...files]
+        .sort((left, right) => left.path.localeCompare(right.path))
+        .map(({ path, integrity, size }) => ({ path, integrity, size })),
+    }),
+  );
+
+  const publishedAt = candidate.publishedAt ? new Date(candidate.publishedAt) : new Date();
+  if (Number.isNaN(publishedAt.getTime())) throw new Error('Invalid publication timestamp.');
+
+  return {
+    id: candidate.id ? requireText(candidate.id, 'publication id', 128) : randomUUID(),
+    organizationId,
+    assetId,
+    version,
+    publisher,
+    actorUserId,
+    source,
+    manifestPath,
+    manifest,
+    files,
+    artifactIntegrity,
+    artifactSize,
+    publishedAt,
+  };
+}
+
+function toStoredPublication(
+  row: typeof assetPublications.$inferSelect,
+  fileRows: readonly (typeof assetPublicationFiles.$inferSelect)[],
+): StoredAssetPublication {
+  const files = fileRows
+    .sort((left, right) => left.position - right.position)
+    .map((file) => {
+      const size = Buffer.byteLength(file.content, 'utf8');
+      if (size !== file.size || sha256(Buffer.from(file.content, 'utf8')) !== file.integrity) {
+        throw new Error(`Stored publication artifact failed integrity verification: ${file.path}.`);
+      }
+      return {
+        path: file.path,
+        content: file.content,
+        integrity: file.integrity,
+        size: file.size,
+      };
+    });
+
+  return {
+    id: row.id,
+    organizationId: row.organizationId,
+    assetId: row.assetId,
+    version: row.version,
+    publisher: row.publisher,
+    actorUserId: row.actorUserId,
+    source: {
+      accountConnectionId: row.accountConnectionId,
+      repositoryId: row.repositoryId,
+      owner: row.repositoryOwner,
+      name: row.repositoryName,
+      url: row.repositoryUrl,
+      requestedRef: row.requestedRef,
+      commitSha: row.commitSha,
+    },
+    manifestPath: row.manifestPath,
+    manifest: row.manifest,
+    artifactIntegrity: row.artifactIntegrity,
+    artifactSize: row.artifactSize,
+    publishedAt: row.publishedAt.toISOString(),
+    files,
+  };
+}
+
+export function createPostgresPublicationStore(database: Database): PublicationStore {
+  async function loadVersion(
+    executor: Database,
+    organizationId: string,
+    assetId: string,
+    version: string,
+  ): Promise<StoredAssetPublication | undefined> {
+    const [row] = await executor
+      .select()
+      .from(assetPublications)
+      .where(
+        and(
+          eq(assetPublications.organizationId, organizationId),
+          eq(assetPublications.assetId, assetId),
+          eq(assetPublications.version, version),
+        ),
+      )
+      .limit(1);
+    if (!row) return undefined;
+    const fileRows = await executor
+      .select()
+      .from(assetPublicationFiles)
+      .where(eq(assetPublicationFiles.publicationId, row.id))
+      .orderBy(asc(assetPublicationFiles.position));
+    return toStoredPublication(row, fileRows);
+  }
+
+  return {
+    publish: async (candidate) => {
+      const value = normalizeCandidate(candidate);
+      return database.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(assetPublications)
+          .values({
+            id: value.id,
+            organizationId: value.organizationId,
+            assetId: value.assetId,
+            version: value.version,
+            publisher: value.publisher,
+            actorUserId: value.actorUserId,
+            accountConnectionId: value.source.accountConnectionId,
+            repositoryId: value.source.repositoryId,
+            repositoryOwner: value.source.owner,
+            repositoryName: value.source.name,
+            repositoryUrl: value.source.url,
+            requestedRef: value.source.requestedRef,
+            commitSha: value.source.commitSha,
+            manifestPath: value.manifestPath,
+            manifest: value.manifest,
+            artifactIntegrity: value.artifactIntegrity,
+            artifactSize: value.artifactSize,
+            publishedAt: value.publishedAt,
+          })
+          .onConflictDoNothing({
+            target: [
+              assetPublications.organizationId,
+              assetPublications.assetId,
+              assetPublications.version,
+            ],
+          })
+          .returning({ id: assetPublications.id });
+
+        if (inserted.length === 0) {
+          const existing = await loadVersion(
+            tx as unknown as Database,
+            value.organizationId,
+            value.assetId,
+            value.version,
+          );
+          if (!existing) throw new Error('Publication version conflict could not be resolved.');
+          if (
+            existing.artifactIntegrity === value.artifactIntegrity &&
+            existing.source.commitSha === value.source.commitSha &&
+            existing.source.repositoryId === value.source.repositoryId
+          ) {
+            return { status: 'already_published', publication: existing } as const;
+          }
+          return { status: 'version_conflict', existing } as const;
+        }
+
+        await tx.insert(assetPublicationFiles).values(
+          value.files.map((file, position) => ({
+            id: randomUUID(),
+            publicationId: value.id,
+            path: file.path,
+            content: file.content,
+            integrity: file.integrity,
+            size: file.size,
+            position,
+          })),
+        );
+
+        const publication = await loadVersion(
+          tx as unknown as Database,
+          value.organizationId,
+          value.assetId,
+          value.version,
+        );
+        if (!publication) throw new Error('The publication was not visible after insertion.');
+        return { status: 'created', publication } as const;
+      });
+    },
+    getVersion: (organizationId, assetId, version) =>
+      loadVersion(database, organizationId, assetId, version),
+  };
+}
