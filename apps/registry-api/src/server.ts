@@ -6,6 +6,7 @@ import {
   createGitHubAppClient,
   GitHubInstallationStateService,
   GitHubAccountConnectionService,
+  GitHubPublicationSourceService,
   loadGitHubAppConfig,
 } from '@simplify-dev/github';
 import {
