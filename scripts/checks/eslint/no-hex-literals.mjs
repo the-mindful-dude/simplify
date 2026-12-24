@@ -1,5 +1,5 @@
 /**
- * Report-only ESLint rule for I-F1.1 / ADR-003 / ADR-014.
+ * ESLint rule for ADR-003 / ADR-014, enforced at error severity by T-022.
  *
  * Flags literal hex colours (3, 4, 6 or 8 digits) in component source so they
  * can be replaced with semantic --sd-* design tokens. Token sources are not

@@ -1,0 +1,29 @@
+{
+  "name": "@simplify-dev/server-persistence",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config ../../vitest.shared.ts --passWithNoTests",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@simplify-dev/database": "workspace:*",
+    "@simplify-dev/github": "workspace:*",
+    "@simplify-dev/organizations": "workspace:*"
+  }
+}

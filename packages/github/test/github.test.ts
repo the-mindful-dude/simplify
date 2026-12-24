@@ -39,10 +39,18 @@ class FakeAppClient implements GitHubAppClient {
 
   async getInstallation(): Promise<{
     installationId: number;
+    accountId: string;
+    accountType: 'User' | 'Organization';
     account: string;
     suspended: boolean;
   }> {
-    return { installationId: 1, account: 'simplify-dev', suspended: false };
+    return {
+      installationId: 1,
+      accountId: '100',
+      accountType: 'Organization',
+      account: 'simplify-dev',
+      suspended: false,
+    };
   }
 
   async listInstallationRepositories(): Promise<GitHubRepositorySummary[]> {
@@ -78,6 +86,25 @@ class FakeAppClient implements GitHubAppClient {
       );
     }
     return sha;
+  }
+
+  async getCommitSha(
+    _installationId: number,
+    owner: string,
+    name: string,
+    ref: string,
+  ): Promise<string> {
+    return this.getLatestCommitSha(_installationId, owner, name, ref);
+  }
+
+  async getRepositoryFile(
+    _installationId: number,
+    owner: string,
+    name: string,
+    path: string,
+    _commitSha: string,
+  ): Promise<string> {
+    return JSON.stringify({ owner, name, path });
   }
 
   async getAuthenticatedUser(): Promise<{

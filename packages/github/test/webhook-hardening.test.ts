@@ -96,7 +96,7 @@ describe('atomic delivery claims', () => {
       deliveryId: 'store-claim-1',
       event: 'push',
       receivedAt: '2026-01-01T00:00:00.000Z',
-      status: 'processed',
+      status: 'processing',
     } as const;
 
     const results = await Promise.all([
@@ -106,6 +106,53 @@ describe('atomic delivery claims', () => {
     ]);
     expect(results.filter((claimed) => claimed)).toHaveLength(1);
     expect(await store.get(record.deliveryId)).toEqual(record);
+  });
+
+  it('allows a failed delivery to be retried and completed', async () => {
+    const deliveryStore = new InMemoryWebhookDeliveryStore();
+    let attempts = 0;
+    const eventHandlers: WebhookEventPort = {
+      async onRepositoryLifecycle() {
+        attempts += 1;
+        if (attempts === 1) throw new Error('temporary sink failure');
+      },
+    };
+    const { handle } = createGitHubWebhookHandler({
+      secret,
+      deliveryStore,
+      eventHandlers,
+    });
+    const body = JSON.stringify({ action: 'created', repository: { id: 42 } });
+    const deliveryHeaders = headers('repository', 'repository-retry-1', body);
+
+    await expect(handle(body, deliveryHeaders)).rejects.toThrow('temporary sink failure');
+    expect(await deliveryStore.get('repository-retry-1')).toMatchObject({ status: 'failed' });
+    await expect(handle(body, deliveryHeaders)).resolves.toMatchObject({ status: 'processed' });
+    expect(await deliveryStore.get('repository-retry-1')).toMatchObject({ status: 'processed' });
+    expect(attempts).toBe(2);
+  });
+
+  it('reclaims an abandoned processing lease after five minutes', async () => {
+    const store = new InMemoryWebhookDeliveryStore();
+    const first = {
+      deliveryId: 'stale-claim-1',
+      event: 'push',
+      receivedAt: '2026-01-01T00:00:00.000Z',
+      status: 'processing',
+    } as const;
+    expect(await store.claim(first)).toBe(true);
+    expect(
+      await store.claim({
+        ...first,
+        receivedAt: '2026-01-01T00:04:59.000Z',
+      }),
+    ).toBe(false);
+    expect(
+      await store.claim({
+        ...first,
+        receivedAt: '2026-01-01T00:05:00.000Z',
+      }),
+    ).toBe(true);
   });
 
   it('processes only one of several concurrent duplicate deliveries', async () => {
@@ -130,6 +177,46 @@ describe('webhook lifecycle dispatch', () => {
   function handlerWith(port: WebhookEventPort, deliveryStore = new InMemoryWebhookDeliveryStore()) {
     return createGitHubWebhookHandler({ secret, deliveryStore, eventHandlers: port });
   }
+
+  it('does not classify branch creation as a stable release candidate', async () => {
+    const { handle } = createGitHubWebhookHandler({
+      secret,
+      deliveryStore: new InMemoryWebhookDeliveryStore(),
+    });
+    const body = JSON.stringify({ ref: 'main', ref_type: 'branch', action: 'created' });
+    const result = await handle(body, headers('create', 'branch-create-1', body));
+    expect(result.stableReleaseCandidate).toBe(false);
+    expect(result.action).toBeUndefined();
+  });
+
+  it('classifies only published non-draft, non-prerelease releases as stable', async () => {
+    const { handle } = createGitHubWebhookHandler({
+      secret,
+      deliveryStore: new InMemoryWebhookDeliveryStore(),
+    });
+    const published = JSON.stringify({
+      action: 'published',
+      release: { draft: false, prerelease: false },
+    });
+    const prerelease = JSON.stringify({
+      action: 'published',
+      release: { draft: false, prerelease: true },
+    });
+    const edited = JSON.stringify({
+      action: 'edited',
+      release: { draft: false, prerelease: false },
+    });
+
+    await expect(
+      handle(published, headers('release', 'release-published-1', published)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: true, action: 'release_published' });
+    await expect(
+      handle(prerelease, headers('release', 'release-prerelease-1', prerelease)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: false });
+    await expect(
+      handle(edited, headers('release', 'release-edited-1', edited)),
+    ).resolves.toMatchObject({ stableReleaseCandidate: false });
+  });
 
   it('dispatches a repository lifecycle event to the injected port', async () => {
     const port = new RecordingEventPort();
@@ -174,6 +261,29 @@ describe('webhook lifecycle dispatch', () => {
         installationId: 9,
         account: 'simplify-dev',
         repositoryIds: ['11'],
+      },
+    ]);
+  });
+
+  it('normalizes installation account id and type for lifecycle authorization', async () => {
+    const port = new RecordingEventPort();
+    const { handle } = handlerWith(port);
+    const body = JSON.stringify({
+      action: 'deleted',
+      installation: {
+        id: 9,
+        account: { id: 101, login: 'simplify-dev', type: 'Organization' },
+      },
+    });
+
+    await handle(body, headers('installation', 'installation-identity-1', body));
+
+    expect(port.installationEvents).toMatchObject([
+      {
+        installationId: 9,
+        account: 'simplify-dev',
+        accountId: '101',
+        accountType: 'Organization',
       },
     ]);
   });

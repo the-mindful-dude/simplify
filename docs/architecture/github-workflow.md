@@ -1,193 +1,124 @@
-# GitHub-First Library Workflow
+# GitHub-First Source and Publishing Workflow
 
-Status: Approved. Source of truth: `docs/MODEL.md`.
+Status: MVP architecture contract. Related implementation: [#17](https://github.com/the-mindful-dude/simplify/issues/17), [#19](https://github.com/the-mindful-dude/simplify/issues/19), [#15](https://github.com/the-mindful-dude/simplify/issues/15).
 
 ## 1. Purpose
 
-This document defines how libraries are created, maintained, validated, versioned, and
-published through GitHub.
+GitHub is the canonical source of truth for MVP source code, manifests and repository history. Simplify manages asset identity, organization ownership, validation, discovery, preview, publication records, immutable distribution and installation.
 
-## 2. Principles
+The GitHub integration is connected at the Simplify organization level. Repositories are not permanently linked as the organization's primary GitHub connection; they are selected as source targets for explicit validation and publication operations. A publication records its own repository and exact commit provenance.
 
-- GitHub is the canonical source of library source code and history.
-- simplify.dev owns registry metadata, discovery, validation, distribution, and
-  installation.
-- Developers must be able to continue using normal Git and GitHub workflows.
-- The core registry and asset model must not depend on GitHub-specific concepts.
-- Published versions must be immutable and reproducible.
+## 2. Organization-level GitHub connection
 
-## 3. Supported Library Creation Paths
+Each Simplify organization may connect one GitHub account identity as its GitHub integration. The connection represents the GitHub account context used to discover repositories and authorize operations on behalf of that Simplify organization.
 
-### 3.1 Connect an Existing Repository
+The GitHub account connection is distinct from:
 
-1. The developer installs or authorizes the simplify.dev GitHub App for selected
-   repositories.
-2. simplify.dev inspects the repository for `simplify/library.json` and asset manifests.
-3. If a manifest exists, simplify.dev validates the library structure.
-4. If no manifest exists, simplify.dev guides the developer through generating one without
-   overwriting existing project files.
-5. The developer configures library identity, description, license, maintainers, and
-   assets.
-6. The repository is associated with a simplify.dev library.
-7. The repository remains the canonical source of the implementation.
+- A user's GitHub OAuth identity used for sign-in.
+- Simplify organization membership and role permissions.
+- A GitHub App installation, which grants technical access to repositories within its installation scope.
+- A repository selected for an individual publication.
 
-### 3.2 Create a New Repository
+The connection record must include stable GitHub account identity, account type (user or organization), installation identity where applicable, granted permissions, connection status, linked-by actor, timestamps and revocation state. GitHub account access never grants Simplify organization membership or permissions.
 
-1. The developer starts from simplify.dev and selects an authorized owner.
-2. simplify.dev creates the repository through the GitHub App integration.
-3. simplify.dev initializes the repository with the library structure, root manifest,
-   README, contribution guidance, and an initial GitHub Actions workflow.
-4. The repository is connected to the new library record.
-5. Repository creation must be safely retryable without creating duplicate repositories or
-   libraries.
+One GitHub account connection belongs to one Simplify organization integration record. If the product later supports multiple connected GitHub accounts per Simplify organization, model that as an explicit collection rather than silently overloading this contract.
 
-## 4. Repository-to-Library Association
+## 3. Repository selection and source declarations
 
-- A repository is identified by a stable repository identity, not only by owner/name.
-- A repository must not be accidentally associated with conflicting library records.
-- Owner/name changes, transfers, visibility changes, deletion, and permission revocation
-  must be handled explicitly.
-- Repository metadata is separate from immutable published-version records.
-- Published versions must remain available when a repository becomes inaccessible.
+Repositories are discovered through the organization's connected GitHub account and authorized GitHub App installation. A repository is selected when an organization member initiates validation or publication. Selecting a repository for one operation does not create a permanent organization-to-repository ownership link.
 
-## 5. Version Mapping
+A selected repository must declare the library and asset manifests it offers through an explicit root library manifest or explicit manifest-path configuration. Simplify must not recursively scan repository contents for arbitrary manifests, infer installable assets from directory names or discover assets by walking a server filesystem.
 
-| GitHub concept           | simplify.dev concept                                         |
-| ------------------------ | ------------------------------------------------------------ |
-| Commit SHA               | Exact source state for a snapshot or release.                |
-| Branch push              | Development snapshot when branch synchronization is enabled. |
-| Git tag, e.g. `v1.2.0`   | Stable release candidate; must match the manifest version.   |
-| GitHub release           | Stable release marker and release-notes source.              |
-| Pull request             | Validation-only workflow; no publishing.                     |
-| Manual workflow dispatch | Explicit validation, synchronization, or publication.        |
+For a selected repository commit, ingestion:
 
-Rules:
+1. Reads the declared root manifest through GitHub.
+2. Validates the manifest.
+3. Reads only the asset manifest paths explicitly listed.
+4. Validates each asset manifest.
+5. Reads only file paths declared by those manifests, including implementation, documentation and preview content.
+6. Validates file presence, path safety, size and integrity.
+7. Records the result against the selected repository identity and exact commit SHA.
 
-- The tag `v1.2.0` must correspond to manifest version `1.2.0`.
-- A stable release must publish the exact commit associated with the tag or release.
-- Ordinary pushes must never create or replace stable versions.
-- Development snapshots must be distinguishable from stable releases and must not
-  interfere with stable version resolution.
-- Published versions are immutable. Corrections require a new version.
+The source repository may contain unrelated application files, build outputs, local tooling or other projects. Their presence does not make them registry assets.
 
-## 6. GitHub Actions as the Primary Automation Environment
+## 4. Explicit publishing and release workflow
 
-GitHub Actions is the primary automated validation and publishing environment.
+Publishing is an explicit organization-authorized operation initiated through Studio, the CLI, or a configured GitHub Actions workflow. Ordinary repository pushes do not automatically synchronize organization assets or mutate development state.
 
-Required workflows:
+A publication request identifies:
 
-- Pull request validation without publishing.
-- Validation on selected branch pushes.
-- Development snapshot synchronization.
-- Stable release publishing from tags or GitHub releases.
-- Manual workflow dispatch.
+- The Simplify organization and publisher namespace.
+- The selected GitHub repository by stable repository ID.
+- The exact commit SHA to validate and publish.
+- The declared library/asset manifest path or paths.
+- The requested asset/library version and visibility.
+- The actor and authorization context.
+- An optional tag, GitHub Release or CI run as release evidence.
 
-The workflow must:
+The pipeline must resolve every source read against the exact commit SHA, even when the request begins from a branch, tag or release reference. Mutable refs are resolved once; the resulting SHA is persisted and used for every subsequent read.
 
-- Use standard `actions/checkout`; do not implement a custom Git checkout engine.
-- Use full history when tag or commit information is required.
-- Install the simplify.dev CLI or publishing Action through a versioned, stable interface.
-- Run without interactive prompts.
-- Document required permissions and secrets.
-- Be usable in repositories not created through simplify.dev.
-- Fail clearly with actionable diagnostics.
+Publishing must:
 
-Forked pull request workflows must not have access to publishing credentials and must not
-publish stable or development versions.
+- Verify current Simplify organization permission and connected GitHub account authorization.
+- Verify the GitHub App installation can access the selected repository.
+- Fetch only explicitly declared manifests and files.
+- Validate schemas, dependencies, compatibility, documentation and preview declarations.
+- Record actionable validation failures and safely retry transient provider errors.
+- Build or store immutable artifacts and compute content integrity metadata.
+- Create an immutable publication record with repository ID, owner/name snapshot, commit SHA, manifest paths, release reference, actor and timestamps.
+- Reject an attempt to replace an existing immutable version; corrections require a new version.
 
-## 7. Development Synchronization vs Stable Publishing
+A GitHub Release or tag may initiate the same pipeline only when the organization has explicitly configured that repository/ref as a publication source and the event can be mapped to an authorized publication policy. The event itself does not bypass organization authorization or validation.
 
-### 7.1 Development Synchronization
+## 5. Source of truth and derived registry data
 
-- Enabled per configured branch.
-- Produces a snapshot associated with repository, branch, and exact commit SHA.
-- Must be idempotent for repeated synchronization of the same commit.
-- Must not replace or masquerade as a stable version.
-- Can be disabled by the developer.
+For the MVP:
 
-### 7.2 Stable Release Publishing
+- GitHub source files and history are authoritative.
+- The exact source commit is the immutable source input for a validation or publication operation.
+- Simplify's catalog, search index, validation records, preview artifacts and distribution artifacts are derived data.
+- Derived data retains organization ID, GitHub account connection ID, repository ID, manifest paths, source commit SHA and content integrity.
+- A published version remains retrievable even if its repository is later renamed, transferred, deleted, disconnected or made inaccessible, subject to legal and security policies.
 
-- Triggered by Git tag, GitHub release, or explicit manual publication.
-- Validates the full library, all assets, dependencies, files, and version consistency.
-- Builds an immutable publication artifact.
-- Records repository identity, commit SHA, tag/release, version, timestamp, validation
-  results, and artifact integrity.
-- Prevents duplicate or conflicting releases.
-- Supports deprecation or withdrawal of compromised or invalid releases.
+Simplify must not serve the current state of a repository as if it were an older published version.
 
-## 8. Manual Triggers
+## 6. Version mapping
 
-Developers may manually trigger:
+| GitHub object or action                       | Simplify behavior                                                                                                           |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Organization GitHub account connection        | Establishes account context for repository discovery and authorization; does not bind every repository to the organization. |
+| Repository selection                          | Selects a source target for a specific validation or publication operation.                                                 |
+| Branch, tag or release reference              | Input reference resolved to an immutable commit SHA.                                                                        |
+| Commit SHA                                    | Identifies the exact source state used by validation or publication.                                                        |
+| Explicit publish request                      | Runs the authorized validation and immutable publication pipeline.                                                          |
+| Configured GitHub Release event               | May initiate publication only under an explicit organization publication configuration.                                     |
+| Ordinary push                                 | No automatic registry synchronization or publication.                                                                       |
+| Pull request                                  | Optional validation only when explicitly configured; never stable publication by default.                                   |
+| Repository rename/transfer                    | Updates account/repository discovery metadata; historical publication provenance remains unchanged.                         |
+| Account disconnect or installation revocation | Blocks future discovery and publication; does not invalidate existing immutable releases.                                   |
 
-- Validation.
-- Development synchronization.
-- Stable publication.
-- Retry of a failed operation.
+## 7. GitHub Actions
 
-Manual operations must use the same validation and publishing pipeline as automated ones
-and must be safe to retry without creating duplicates.
+GitHub Actions may be used as a primary automation environment, but it must invoke the same authorized publication contract as Studio and CLI.
 
-## 9. GitHub App Role
+Required workflow capabilities include pull-request validation when configured, explicit versioned publication, and manual retry/dispatch. Workflows must use least-privilege permissions, never expose publication credentials to untrusted forked pull requests, and pin publication to the resolved commit SHA. A repository workflow cannot create an organization connection or bypass Simplify authorization.
 
-The GitHub App is responsible for:
+## 8. GitHub App and webhooks
 
-- GitHub account authorization.
-- Repository discovery and selection.
-- Repository-to-library association.
-- Repository metadata synchronization.
-- Commit, tag, and release tracking.
-- Webhook event processing.
-- Publishing workflow coordination.
-- Installation token generation and expiration handling.
-- Repository access and permission management.
+The GitHub App is responsible for account installation authorization, repository discovery, repository metadata, installation tokens and relevant webhooks.
 
-The App must request only the minimum required permissions. Credentials and installation
-tokens must never be exposed to browser clients or logs. Developers must be able to revoke
-access through GitHub.
+Webhook processing must verify signatures, validate installation and repository identity, resolve the organization account connection, process deliveries idempotently, handle retries and out-of-order events, bound payload sizes and processing time, and avoid logging credentials or private payload content.
 
-## 10. CLI Role
+Webhooks may update connection health, repository metadata and explicitly configured release triggers. Ordinary push webhooks must not trigger asset synchronization by default.
 
-The CLI is responsible for local and CI workflows:
+GitHub OAuth sign-in and GitHub App installation authorization are distinct. Reusing an application registration does not merge those responsibilities.
 
-- Initializing and validating library projects.
-- Creating assets and manifests.
-- Building library artifacts.
-- Publishing libraries when authorized.
-- Inspecting library metadata.
-- Running the same validation rules used by CI.
+## 9. CLI and authoring
 
-The CLI must not depend on the web application's internal code.
+The CLI provides local project authoring, manifest validation, library building, installation and authorized publishing. It reads source files from the developer's project when explicitly building or validating that project; this is not production registry discovery.
 
-## 11. Fallback Publishing Without GitHub
+A developer may select an existing GitHub repository and commit as the source for a publish operation. The CLI must not create a permanent organization/repository link as a side effect of publishing. No special repository type is required.
 
-GitHub is the primary and recommended path. A future fallback may support direct CLI
-publishing or other Git hosting providers. Any fallback must use the same:
+## 10. Future providers
 
-- Library manifest.
-- Validation rules.
-- Versioning model.
-- Registry publishing contracts.
-
-The registry's fundamental asset model must not require GitHub.
-
-## 12. Security Requirements
-
-- Treat repository contents and workflows as untrusted input.
-- Never execute arbitrary repository code during registry ingestion.
-- Verify webhook signatures and validate payloads.
-- Store webhook delivery identifiers and make handlers idempotent.
-- Handle retries and out-of-order delivery safely.
-- Verify repository identity and source commit before accepting a publication.
-- Restrict stable publishing to trusted tags, releases, or explicitly authorized workflows.
-- Record publisher identity and provenance for auditing.
-- Prevent unauthorized users from taking ownership of a library through repository changes.
-
-## 13. Acceptance Criteria
-
-- Both library creation paths are defined.
-- Repository identity, association, and lifecycle handling are defined.
-- Branch, commit, tag, and release mapping is explicit.
-- GitHub Actions responsibilities and security boundaries are explicit.
-- Development snapshots and stable releases are clearly separated.
-- The GitHub App and CLI roles are explicit.
-- A non-GitHub fallback path is possible without changing the core asset model.
+The MVP uses GitHub as its source adapter. The core asset contract must not require GitHub-specific fields or SDK types. Future providers may implement the same source interface without changing asset identity, recipe composition, registry queries or CLI installation semantics.

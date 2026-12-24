@@ -4,17 +4,50 @@ import {
   createGitHubWebhookHandler,
   GitHubIntegrationError,
   InMemoryWebhookDeliveryStore,
+  buildGitHubAppInstallationUrl,
   loadWebhookReceiverConfig,
 } from '@simplify-dev/github';
-import type { WebhookDeliveryStore, WebhookEventPort } from '@simplify-dev/github';
+import type {
+  GitHubAccountConnectionService,
+  GitHubInstallationStateService,
+  WebhookDeliveryStore,
+  WebhookEventPort,
+} from '@simplify-dev/github';
+import {
+  createOrganizationStore,
+  createWebhookDeliveryStore,
+} from '@simplify-dev/server-persistence/server';
+import type { PublishAssetVersionResult } from '@simplify-dev/server-persistence/server';
+import type { PublishAssetRequest } from './publication-workflow.js';
+import {
+  ORGANIZATION_PERMISSIONS,
+  OrganizationMembershipService,
+} from '@simplify-dev/organizations';
+
+import {
+  createSessionTokenVerifier,
+  loadSessionTokenConfig,
+  SessionAuthenticationError,
+} from './auth.js';
 
 export const MAX_PAYLOAD_BYTES = 1_000_000;
 
 export interface CreateRequestHandlerOptions {
-  /** Defaults to `process.env`; injectable so the webhook-only path is testable. */
+  /** Defaults to process.env; injectable so the webhook-only path is testable. */
   readonly env?: NodeJS.ProcessEnv;
   readonly deliveryStore?: WebhookDeliveryStore;
   readonly eventHandlers?: WebhookEventPort;
+  readonly sessionVerifier?: (token: string) => Promise<{ readonly userId: string }>;
+  readonly membershipService?: Pick<OrganizationMembershipService, 'authorizeMany'>;
+  readonly githubAccountService?: Pick<
+    GitHubAccountConnectionService,
+    'inspect' | 'disconnect' | 'listRepositories'
+  > &
+    Partial<Pick<GitHubAccountConnectionService, 'connectInstallation'>>;
+  readonly installationStateService?: Pick<GitHubInstallationStateService, 'create' | 'consume'>;
+  readonly publicationWorkflow?: {
+    publish(request: PublishAssetRequest): Promise<PublishAssetVersionResult>;
+  };
 }
 
 interface ErrorMapping {
@@ -63,13 +96,10 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
     let overflowed = false;
 
     request.on('data', (chunk: Buffer) => {
-      if (overflowed) {
-        return;
-      }
+      if (overflowed) return;
       length += chunk.length;
       if (length > MAX_PAYLOAD_BYTES) {
         overflowed = true;
-        // Stop buffering but keep the socket writable so the 400 can be sent.
         request.pause();
         reject(
           new GitHubIntegrationError(
@@ -82,14 +112,10 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
       chunks.push(chunk);
     });
     request.on('end', () => {
-      if (!overflowed) {
-        resolve(Buffer.concat(chunks));
-      }
+      if (!overflowed) resolve(Buffer.concat(chunks));
     });
     request.on('error', (error: unknown) => {
-      if (!overflowed) {
-        reject(error);
-      }
+      if (!overflowed) reject(error);
     });
   });
 }
@@ -97,14 +123,45 @@ function collectBody(request: IncomingMessage): Promise<Buffer> {
 /**
  * Builds the HTTP request handler for the registry API.
  *
- * Webhook ingestion intentionally depends only on the webhook secret; full
- * GitHub App credentials are still required by `loadGitHubAppConfig` for any
- * authenticated API action.
+ * Production webhook ingestion requires DATABASE_URL unless a durable store is
+ * injected explicitly. The in-memory adapter remains available for isolated
+ * local development and tests only.
  */
 export function createRequestHandler(options: CreateRequestHandlerOptions = {}) {
   const env = options.env ?? process.env;
-  const deliveryStore = options.deliveryStore ?? new InMemoryWebhookDeliveryStore();
+  if (!options.deliveryStore && env.NODE_ENV === 'production' && !env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required for durable production webhook delivery tracking.');
+  }
+
+  const deliveryStore =
+    options.deliveryStore ??
+    (env.DATABASE_URL
+      ? createWebhookDeliveryStore(env.DATABASE_URL)
+      : new InMemoryWebhookDeliveryStore());
   let handler: ReturnType<typeof createGitHubWebhookHandler> | undefined;
+  let sessionVerifier = options.sessionVerifier;
+  let membershipService = options.membershipService;
+  const githubAccountService = options.githubAccountService;
+  const installationStateService = options.installationStateService;
+  const publicationWorkflow = options.publicationWorkflow;
+
+  function resolveSessionVerifier() {
+    if (!sessionVerifier) {
+      sessionVerifier = createSessionTokenVerifier(loadSessionTokenConfig(env));
+    }
+    return sessionVerifier;
+  }
+
+  function resolveMembershipService() {
+    if (!membershipService) {
+      if (!env.DATABASE_URL)
+        throw new Error('DATABASE_URL is required for organization authorization.');
+      membershipService = new OrganizationMembershipService({
+        store: createOrganizationStore(env.DATABASE_URL),
+      });
+    }
+    return membershipService;
+  }
 
   function resolveHandler() {
     if (!handler) {
@@ -129,6 +186,428 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
+    const accessMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/access(?:\?.*)?$/);
+    if (accessMatch && request.method === 'GET') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(accessMatch[1]!);
+        const service = resolveMembershipService();
+        const decisions = await service.authorizeMany(
+          { organizationId, userId: identity.userId },
+          ORGANIZATION_PERMISSIONS,
+        );
+        const membership = decisions.find((decision) => decision.membership)?.membership;
+        if (!membership) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        const permissions = Object.fromEntries(
+          decisions.map((decision) => [decision.permission, decision.allowed]),
+        );
+        sendJson(response, 200, {
+          organizationId,
+          membership: { role: membership.role, status: membership.status },
+          permissions,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        sendJson(response, 503, { error: 'organization_authorization_unavailable' });
+        return;
+      }
+    }
+
+    const publicationMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/);
+    if (publicationMatch && request.method === 'POST') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(publicationMatch[1]!);
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          ['assets.publish'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        if (!publicationWorkflow) {
+          sendJson(response, 503, { error: 'publication_service_unavailable' });
+          return;
+        }
+
+        let payload: unknown;
+        try {
+          payload = JSON.parse((await collectBody(request)).toString('utf8'));
+        } catch (error) {
+          if (error instanceof GitHubIntegrationError && error.code === 'payload_too_large') {
+            sendJson(response, 413, { error: 'publication_request_too_large' }, true);
+            response.once('finish', () => request.destroy());
+            return;
+          }
+          sendJson(response, 400, { error: 'publication_request_invalid' });
+          return;
+        }
+
+        const fields = [
+          'accountConnectionId',
+          'repositoryId',
+          'owner',
+          'name',
+          'ref',
+          'manifestPath',
+        ] as const;
+        if (
+          !payload ||
+          typeof payload !== 'object' ||
+          Array.isArray(payload) ||
+          Object.keys(payload).some((key) => !fields.includes(key as (typeof fields)[number])) ||
+          fields.some(
+            (field) =>
+              typeof (payload as Record<string, unknown>)[field] !== 'string' ||
+              ((payload as Record<string, string>)[field] as string).trim().length === 0,
+          )
+        ) {
+          sendJson(response, 400, { error: 'publication_request_invalid' });
+          return;
+        }
+
+        const result = await publicationWorkflow.publish({
+          organizationId,
+          actorId: identity.userId,
+          ...(payload as Omit<PublishAssetRequest, 'organizationId' | 'actorId'>),
+        });
+        response.setHeader('Cache-Control', 'private, no-store');
+        if (result.status === 'version_conflict') {
+          sendJson(response, 409, {
+            error: 'asset_version_conflict',
+            existing: {
+              id: result.existing.id,
+              assetId: result.existing.assetId,
+              version: result.existing.version,
+              artifactIntegrity: result.existing.artifactIntegrity,
+              publishedAt: result.existing.publishedAt,
+            },
+          });
+          return;
+        }
+
+        const publication = result.publication;
+        sendJson(response, result.status === 'created' ? 201 : 200, {
+          status: result.status,
+          publication: {
+            id: publication.id,
+            organizationId: publication.organizationId,
+            assetId: publication.assetId,
+            version: publication.version,
+            publisher: publication.publisher,
+            artifactIntegrity: publication.artifactIntegrity,
+            artifactSize: publication.artifactSize,
+            publishedAt: publication.publishedAt,
+            source: {
+              repositoryId: publication.source.repositoryId,
+              owner: publication.source.owner,
+              name: publication.source.name,
+              url: publication.source.url,
+              requestedRef: publication.source.requestedRef,
+              commitSha: publication.source.commitSha,
+            },
+          },
+        });
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        if (error instanceof GitHubIntegrationError) {
+          const status =
+            error.code === 'account_connection_not_found' ||
+            error.code === 'repository_not_found' ||
+            error.code === 'repository_file_not_found'
+              ? 404
+              : error.code === 'account_connection_inactive' ||
+                  error.code === 'installation_suspended'
+                ? 409
+                : error.code === 'manifest_path_invalid' ||
+                    error.code === 'repository_ref_not_found' ||
+                    error.code === 'repository_file_invalid' ||
+                    error.code === 'payload_invalid'
+                  ? 400
+                  : error.code === 'payload_too_large'
+                    ? 413
+                    : 503;
+          sendJson(response, status, {
+            error:
+              status === 503 ? 'publication_service_unavailable' : 'publication_source_invalid',
+          });
+          return;
+        }
+        sendJson(response, 503, { error: 'publication_service_unavailable' });
+      }
+      return;
+    }
+
+    const callbackMatch = url?.match(/^\/github\/installation\/callback(?:\?.*)?$/);
+    if (callbackMatch && request.method === 'GET') {
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.setHeader('Referrer-Policy', 'no-referrer');
+      const callbackUrl = new URL(url!, 'http://registry-api.local');
+      const state = callbackUrl.searchParams.get('state') ?? '';
+      const installationId = Number(callbackUrl.searchParams.get('installation_id'));
+      const setupAction = callbackUrl.searchParams.get('setup_action');
+      if (!installationStateService || !githubAccountService?.connectInstallation) {
+        sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
+        return;
+      }
+      try {
+        // Validate untrusted callback parameters before consuming the one-time
+        // capability. A malformed callback must not invalidate a legitimate
+        // in-flight installation attempt.
+        if (
+          !Number.isSafeInteger(installationId) ||
+          installationId <= 0 ||
+          (setupAction !== 'install' && setupAction !== 'update')
+        ) {
+          sendJson(response, 400, { error: 'github_installation_callback_invalid' });
+          return;
+        }
+        const pending = await installationStateService.consume(state);
+        if (!pending) {
+          sendJson(response, 400, { error: 'github_installation_state_invalid_or_expired' });
+          return;
+        }
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId: pending.organizationId, userId: pending.userId },
+          ['github.account.connect'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        const connection = await githubAccountService.connectInstallation(
+          pending.organizationId,
+          installationId,
+        );
+        response.setHeader('Cache-Control', 'private, no-store');
+        sendJson(response, 200, {
+          connected: true,
+          connection: {
+            id: connection.id,
+            organizationId: connection.organizationId,
+            accountLogin: connection.accountLogin,
+            accountType: connection.accountType,
+            status: connection.status,
+            connectedAt: connection.connectedAt,
+          },
+        });
+      } catch (error) {
+        if (error instanceof GitHubIntegrationError) {
+          const status =
+            error.code === 'installation_suspended'
+              ? 409
+              : error.code === 'installation_not_found'
+                ? 404
+                : error.code === 'account_mismatch'
+                  ? 409
+                  : 503;
+          sendJson(response, status, { error: 'github_installation_connection_failed' });
+          return;
+        }
+        sendJson(response, 503, { error: 'github_installation_connection_failed' });
+      }
+      return;
+    }
+
+    const startMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/github\/installation(?:\?.*)?$/);
+    if (startMatch && request.method === 'POST') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+      if (!installationStateService || !githubAccountService?.connectInstallation) {
+        sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
+        return;
+      }
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(startMatch[1]!);
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          ['github.account.connect'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        const appSlug = env.GITHUB_APP_SLUG?.trim();
+        if (!appSlug) {
+          sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
+          return;
+        }
+        const state = await installationStateService.create({
+          organizationId,
+          userId: identity.userId,
+        });
+        response.setHeader('Cache-Control', 'private, no-store');
+        sendJson(response, 200, { installationUrl: buildGitHubAppInstallationUrl(appSlug, state) });
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        sendJson(response, 503, { error: 'github_installation_flow_unavailable' });
+      }
+      return;
+    }
+
+    const githubMatch = url?.match(
+      /^\/v1\/organizations\/([^/?]+)\/github\/(connection|repositories)(?:\?.*)?$/,
+    );
+    if (githubMatch && (request.method === 'GET' || request.method === 'DELETE')) {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(githubMatch[1]!);
+        const resource = githubMatch[2]!;
+        const permission =
+          request.method === 'DELETE' ? 'github.account.disconnect' : 'github.account.read';
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          [permission],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        if (!githubAccountService) {
+          sendJson(response, 503, { error: 'github_account_integration_unavailable' });
+          return;
+        }
+
+        response.setHeader('Cache-Control', 'private, no-store');
+        if (resource === 'connection' && request.method === 'GET') {
+          const connection = await githubAccountService.inspect(organizationId);
+          sendJson(response, 200, {
+            connection: {
+              id: connection.id,
+              organizationId: connection.organizationId,
+              accountLogin: connection.accountLogin,
+              accountType: connection.accountType,
+              status: connection.status,
+              connectedAt: connection.connectedAt,
+              updatedAt: connection.updatedAt,
+              ...(connection.disconnectedAt ? { disconnectedAt: connection.disconnectedAt } : {}),
+            },
+          });
+          return;
+        }
+        if (resource === 'repositories' && request.method === 'GET') {
+          const repositories = await githubAccountService.listRepositories(organizationId);
+          sendJson(response, 200, {
+            repositories: repositories.map((repository) => ({
+              repositoryId: repository.repositoryId,
+              owner: repository.owner,
+              name: repository.name,
+              fullName: repository.fullName,
+              url: repository.url,
+              defaultBranch: repository.defaultBranch,
+              visibility: repository.visibility,
+            })),
+          });
+          return;
+        }
+        if (resource === 'connection' && request.method === 'DELETE') {
+          const connection = await githubAccountService.disconnect(organizationId);
+          sendJson(response, 200, {
+            disconnected: true,
+            connection: {
+              id: connection.id,
+              organizationId: connection.organizationId,
+              accountLogin: connection.accountLogin,
+              accountType: connection.accountType,
+              status: connection.status,
+              disconnectedAt: connection.disconnectedAt,
+            },
+          });
+          return;
+        }
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        if (error instanceof GitHubIntegrationError) {
+          if (error.code === 'account_connection_not_found') {
+            sendJson(response, 404, { error: 'github_account_not_connected' });
+            return;
+          }
+          if (error.code === 'account_connection_inactive') {
+            sendJson(response, 409, { error: 'github_account_connection_inactive' });
+            return;
+          }
+          sendJson(response, 503, { error: 'github_account_integration_unavailable' });
+          return;
+        }
+        sendJson(response, 503, { error: 'organization_authorization_unavailable' });
+        return;
+      }
+    }
+
     if (url === '/webhooks/github' && request.method === 'POST') {
       try {
         const body = await collectBody(request);
@@ -149,7 +628,6 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         const mapping = mapError(error);
         sendJson(response, mapping.status, { error: mapping.error }, mapping.payloadTooLarge);
         if (mapping.payloadTooLarge) {
-          // Tear down only after the response has been flushed to the socket.
           response.once('finish', () => request.destroy());
         }
         return;

@@ -24,7 +24,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@simplify-dev/github": "workspace:*"
+    "@simplify-dev/github": "workspace:*",
+    "@simplify-dev/server-persistence": "workspace:*",
+    "@simplify-dev/organizations": "workspace:*"
   },
   "publishConfig": {
     "access": "restricted"

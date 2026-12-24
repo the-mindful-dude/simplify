@@ -24,8 +24,6 @@ export interface WebhookResult {
   readonly action?: string;
 }
 
-const stableReleaseEvents = new Set(['create', 'release']);
-
 function readRefType(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) {
     return undefined;
@@ -62,7 +60,7 @@ export function createGitHubWebhookHandler(options: GitHubWebhookHandlerOptions)
       deliveryId,
       event,
       receivedAt,
-      status: 'processed',
+      status: 'processing',
     });
     if (!claimed) {
       return {
@@ -81,13 +79,23 @@ export function createGitHubWebhookHandler(options: GitHubWebhookHandlerOptions)
         // Ordinary pushes must never become stable releases. They may only
         // contribute to development snapshots through a separate sync pipeline.
         stableReleaseCandidate = false;
-      } else if (stableReleaseEvents.has(event)) {
+      } else if (event === 'create' && readRefType(normalized.payload) === 'tag') {
         stableReleaseCandidate = true;
-        if (event === 'create' && readRefType(normalized.payload) === 'tag') {
-          action = 'tag_created';
-        } else if (event === 'release') {
-          action = 'release_published';
-        }
+        action = 'tag_created';
+      } else if (event === 'release') {
+        const payload =
+          typeof normalized.payload === 'object' && normalized.payload !== null
+            ? (normalized.payload as Record<string, unknown>)
+            : {};
+        const release =
+          typeof payload['release'] === 'object' && payload['release'] !== null
+            ? (payload['release'] as Record<string, unknown>)
+            : {};
+        const published = payload['action'] === 'published';
+        const prerelease = release['prerelease'] === true;
+        const draft = release['draft'] === true;
+        stableReleaseCandidate = published && !prerelease && !draft;
+        if (stableReleaseCandidate) action = 'release_published';
       } else if (event === 'repository') {
         const lifecycle = toRepositoryLifecycleEvent(normalized);
         action = lifecycle.action || undefined;
@@ -97,6 +105,12 @@ export function createGitHubWebhookHandler(options: GitHubWebhookHandlerOptions)
         action = lifecycle.action || undefined;
         await eventPort?.onInstallationLifecycle?.(lifecycle);
       }
+      await options.deliveryStore.record({
+        deliveryId,
+        event,
+        receivedAt,
+        status: 'processed',
+      });
     } catch (error) {
       await options.deliveryStore.record({
         deliveryId,

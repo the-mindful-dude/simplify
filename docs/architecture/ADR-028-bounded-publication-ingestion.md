@@ -19,16 +19,13 @@ The GitHub publication source adapter must:
 4. Resolve all files at the exact commit SHA captured in the publication snapshot. It must not list directories, scan repository trees or infer files from folder names.
 5. Deduplicate identical repository paths within one publication and reuse their verified content in each referencing bundle.
 6. Apply these initial ingestion ceilings:
-
-   | Limit | Maximum |
-   | --- | ---: |
-   | Selected asset manifests | 100 |
-   | One manifest file | 1 MB |
-   | Aggregate manifest content | 5 MB |
-   | Declared source references | 500 |
-   | One source file | 2 MB |
-   | Aggregate unique source content | 10 MB |
-   | Concurrent source-file reads | 8 |
+   - Selected asset manifests: 100.
+   - One manifest file: 1 MB.
+   - Aggregate manifest content: 5 MB.
+   - Declared source references: 500.
+   - One source file: 2 MB.
+   - Aggregate unique source content: 10 MB.
+   - Concurrent source-file reads: 8.
 
 7. Compute a SHA-256 integrity digest and UTF-8 byte size for each resolved source file.
 8. Fail the entire bundle resolution when a schema, path, read or resource-limit check fails. Do not return partial bundles as publishable output.

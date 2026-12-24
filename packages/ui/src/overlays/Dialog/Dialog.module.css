@@ -14,8 +14,8 @@
 }
 
 .trigger:focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
 }
 
 .overlay {
@@ -23,7 +23,7 @@
   inset: 0;
   z-index: var(--sd-z-index-modal);
   background: var(--sd-color-overlay);
-  opacity: 0.7;
+  opacity: var(--sd-opacity-scrim);
   animation: sd-overlay-in var(--sd-motion-duration-normal) var(--sd-motion-ease-out);
 }
 
@@ -83,8 +83,8 @@
 }
 
 .close:focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
 }
 
 .header {
@@ -118,7 +118,7 @@
     opacity: 0;
   }
   to {
-    opacity: 0.7;
+    opacity: var(--sd-opacity-scrim);
   }
 }
 

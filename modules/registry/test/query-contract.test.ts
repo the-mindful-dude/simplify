@@ -111,7 +111,7 @@ describe('useRefreshRegistrySnapshot', () => {
       await result.current.mutateAsync();
     });
 
-    expect(result.current.isSuccess).toBe(true);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: registryQueryKeys.snapshot() });
   });
 });

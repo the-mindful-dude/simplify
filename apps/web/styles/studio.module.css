@@ -1,0 +1,181 @@
+.page {
+  min-height: 100%;
+  padding-block: var(--sd-spacing-10) var(--sd-spacing-16);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sd-spacing-6);
+}
+
+.identity {
+  max-width: 42rem;
+  padding: var(--sd-spacing-6);
+}
+
+@media (max-width: 40rem) {
+  .heading {
+    flex-direction: column;
+  }
+}
+
+.organizations {
+  display: grid;
+  gap: var(--sd-spacing-4);
+}
+
+.organizationGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--sd-spacing-3);
+}
+
+.organizationCard {
+  display: grid;
+  gap: var(--sd-spacing-2);
+  width: 100%;
+  padding: var(--sd-spacing-5);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-text);
+  text-align: left;
+}
+
+.organizationMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sd-spacing-2);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.createForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sd-spacing-3);
+  padding: var(--sd-spacing-5);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-color-surface-raised);
+}
+
+.formField {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--sd-spacing-2);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.status {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.error {
+  color: var(--sd-color-danger);
+  font-size: var(--sd-font-size-sm);
+}
+
+.membersPanel,
+.invitationPanel {
+  display: grid;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-4);
+  border-top: 1px solid var(--sd-color-border);
+}
+
+.membersHeading,
+.memberRow,
+.invitationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sd-spacing-3);
+}
+
+.memberIdentity {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 12rem;
+  gap: 2px;
+}
+
+.memberName {
+  color: var(--sd-color-text);
+  font-weight: 600;
+}
+
+.memberEmail,
+.memberRole,
+.pendingLabel {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.pendingLabel {
+  color: var(--sd-color-warning);
+}
+
+.inviteForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-3);
+}
+
+.visuallyCompactLabel {
+  display: grid;
+  gap: var(--sd-spacing-1);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.visuallyCompactLabel > span {
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.membersDetails {
+  display: grid;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-3);
+  border-top: 1px solid var(--sd-color-border);
+}
+
+.membersDisclosureTrigger {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sd-color-text-muted);
+  font: inherit;
+  font-size: var(--sd-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.membersDisclosureTrigger:hover,
+.membersDisclosureTrigger:focus-visible {
+  color: var(--sd-color-text);
+}

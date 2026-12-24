@@ -21,6 +21,21 @@ export const zIndex = tokenSource.zIndex;
 /** Minimum viewport widths, keyed by breakpoint name. */
 export const breakpoints = tokenSource.breakpoint;
 
+/** Structural dimensions for the application shell. */
+export const layout = tokenSource.layout;
+
+/** Opacity levels for disabled controls and modal scrims. */
+export const opacity = tokenSource.opacity;
+
+/** Control heights for the sm, md, lg and cta sizes. */
+export const controls = tokenSource.control;
+
+/** Icon dimensions keyed by their pixel size. */
+export const icons = tokenSource.icon;
+
+/** Focus-ring thickness and offset. */
+export const focus = tokenSource.focus;
+
 /** Every canonical token group, keyed by its CSS custom-property group segment. */
 export const tokens = {
   color: colors,
@@ -30,6 +45,11 @@ export const tokens = {
   motion,
   zIndex,
   breakpoint: breakpoints,
+  layout,
+  opacity,
+  control: controls,
+  icon: icons,
+  focus,
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -39,6 +59,11 @@ export type TypographyToken = keyof typeof typography;
 export type MotionToken = keyof typeof motion;
 export type ZIndexToken = keyof typeof zIndex;
 export type Breakpoint = keyof typeof breakpoints;
+export type LayoutToken = keyof typeof layout;
+export type OpacityToken = keyof typeof opacity;
+export type ControlToken = keyof typeof controls;
+export type IconToken = keyof typeof icons;
+export type FocusToken = keyof typeof focus;
 
 /** Convert camelCase token keys into their CSS custom-property segment. */
 function toKebabCase(key: string): string {

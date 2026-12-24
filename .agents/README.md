@@ -1,9 +1,7 @@
-# Coordinator workspace
+# Coordinator Governance
 
-- `ledger.yaml` — single source of truth for task state, leases, evidence, commits.
-- `ownership.yaml` — path ownership map; one mutating owner per leased path.
-- `decisions/` — material decisions and user Q&A resolutions.
-- `reports/` — subagent findings and handoffs.
+This directory is the coordinator's source of truth for scope, ownership, task state, evidence, decisions, and handoffs.
 
-Only the coordinator writes under `.agents/**`. All source, test, config, build,
-and documentation changes are delegated to specialist subagents.
+Agents must read `../AGENTS.md` in full before acting. Read `.agents/ledger.yaml`, `.agents/ownership.yaml`, and all relevant files under `.agents/reports/` and `.agents/decisions/` before changing work state.
+
+Only the coordinator may write directly under `.agents/**`. Project files under `apps/`, `packages/`, `modules/`, `schemas/`, `docs/`, configuration, tests, and `TODO.md` require a bounded delegated task with an explicit write lease.

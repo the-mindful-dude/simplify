@@ -5,15 +5,20 @@ import {
   type Server,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { computeWebhookSignature } from '@simplify-dev/github';
+import type { MembershipActor, OrganizationPermission } from '@simplify-dev/organizations';
 import type {
+  GitHubAccountConnection,
+  GitHubRepositorySummary,
   InstallationLifecycleEvent,
   RepositoryLifecycleEvent,
   WebhookEventPort,
 } from '@simplify-dev/github';
 import { createRequestHandler, MAX_PAYLOAD_BYTES } from '../src/app.js';
+import type { CreateRequestHandlerOptions } from '../src/app.js';
+import { createGitHubWebhookEventHandlers } from '../src/server.js';
 import { buildSignedWebhookRequest, webhookFixture } from '../src/dev/local-signed-request.js';
 
 const secret = 'local-webhook-secret';
@@ -34,14 +39,27 @@ class RecordingEventPort implements WebhookEventPort {
 const openServers: Server[] = [];
 
 async function startTestServer(
-  options: {
-    env?: NodeJS.ProcessEnv;
-    eventHandlers?: WebhookEventPort;
-  } = {},
+  options: Pick<
+    CreateRequestHandlerOptions,
+    | 'env'
+    | 'eventHandlers'
+    | 'sessionVerifier'
+    | 'membershipService'
+    | 'githubAccountService'
+    | 'installationStateService'
+    | 'publicationWorkflow'
+  > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
     env: options.env ?? { GITHUB_APP_WEBHOOK_SECRET: secret },
     ...(options.eventHandlers ? { eventHandlers: options.eventHandlers } : {}),
+    ...(options.sessionVerifier ? { sessionVerifier: options.sessionVerifier } : {}),
+    ...(options.membershipService ? { membershipService: options.membershipService } : {}),
+    ...(options.githubAccountService ? { githubAccountService: options.githubAccountService } : {}),
+    ...(options.installationStateService
+      ? { installationStateService: options.installationStateService }
+      : {}),
+    ...(options.publicationWorkflow ? { publicationWorkflow: options.publicationWorkflow } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -117,6 +135,39 @@ afterEach(async () => {
 });
 
 describe('registry-api HTTP boundary', () => {
+  it('requires a database before enabling production lifecycle processing', () => {
+    expect(() => createGitHubWebhookEventHandlers({ NODE_ENV: 'production' })).toThrow(
+      'DATABASE_URL is required',
+    );
+  });
+
+  it('requires complete GitHub App credentials in production', () => {
+    expect(() =>
+      createGitHubWebhookEventHandlers({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://simplify:simplify@localhost:5432/simplify',
+      }),
+    ).toThrow('GitHub App configuration is required in production');
+  });
+
+  it('requires the GitHub App slug in production before enabling the installation workflow', () => {
+    expect(() =>
+      createGitHubWebhookEventHandlers({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://simplify:simplify@localhost:5432/simplify',
+        GITHUB_APP_ID: '123',
+        GITHUB_APP_PRIVATE_KEY: 'test-private-key',
+        GITHUB_APP_CLIENT_ID: 'client-id',
+        GITHUB_APP_CLIENT_SECRET: 'client-secret',
+        GITHUB_APP_WEBHOOK_SECRET: 'webhook-secret',
+      }),
+    ).toThrow('GITHUB_APP_SLUG');
+  });
+
+  it('keeps local webhook development available without production integrations', () => {
+    expect(createGitHubWebhookEventHandlers({ NODE_ENV: 'development' })).toBeUndefined();
+  });
+
   it('accepts a signed delivery with only the webhook secret configured', async () => {
     const port = await startTestServer({
       env: {
@@ -256,6 +307,591 @@ describe('registry-api HTTP boundary', () => {
 
     expect(eventHandlers.repositoryEvents).toHaveLength(1);
     expect(eventHandlers.installationEvents).toHaveLength(2);
+  });
+
+  it('returns session-derived organization permissions without trusting caller-supplied user IDs', async () => {
+    const authorizeMany = vi.fn(
+      async (actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'organization.read' || permission === 'assets.publish',
+          permission,
+          reason:
+            permission === 'organization.read' || permission === 'assets.publish'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+          membership: {
+            id: 'membership_1',
+            organizationId: actor.organizationId,
+            userId: actor.userId,
+            role: 'publisher' as const,
+            status: 'active' as const,
+            createdAt: '2026-12-22T00:00:00.000Z',
+            updatedAt: '2026-12-22T00:00:00.000Z',
+          },
+        })),
+    );
+    const sessionVerifier = vi.fn(async (token: string) => {
+      if (token !== 'valid-session-token') throw new Error('invalid session');
+      return { userId: 'authenticated-user' };
+    });
+    const port = await startTestServer({
+      sessionVerifier,
+      membershipService: { authorizeMany },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/access',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(sessionVerifier).toHaveBeenCalledWith('valid-session-token');
+    expect(authorizeMany).toHaveBeenCalledTimes(1);
+    expect(authorizeMany.mock.calls[0]?.[0].userId).toBe('authenticated-user');
+    expect(JSON.parse(response.body)).toMatchObject({
+      organizationId: 'org_1',
+      membership: { role: 'publisher', status: 'active' },
+      permissions: {
+        'organization.read': true,
+        'assets.publish': true,
+        'organization.settings.manage': false,
+      },
+    });
+  });
+
+  it('rejects organization access requests without a bearer token', async () => {
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'authenticated-user' })),
+      membershipService: { authorizeMany: vi.fn() },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/access',
+    });
+
+    expect(response.status).toBe(401);
+    expect(JSON.parse(response.body)).toEqual({ error: 'authentication_required' });
+  });
+
+  it('authorizes GitHub connection inspection and repository discovery by organization role', async () => {
+    const connection: GitHubAccountConnection = {
+      id: 'connection_1',
+      organizationId: 'org_1',
+      githubAccountId: '12345',
+      accountType: 'Organization',
+      accountLogin: 'simplify-labs',
+      installationId: 987,
+      status: 'active',
+      connectedAt: '2026-12-23T10:00:00.000Z',
+      updatedAt: '2026-12-23T10:00:00.000Z',
+    };
+    const repositories: GitHubRepositorySummary[] = [
+      {
+        repositoryId: 'repo_1',
+        owner: 'simplify-labs',
+        name: 'assets',
+        fullName: 'simplify-labs/assets',
+        url: 'https://github.com/simplify-labs/assets',
+        defaultBranch: 'main',
+        visibility: 'private',
+      },
+    ];
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'github.account.read',
+          permission,
+          reason:
+            permission === 'github.account.read'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+        })),
+    );
+    const githubAccountService = {
+      inspect: vi.fn(async () => connection),
+      listRepositories: vi.fn(async () => repositories),
+      disconnect: vi.fn(async () => ({ ...connection, status: 'disconnected' as const })),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: { authorizeMany },
+      githubAccountService,
+    });
+
+    const status = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/connection',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+    const discovered = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/repositories',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(status.status).toBe(200);
+    expect(status.headers['cache-control']).toBe('private, no-store');
+    expect(JSON.parse(status.body)).toMatchObject({
+      connection: {
+        id: 'connection_1',
+        accountLogin: 'simplify-labs',
+        accountType: 'Organization',
+        status: 'active',
+      },
+    });
+    expect(discovered.status).toBe(200);
+    expect(JSON.parse(discovered.body).repositories).toEqual(repositories);
+    expect(githubAccountService.inspect).toHaveBeenCalledWith('org_1');
+    expect(githubAccountService.listRepositories).toHaveBeenCalledWith('org_1');
+    expect(authorizeMany).toHaveBeenCalledTimes(2);
+    expect(authorizeMany.mock.calls[0]?.[1]).toEqual(['github.account.read']);
+  });
+
+  it('denies GitHub integration reads to members without the dedicated permission', async () => {
+    const githubAccountService = {
+      inspect: vi.fn(),
+      listRepositories: vi.fn(),
+      disconnect: vi.fn(),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: false,
+              permission,
+              reason: 'permission_denied' as const,
+            })),
+        ),
+      },
+      githubAccountService,
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/github/repositories',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ error: 'organization_access_denied' });
+    expect(githubAccountService.listRepositories).not.toHaveBeenCalled();
+  });
+
+  it('requires the disconnect permission before revoking an organization GitHub connection', async () => {
+    const connection: GitHubAccountConnection = {
+      id: 'connection_1',
+      organizationId: 'org_1',
+      githubAccountId: '12345',
+      accountType: 'User',
+      accountLogin: 'publisher',
+      installationId: 987,
+      status: 'disconnected',
+      connectedAt: '2026-12-23T10:00:00.000Z',
+      updatedAt: '2026-12-23T11:00:00.000Z',
+      disconnectedAt: '2026-12-23T11:00:00.000Z',
+    };
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'github.account.disconnect',
+          permission,
+          reason:
+            permission === 'github.account.disconnect'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
+        })),
+    );
+    const githubAccountService = {
+      inspect: vi.fn(),
+      listRepositories: vi.fn(),
+      disconnect: vi.fn(async () => connection),
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'owner-user' })),
+      membershipService: { authorizeMany },
+      githubAccountService,
+    });
+
+    const response = await send(port, {
+      method: 'DELETE',
+      path: '/v1/organizations/org_1/github/connection',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(authorizeMany.mock.calls[0]?.[1]).toEqual(['github.account.disconnect']);
+    expect(githubAccountService.disconnect).toHaveBeenCalledWith('org_1');
+    expect(JSON.parse(response.body)).toMatchObject({
+      disconnected: true,
+      connection: { status: 'disconnected' },
+    });
+  });
+
+  it('starts GitHub App installation after authenticating and authorizing the organization actor', async () => {
+    const create = vi.fn(async () => 'A'.repeat(43));
+    const port = await startTestServer({
+      env: { GITHUB_APP_SLUG: 'simplify-dev' },
+      sessionVerifier: vi.fn(async () => ({ userId: 'owner-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: permission === 'github.account.connect',
+              permission,
+              reason: 'allowed' as const,
+            })),
+        ),
+      },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation: vi.fn(),
+      },
+      installationStateService: { create, consume: vi.fn() },
+    });
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/github/installation',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(JSON.parse(response.body).installationUrl).toBe(
+      `https://github.com/apps/simplify-dev/installations/new?state=${'A'.repeat(43)}`,
+    );
+    expect(create).toHaveBeenCalledWith({ organizationId: 'org_1', userId: 'owner-user' });
+  });
+
+  it('consumes installation state, rechecks connect permission and saves the verified installation', async () => {
+    const consume = vi.fn(async () => ({
+      organizationId: 'org_1',
+      userId: 'owner-user',
+      expiresAt: '2026-12-23T12:10:00.000Z',
+    }));
+    const connectInstallation = vi.fn(async () => ({
+      id: 'connection_2',
+      organizationId: 'org_1',
+      githubAccountId: '42',
+      accountType: 'Organization' as const,
+      accountLogin: 'simplify-dev',
+      installationId: 987,
+      status: 'active' as const,
+      connectedAt: '2026-12-23T12:00:00.000Z',
+      updatedAt: '2026-12-23T12:00:00.000Z',
+    }));
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'github.account.connect',
+          permission,
+          reason: 'allowed' as const,
+        })),
+    );
+    const port = await startTestServer({
+      membershipService: { authorizeMany },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation,
+      },
+      installationStateService: { create: vi.fn(), consume },
+    });
+    const response = await send(port, {
+      method: 'GET',
+      path: `/github/installation/callback?installation_id=987&setup_action=install&state=${'B'.repeat(43)}`,
+    });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toMatchObject({
+      connected: true,
+      connection: { organizationId: 'org_1', accountLogin: 'simplify-dev' },
+    });
+    expect(authorizeMany).toHaveBeenCalledWith({ organizationId: 'org_1', userId: 'owner-user' }, [
+      'github.account.connect',
+    ]);
+    expect(connectInstallation).toHaveBeenCalledWith('org_1', 987);
+  });
+
+  it('does not consume valid installation state for malformed callback parameters', async () => {
+    const consume = vi.fn(async () => ({
+      organizationId: 'org_1',
+      userId: 'owner-user',
+      expiresAt: '2026-12-23T12:10:00.000Z',
+    }));
+    const connectInstallation = vi.fn();
+    const port = await startTestServer({
+      membershipService: { authorizeMany: vi.fn() },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation,
+      },
+      installationStateService: { create: vi.fn(), consume },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: `/github/installation/callback?installation_id=not-a-number&setup_action=install&state=${'D'.repeat(43)}`,
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({
+      error: 'github_installation_callback_invalid',
+    });
+    expect(consume).not.toHaveBeenCalled();
+    expect(connectInstallation).not.toHaveBeenCalled();
+  });
+
+  it('rejects replayed or expired installation state before touching GitHub', async () => {
+    const connectInstallation = vi.fn();
+    const port = await startTestServer({
+      membershipService: { authorizeMany: vi.fn() },
+      githubAccountService: {
+        inspect: vi.fn(),
+        listRepositories: vi.fn(),
+        disconnect: vi.fn(),
+        connectInstallation,
+      },
+      installationStateService: { create: vi.fn(), consume: vi.fn(async () => undefined) },
+    });
+    const response = await send(port, {
+      method: 'GET',
+      path: `/github/installation/callback?installation_id=987&setup_action=install&state=${'C'.repeat(43)}`,
+    });
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({
+      error: 'github_installation_state_invalid_or_expired',
+    });
+    expect(connectInstallation).not.toHaveBeenCalled();
+  });
+
+  it('publishes an explicitly selected asset after session and organization authorization', async () => {
+    const publication = {
+      id: 'publication_1',
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'publisher-user',
+      source: {
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        url: 'https://github.com/acme/assets',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-verified',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [],
+    };
+    const publish = vi.fn(async () => ({ status: 'created' as const, publication }));
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'assets.publish',
+          permission,
+          reason:
+            permission === 'assets.publish' ? ('allowed' as const) : ('permission_denied' as const),
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: { authorizeMany },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: {
+        authorization: 'Bearer valid-session-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'v1.2.0',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(authorizeMany).toHaveBeenCalledWith(
+      { organizationId: 'org_1', userId: 'publisher-user' },
+      ['assets.publish'],
+    );
+    expect(publish).toHaveBeenCalledWith({
+      organizationId: 'org_1',
+      actorId: 'publisher-user',
+      accountConnectionId: 'connection_1',
+      repositoryId: '987654',
+      owner: 'acme',
+      name: 'assets',
+      ref: 'v1.2.0',
+      manifestPath: 'assets/button/asset.json',
+    });
+    expect(JSON.parse(response.body)).toMatchObject({
+      status: 'created',
+      publication: {
+        assetId: 'components/button',
+        version: '1.2.0',
+        source: { commitSha: 'a'.repeat(40) },
+      },
+    });
+    expect(response.body).not.toContain('files');
+  });
+
+  it('rejects unauthorized publication and never invokes the publication workflow', async () => {
+    const publish = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: false,
+              permission,
+              reason: 'permission_denied' as const,
+            })),
+        ),
+      },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'main',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ error: 'organization_access_denied' });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('returns a stable conflict response when a published semantic version already contains different content', async () => {
+    const existing = {
+      id: 'publication_existing',
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'publisher-user',
+      source: {
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        url: 'https://github.com/acme/assets',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-existing',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [],
+    };
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: permission === 'assets.publish',
+              permission,
+              reason: 'allowed' as const,
+            })),
+        ),
+      },
+      publicationWorkflow: {
+        publish: vi.fn(async () => ({ status: 'version_conflict' as const, existing })),
+      },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'v1.2.0',
+        manifestPath: 'assets/button/asset.json',
+      }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(JSON.parse(response.body)).toMatchObject({
+      error: 'asset_version_conflict',
+      existing: {
+        id: 'publication_existing',
+        assetId: 'components/button',
+        version: '1.2.0',
+        artifactIntegrity: 'sha256-existing',
+      },
+    });
+  });
+
+  it('rejects malformed publication request fields before source resolution', async () => {
+    const publish = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: permission === 'assets.publish',
+              permission,
+              reason: 'allowed' as const,
+            })),
+        ),
+      },
+      publicationWorkflow: { publish },
+    });
+
+    const response = await send(port, {
+      method: 'POST',
+      path: '/v1/organizations/org_1/publications',
+      headers: { authorization: 'Bearer valid-session-token' },
+      body: JSON.stringify({
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        ref: 'main',
+        manifestPaths: ['**/*.json'],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({ error: 'publication_request_invalid' });
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it('serves health checks and rejects unknown routes', async () => {

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Mandatory instructions for all AI agents, coordinators, subagents, and contributors working in the simplify.dev repository.
+Mandatory instructions for AI agents and contributors working in the simplify.dev repository.
 
 These rules govern planning, architecture, implementation, testing, review, and delivery. They are mandatory, not suggestions.
 
@@ -81,26 +81,29 @@ Consider long-term scalability without introducing speculative infrastructure, u
 
 The following decisions are established architectural constraints:
 
-| Area                  | Decision                                      |
-| --------------------- | --------------------------------------------- |
-| Package scope         | `@simplify-dev/*`                             |
-| CLI executable        | `simplify` from `@simplify-dev/cli`           |
-| Runtime               | Node.js 20 LTS                                |
-| TypeScript            | 5.x, strict                                   |
-| React / Next.js       | React 19.x / Next.js 16.4.6                   |
-| Package manager       | pnpm 9.x workspaces                           |
-| Build orchestration   | Turborepo                                     |
-| Tests                 | Vitest                                        |
-| Lint / format         | ESLint + Prettier                             |
-| Module format         | ESM only                                      |
-| Styling               | CSS custom properties + CSS Modules           |
-| Headless UI           | Radix UI                                      |
-| Registry distribution | Static versioned metadata and artifacts first |
-| GitHub authorization  | GitHub App                                    |
+| Area                 | Decision                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Package scope        | `@simplify-dev/*`                                                                                        |
+| CLI executable       | `simplify` from `@simplify-dev/cli`                                                                      |
+| Runtime              | Node.js 20 LTS                                                                                           |
+| TypeScript           | 5.x, strict                                                                                              |
+| React / Next.js      | React 19.x / Next.js 16.4.6                                                                              |
+| Package manager      | pnpm 9.x workspaces                                                                                      |
+| Build orchestration  | Turborepo                                                                                                |
+| Tests                | Vitest for unit/component/integration tests; Playwright for browser interaction and visual regression    |
+| Lint / format        | ESLint + Prettier                                                                                        |
+| Module format        | ESM only                                                                                                 |
+| Styling              | CSS custom properties + CSS Modules                                                                      |
+| Headless UI          | Radix UI                                                                                                 |
+| Registry source      | GitHub-backed source of truth for MVP; derived catalog and immutable published artifacts                 |
+| GitHub authorization | GitHub App for repository integration; GitHub App OAuth credentials for end-user sign-in (user decision) |
+| End-user auth        | Better Auth through private `modules/auth` with a server-only adapter                                    |
+| Persistence          | Postgres through Drizzle in private `@simplify-dev/database`; migrations are explicit                    |
+| Visual direction     | Cocoa / Burnt Apricot default; multiple named themes with semantic tokens                                |
 
 Exact versions are pinned in repository configuration.
 
-Do not silently change the runtime, framework baseline, package manager, module format, or established tooling. Do not introduce competing tools or unnecessary dependencies.
+Do not silently change the runtime, framework baseline, package manager, module format, or established tooling. Playwright is an approved browser verification layer and does not replace Vitest for unit, component, or integration tests. Do not introduce unnecessary dependencies or competing general-purpose test runners.
 
 Any change to a locked decision requires an explicit architectural justification documenting motivation, alternatives, consequences, compatibility, and migration requirements in `docs/architecture/`.
 
@@ -117,18 +120,34 @@ The intended dependency structure is:
 ```text
 apps/web
   └── modules/app, modules/* (domains), registry client, ui, tokens, preview runtime
+      Better Auth Next route adapter at the apps/web edge only
 
 modules/app
   └── modules/core, ui, approved UI libraries
+      receives domain contributions as data; never imports domain modules
+
+modules/auth (client)
+  └── modules/core, ui, Better Auth React client
+      no database access, no secrets, no next/*
+
+modules/auth/server
+  └── modules/core contracts, Better Auth server, @better-auth/drizzle-adapter,
+      @simplify-dev/database behind a server-only guard
 
 modules/<domain> (for example modules/registry)
   └── modules/core, canonical registry contracts, approved data/UI libraries
 
 modules/core
-  └── framework-independent contracts only (no React, no next/*, no I/O)
+  └── framework-independent contracts only (no React, no next/*, no I/O,
+      no auth SDKs, no database clients)
 
 apps/registry-api
-  └── registry, github
+  └── registry, github, registry-api-local JWT/JWKS verifier
+      never imports modules/* or Better Auth server/DB config
+
+packages/database
+  └── drizzle-orm, postgres, drizzle-kit (dev)
+      no modules/*, no React, no next/*
 
 packages/github
   └── registry contracts only
@@ -143,7 +162,7 @@ packages/blocks
   └── ui, interaction, integration contracts
 
 packages/ui
-  └── tokens
+  └── tokens; cmdk and Radix engines remain confined to packages/ui/src/**
 
 packages/interaction
   └── framework-independent code only
@@ -162,7 +181,7 @@ Mandatory rules:
 
 - No circular dependencies, direct or indirect.
 
-- The registry and asset model must not depend on GitHub-specific concepts.
+- The registry and asset model must not depend on GitHub-specific concepts. GitHub provider details remain inside the source adapter; the MVP production source is GitHub-backed.
 
 - GitHub integration must not own or redefine the registry asset model.
 
@@ -174,7 +193,17 @@ Mandatory rules:
 
 - `modules/core` is framework-independent: no React, no `next/*`, no filesystem or network I/O. Only `modules/app` and `apps/web` may import `next/*`.
 
-- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
+- `modules/registry` is the frontend feature module; it is not `apps/registry-api`, the Node webhook receiver. It consumes the registry API/domain client and must not own production source ingestion or filesystem discovery. The current on-disk adapter is transitional fixture/local tooling and must not be used as the production source. No published package and no `apps/registry-api` package may depend on any `modules/*` package.
+
+- `modules/auth` is the only module allowed to own end-user authentication contracts. Its client surface must be safe for browser import; its `./server` subpath must be guarded by `server-only`, own all Better Auth server configuration, and be the only frontend module permitted to depend on `@simplify-dev/database` and `@better-auth/drizzle-adapter`.
+
+- `@simplify-dev/database` owns Postgres schema, connection lifecycle, and migrations. It must not depend on any `modules/*` package, React, `next/*`, or the registry asset model.
+
+- `apps/registry-api` verifies bearer tokens locally through a narrow JWT/JWKS boundary configured from environment variables. It must not import `modules/auth`, Better Auth server configuration, database clients, or secrets. GitHub webhook authentication remains separate and signature-based.
+
+- GitHub App authorization and Better Auth GitHub OAuth are distinct responsibilities even when the same GitHub App credentials are reused: the former authorizes repository integration, the latter authenticates end users. Credentials must not be exposed to browser code.
+
+- Organization is the primary ownership and authorization boundary. Organization membership and roles are persisted through `@simplify-dev/database`. Workspaces are optional organizational containers, not a user-scoped tenancy model.
 
 - Framework-independent logic must not import React, UI components, or framework-specific code.
 
@@ -332,9 +361,9 @@ GitHub is the canonical source for library source code and history. simplify.dev
 
 - Keep GitHub-specific implementation inside the GitHub integration.
 
-- The core registry must remain usable without GitHub.
+- Registry contracts remain provider-neutral, but the MVP production source adapter is GitHub-backed. A future source provider may implement the same contract without changing asset identity or recipe composition.
 
-GitHub is an integration and source-of-truth mechanism for library source code, not the owner of simplify.dev's core asset model.
+For the MVP, GitHub is authoritative for source code, manifests and repository history. Simplify owns the asset model and derived registry/distribution services.
 
 ### 4.7 UI and Logic Isolation
 
@@ -366,19 +395,19 @@ Accessibility is functionality. Account for semantics, accessible names, keyboar
 
 ## 4.8 Frontend module and UI control contracts
 
-The following rules are ratified architecture contracts (ADR-007, ADR-010–014) for the frontend redesign. They bind implementation but do not assert that the redesigned UI already exists: as of this reconciliation `apps/web` still renders the existing header and registry browser, and the phasing is recorded in `.agents/reports/FE-FOUNDATION-IMPLEMENTATION-PLAN.md`.
+The following rules are ratified architecture contracts (ADR-007–015 plus ADR-016–020) for the frontend redesign and platform foundation. They bind implementation but do not assert that the redesigned UI, auth, database, or deployment already exists: as of this reconciliation `apps/web` still renders the existing header and registry browser, and phasing is recorded in `.agents/reports/T-002-PLAN.md`.
 
 ### Module ownership
 
 - `modules/core` — cross-domain contracts and pure infrastructure (query-client factory, `AsyncState`/`RepositoryError`, `APP_ROUTES`, navigation/workspace types). No I/O, no React, no domain entity types, no `next/*`.
 - `modules/app` — application shell, `navConfig`, sidebar composition, providers and command/mobile hosts. Depends only on `core`, `@simplify-dev/ui` and approved UI libraries. It receives domain contributions as data from the `apps/web` composition root; it does not depend on domain modules.
-- `modules/registry` (frontend) — `RegistryRepository` port, query keys/hooks and view mappers. The real on-disk adapter lives behind a deliberate `./server` subpath with a `server-only` guard and delegates path and validation rules to `@simplify-dev/registry`; it must not build a second filesystem path.
-- Domain modules (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) are created only when their own queries/components/fixtures exist. No placeholder packages and no `modules/auth` (visual-only auth pages belong to `apps/web` route files).
+- `modules/registry` (frontend) — `RegistryRepository` port, query keys/hooks and view mappers. Production data comes from the remote registry API. Any on-disk adapter is fixture/local-tooling only, guarded and never used for production discovery; it must not build a second filesystem path or bypass canonical validation.
+- Domain modules (`dashboard`, `assets`, `collections`, `compositions`, `publishers`, `settings`) are created only when their own queries/components/fixtures exist. No placeholder packages. `modules/auth` is a real domain module: its client surface owns session hooks/contracts and Better Auth client configuration; its guarded `./server` subpath owns the Better Auth server instance, GitHub OAuth provider config, JWT plugin config, and the Drizzle adapter. `apps/web` route files compose auth pages and the Next handler; `modules/app` does not import auth.
 - Do not create a module merely to organize files; every module needs a real responsibility and a deliberate public interface.
 
 ### Interactive controls
 
-- Every interactive control rendered by `apps/web/**` or `modules/**` must come from the public entry point of `@simplify-dev/ui`. A page or module must not use a bare native control (`<select>`, `<option>`, `<input>`, `<textarea>`, `<button>`, `<a>`, `<dialog>`, `<details>`, `<summary>`) or a hand-rolled menu/dropdown.
+- Every interactive control rendered by `apps/web/**` or `modules/**` must come from the public entry point of `@simplify-dev/ui`. A page or module must not use a bare native control (`select`, `option`, `input`, `textarea`, `button`, `a`, `dialog`, `details`, `summary`) or a hand-rolled menu/dropdown. Navigation uses the design-system `Link`/`NavLink` or `Button asChild`; forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`.
 - A design-system component may render the underlying semantic element internally (for example `Button asChild` for anchors). This preserves accessibility while keeping one control vocabulary.
 - Direct imports of `cmdk`, `@radix-ui/*` or any third-party UI library are confined to `packages/ui/src/**`. Domains and pages consume design-system wrappers, not third-party engines.
 - Plain semantic elements in app code are limited to non-interactive content (`div`, `span`, headings, lists, `img`). Forms use `InputField`/`Select`; overlays use `Dialog`/`Drawer`.
@@ -386,11 +415,50 @@ The following rules are ratified architecture contracts (ADR-007, ADR-010–014)
 
 ### Application shell and sidebar
 
-- `modules/app` owns the shell and navigation policy (`AppShell`, `AppSidebar`, `navConfig`, the workspace-switcher data contract, sidebar action definitions, `useSidebarState`, `CommandPaletteHost`). `packages/ui` owns only generic presentational primitives (`Sidebar`, `Collapsible`, `ContextMenu`, `Breadcrumb`, `ScrollArea`, `Drawer`, `Tooltip`) with no route knowledge.
+- `modules/app` owns authenticated Studio shell and navigation policy (`AppShell`, `AppSidebar`, `navConfig`, organization selector composition, sidebar action definitions, `useSidebarState`, `CommandPaletteHost`). Public site layouts are separate and do not mount the authenticated shell. `packages/ui` owns only generic platform presentation primitives with no route or registry knowledge.
 - Domain modules contribute `NavContribution[]` data through the composition root; they never export sidebar components or import `modules/app`.
-- The redesigned sidebar **must be collapsible** and expose declarative groups, keyboard-accessible item context menus and a local workspace switcher (fixture/persisted preference behind injected storage; no server or account linkage).
+- The authenticated Studio navigation must be organization-aware and expose declarative groups and keyboard-accessible actions. Organization selection and membership are server-backed; localStorage may persist only the user's last selected organization as a preference, never authorization.
 - Collapse/hover reveal animation uses CSS transitions driven by `--sd-motion-*` tokens plus `prefers-reduced-motion`. Motion for React is reserved for orchestrated shell/command-palette transitions in `modules/app`, gated by a shared reduced-motion guard; it is not the sidebar hover mechanism.
 - There is one `navConfig` and one set of sidebar actions; no per-page sidebar, menu or duplicate nav state. Mobile navigation uses the `Drawer` primitive, never a native `dialog` or `details` element.
+
+## 4.9 MVP product, source and asset constraints
+
+These constraints supersede conflicting earlier scaffolding language and apply to all product, documentation, schema and implementation work.
+
+### Product and ownership
+
+- Simplify is a developer platform for discovering, inspecting, composing, publishing and installing reusable software assets. Preserve the asset vocabulary: UI components, blocks, logic, integrations, recipes and templates.
+- Libraries group assets; they are not another asset kind. Recipes are first-class assets that reference independently published assets, declare compatibility/capability bindings and provide structured usage documentation.
+- A Simplify organization is the ownership, membership, authorization and private-visibility boundary. GitHub identity linking and GitHub App repository installation are separate concerns.
+- Public discovery, documentation and public previews must work without authentication. The authenticated Studio is a separate application experience and must not be mounted globally around public routes.
+
+### GitHub-backed MVP source of truth
+
+- GitHub is the MVP source of truth for source code, manifests and repository history. Each synchronization/publication is bound to an exact commit SHA.
+- Each Simplify organization connects a GitHub account as its GitHub integration. Repositories are selected per validation/publication operation and each selected source must explicitly declare its library and asset manifests. Production ingestion reads only the root manifest, listed asset manifests and files declared by validated manifests through the GitHub adapter.
+- Never recursively scan repository trees for arbitrary manifests. Never scan a server/local filesystem or a checked-in registry directory to discover production assets.
+- Local filesystem registry fixtures may be used only by isolated tests or explicit local authoring tools. They are not a production fallback or catalog source.
+- Publishing is explicit through Studio, CLI or configured GitHub Actions. Ordinary pushes do not automatically synchronize or publish assets. A configured GitHub Release/tag event may initiate publication only under explicit organization policy and the same authorization pipeline.
+
+### UI and registry separation
+
+- `packages/ui` is the platform's own design-system/UI implementation used by the website and Studio. It is not a registry asset library and must never be auto-discovered, indexed or published as registry content.
+- A separately authored UI asset requires its own manifest and explicit publication intent.
+- Registry, API, CLI and website behavior must be driven by common asset contracts; do not add per-asset or per-recipe conditional logic to shared platform code.
+
+### Preview and themes
+
+- Preview is a required publication/discovery capability. UI components and blocks require interactive visual previews; recipes require a composed preview; logic and integrations require a meaningful contract harness or controlled demonstration.
+- Untrusted preview content must run in an isolated environment without access to application sessions, secrets or privileged server resources. An iframe alone is not an isolation guarantee.
+- Cocoa / Burnt Apricot remains the default Simplify platform theme. Multiple named palettes are supported; theme identity and appearance mode are separate. Components consume semantic tokens, not palette-specific raw colors.
+
+### Logic isolation
+
+- Logic assets must not import UI frameworks or provider SDKs unless explicitly declared as a framework-specific adapter.
+- UI and blocks consume stable behavior/controller contracts.
+- Integrations implement declared interfaces and remain replaceable.
+- Recipes compose assets through metadata and capabilities; shared systems must not contain special-case behavior for individual recipes.
+- Updating one asset must not require touching unrelated assets or categories unless a shared public contract changes.
 
 ### 5\. Repository Structure
 
@@ -405,6 +473,7 @@ packages/
   registry/                    Schemas, resolver, registry client
   github/                      Authorization, repositories, webhooks, publishing
   cli/                         Commands, detection, installation, updates
+  database/                    Private Postgres/Drizzle schema, connection factory, migrations
   tokens/                      Token source, generators, outputs
   ui/                           Primitives, components, hooks, styles
   interaction/                  Framework-independent feature logic
@@ -414,6 +483,7 @@ packages/
 modules/                        Private frontend @simplify-dev/* packages (never published)
   core/                         Framework-independent contracts and pure infrastructure
   app/                          Shell, navigation policy, sidebar and command/mobile hosts
+  auth/                         Client-safe auth contracts/hooks and server-only Better Auth adapter
   registry/                     Frontend registry repository port, hooks, view mappers (not apps/registry-api)
   <domain>/                     Added only when its own code and tests exist
 
@@ -575,125 +645,53 @@ The following do not count as completed production functionality:
 
 Mocks and stubs are acceptable for controlled tests, not as substitutes for required implementations.
 
-### 8\. Mandatory Coordinator and Subagent Model
+### 8. Direct Implementation and Review Model
 
-This section is strictly enforced.
+A capable coding agent may act as both implementer and coordinator. Subagents are optional and must never be a prerequisite for repository work.
 
-Every implementation task must use a coordinator-and-subagent workflow.
+The agent working in the repository is responsible for planning, implementation, review, verification, documentation, and delivery. It may delegate independent work when a suitable subagent is actually available and delegation materially improves quality or throughput, but it must not claim delegation that did not occur or stop merely because subagents are unavailable.
 
-The coordinator plans, delegates, reviews, verifies, tracks, and delivers. Subagents implement.
+#### 8.1 Direct implementation
 
-### 8.1 Coordinator Responsibilities
+When working without subagents, the agent must:
 
-The coordinator must:
+- Read the relevant sources of truth and inspect repository state before editing.
+- Establish a baseline and identify existing changes that must be preserved.
+- Define scope, dependencies, acceptance criteria, and a coherent implementation plan.
+- Make changes directly in the authorized working branch.
+- Preserve existing architecture and module boundaries; do not weaken requirements to make implementation easier.
+- Review its own complete diff, including generated or indirect changes.
+- Run applicable tests and quality gates and report exact results.
+- Keep TODO.md accurate; only mark work complete when its acceptance criteria and verification evidence are satisfied.
 
-- Read the task and relevant sources of truth; inspect repository state and establish the verification baseline.
+#### 8.2 Optional delegation
 
-- Identify responsibilities, boundaries, dependencies, and acceptance criteria; design the implementation plan and divide the work into clearly scoped tasks.
+Subagents may be used for genuinely independent tasks when the environment provides them. Delegation is optional, not mandatory.
 
-- Delegate all implementation work to dedicated subagents; review actual changes and subagent reports.
+When delegating, define file ownership, scope, interfaces, acceptance criteria, tests, and reporting requirements. Do not delegate overlapping writes without an integration plan. The primary agent remains accountable for review, integration, verification, and the final result.
 
-- Identify incomplete work, defects, and architectural violations; delegate corrections and integration work.
+If subagent capability is unavailable, continue directly when the task is otherwise authorized and feasible. Never fabricate subagent reports or claim work was delegated when it was not.
 
-- Run repository-level quality gates; update `TODO.md` only after verified completion.
+#### 8.3 Parallel work and isolation
 
-- Commit and push coherent changes; report actual results and remaining blockers.
+- Prefer sequential edits for overlapping documents, schemas, or modules.
+- Parallelize only independent reads or writes with distinct file ownership.
+- Use isolated worktrees or equivalent isolation when multiple workers are actually involved.
+- Preserve user changes and inspect the final diff before committing.
+- Do not create branches unless explicitly authorized; follow the repository's branch-specific instructions.
 
-The coordinator is accountable for the final result and must independently verify subagent work.
+#### 8.4 Independent review
 
-### 8.2 Coordinator Must Never Implement
+Before delivery, inspect actual changes and verify:
 
-The coordinator must not directly write, create, or modify:
+- Requirements and acceptance criteria.
+- Module ownership and dependency direction.
+- Types, validation, error handling, and security boundaries.
+- Tests and regression risks.
+- Documentation and consistency across affected contracts.
+- No unrelated or unintended files changed.
 
-- Source code or implementation modules.
-
-- Tests.
-
-- Application or package logic.
-
-- Package configuration as implementation work.
-
-- Manifests or schemas as implementation work.
-
-- Integrations.
-
-- Architecture or implementation documentation that forms part of the change.
-
-All such work must be delegated, including trivial fixes and documentation changes.
-
-The coordinator may read and inspect files, run commands and tests, analyze errors, plan, delegate, review diffs, request corrections, update `TODO.md`, and perform Git operations.
-
-If an implementation file needs changing, delegate the change. Never bypass this rule because a fix appears small.
-
-### 8.3 Delegation Requirements
-
-Every implementation task must have a dedicated subagent with a clearly defined scope.
-
-Each delegation prompt must specify:
-
-- Objective and expected behavior.
-
-- Relevant requirements and acceptance criteria.
-
-- Files and modules to inspect and own.
-
-- Interfaces and architectural boundaries to preserve.
-
-- Required edge cases and tests.
-
-- Quality gates to run.
-
-- Files or responsibilities not to modify.
-
-- Required completion report.
-
-Provide enough context for the subagent to work without guessing about the product model.
-
-### 8.4 Subagent Responsibilities and Restrictions
-
-Every subagent must read the relevant instructions and architecture, inspect existing code, plan its solution, implement its complete responsibility, add or update tests, run relevant checks, inspect its changes, and report actual results.
-
-Subagents must not:
-
-- Modify `TODO.md`.
-
-- Commit, push, or open pull requests.
-
-- Expand into another agent's scope without approval.
-
-- Modify unrelated modules.
-
-- Violate architecture to simplify implementation.
-
-- Claim tests passed without running them.
-
-- Hide failures or present placeholders as completed work.
-
-Each subagent must report its objective, implementation summary, changed files, interface changes, tests, commands and results, known defects, limitations, and incomplete work.
-
-### 8.5 Isolation and Parallel Work
-
-- Assign clear file and module ownership.
-
-- Parallelize only independent tasks.
-
-- Execute dependent or overlapping work in the correct order.
-
-- Use isolated worktrees or equivalent isolation when appropriate.
-
-- Never allow agents to overwrite each other's work.
-
-- Review compatibility before integrating results.
-
-If a subagent discovers that another module must change, it must report the dependency to the coordinator instead of silently expanding scope.
-
-### 8.6 Independent Review and Delegation Failure
-
-The coordinator must inspect actual diffs and verify completeness, interfaces, dependency direction, tests, error handling, security, documentation, and regressions.
-
-Never accept a result merely because a subagent says it is finished.
-
-If subagent capability is unavailable, do not implement the task as coordinator or fabricate delegation. Report the blocker and leave affected implementation and TODO items incomplete.
+The primary agent must independently verify results even when optional subagents are used.
 
 ### 9\. Mandatory Workflow and Task Completion
 
@@ -705,9 +703,9 @@ Every task must follow this sequence:
 
 - Plan: Define responsibilities, interfaces, acceptance criteria, and verification.
 
-- Delegate: Assign implementation to appropriately scoped subagents.
+- Implement: Make the changes directly or use optional, genuinely available subagents.
 
-- Review: Inspect actual changes and delegate corrections.
+- Review: Inspect the complete diff and correct defects.
 
 - Verify: Run all applicable repository quality gates.
 
@@ -715,7 +713,7 @@ Every task must follow this sequence:
 
 - Track: Update `TODO.md` only after verified completion.
 
-- Deliver: Commit, push, and report actual results.
+- Deliver: commit when requested, push only when explicitly authorized, and report actual results.
 
 ### 9.1 Completion Is Strictly Evidence-Based
 
@@ -787,17 +785,19 @@ Every applicable change must pass:
 
 - Formatting.
 
-- Linting.
+- Linting, with native-control and token rules at `error` severity after remediation.
 
 - Type checking.
 
-- Tests.
+- Vitest tests and Playwright tests where UI behavior or visual output changed.
 
 - Builds.
 
-Inspect repository scripts before running commands. Use actual configured commands and never claim a check passed unless it was executed and its result verified.
+- Architecture boundary checks with non-zero exit on forbidden edges.
 
-Before implementation, establish the relevant baseline. Before completion, the coordinator must run all applicable repository-wide checks, not merely rely on subagent-level verification.
+Inspect repository scripts before running commands. Use actual configured commands and never claim a check passed unless it was executed and its result verified. Advisory gates may be used only while implementing remediation and must not support completion claims.
+
+Before implementation, establish the relevant baseline. Before completion, the primary agent must run all applicable repository-wide checks, not merely rely on optional subagent-level verification.
 
 Expected coverage includes:
 
@@ -808,6 +808,12 @@ Expected coverage includes:
 - GitHub: webhook signatures, idempotency, retries, event ordering, permissions, repository lifecycle, and publishing.
 
 - UI: accessibility, keyboard, focus, reduced motion, themes, responsiveness, and component states.
+
+- UI/browser: Vitest accessibility, DOM, and component-state tests; Playwright browser interaction, responsive, and visual regression snapshots. Screenshots must be reviewed and checked in; missing snapshots must not be silently accepted.
+
+- Auth: provider-config, session, sign-out, and failure-state tests using controlled fakes; no live credentials in tests.
+
+- Persistence: schema/migration tests and repository tests against a controlled database when available; migration output must be reviewed.
 
 - Blocks: loading, empty, error, pending, success, disabled, streaming, and cancellation.
 
@@ -825,7 +831,7 @@ Never hide defects by deleting/disabling failing tests, weakening assertions, re
 
 When a test exposes a defect, fix the implementation. When a test itself is incorrect, update it with a clear justification while preserving intended coverage.
 
-If a quality gate fails, investigate the root cause, delegate the fix, rerun the failed check, and rerun affected dependent checks.
+If a quality gate fails, investigate the root cause, fix it directly or use an optional subagent, rerun the failed check, and rerun affected dependent checks.
 
 ### 11\. Mandatory Defect Resolution
 
@@ -897,7 +903,7 @@ Documentation must describe actual behavior.
 
 Update relevant documentation whenever public APIs, configuration, CLI behavior, installation, integrations, developer workflows, or asset authoring requirements change.
 
-Update `docs/architecture/` whenever package responsibilities, dependency direction, public interfaces, registry contracts, asset identity, manifests, versioning, installation, GitHub integration, publishing, data ownership, or security boundaries change.
+Update `docs/architecture/` whenever package responsibilities, dependency direction, public interfaces, registry contracts, asset identity, manifests, versioning, installation, GitHub integration, publishing, data ownership, authentication, persistence, deployment, or security boundaries change.
 
 When schemas or published contracts change, update validation, fixtures, tests, examples, and documentation together.
 
@@ -939,25 +945,25 @@ This repository requires incremental, reviewable history.
 
 ### Committing and Pushing
 
-- Commit after every coherent, working change.
+- Commit coherent changes when requested and authorized; do not push without explicit authorization.
 
 - Prefer small, focused commits with clear imperative messages.
 
 - Each commit should leave the repository in a valid, buildable state where practical.
 
-- Push immediately after every commit.
+- Push only when the user explicitly authorizes pushing; do not push in local-only workflows.
 
 - Inspect all changes before committing.
 
 - Never commit secrets, credentials, unintended generated data, or unrelated files.
 
-If pushing fails, preserve the local commit, record the exact error, and report that the push did not succeed. Retry after subsequent commits as appropriate.
+If push is authorized and fails, preserve the local commit, record the exact error, and report that the push did not succeed. Retry after subsequent commits as appropriate.
 
 Never force-push, amend published commits, rewrite shared history, or delete branches containing unmerged work without explicit authorization.
 
 Do not open pull requests unless explicitly requested.
 
-Subagents must never commit, push, or open pull requests. The coordinator owns all Git operations.
+When subagents are used, they must never commit, push, or open pull requests. The primary agent owns all Git operations.
 
 ### 14\. Definition of Done
 
@@ -1007,9 +1013,9 @@ Documentation and tracking
 
 Delegation and review
 
-- Implementation was delegated.
+- The implementation and actual diff were reviewed.
 
-- Subagent results and actual diffs were reviewed.
+- Optional delegated work, if any, was independently reviewed.
 
 - Incomplete work was corrected.
 
@@ -1023,7 +1029,7 @@ Git
 
 - Coherent changes were committed.
 
-- Push was attempted and its result recorded.
+- Push was performed only when explicitly authorized; local-only commits were recorded with hashes and push was reported as intentionally not performed.
 
 If any applicable requirement remains unsatisfied, the task must remain incomplete.
 
@@ -1041,7 +1047,7 @@ Every agent must follow these principles:
 
 - Implement complete behavior, including relevant failure cases; never mark partially implemented work complete.
 
-- Delegate all implementation work to dedicated subagents; never allow the coordinator to bypass its responsibilities or implement directly.
+- Implement directly when working as a single agent; use subagents only when genuinely available and useful.
 
 - Independently review all delegated work; fix discovered defects, including pre-existing issues.
 
@@ -1049,11 +1055,11 @@ Every agent must follow these principles:
 
 - Keep documentation and architecture contracts accurate; preserve user work and Git history.
 
-- Commit coherent changes and push after every commit; report blockers and incomplete work honestly.
+- Commit coherent changes when requested; push only with explicit authorization; report blockers and incomplete work honestly.
 
 - Prioritize correctness, security, professionalism, maintainability, and scalability over the appearance of speed or progress.
 
-The coordinator is accountable for the final result. Subagents are accountable for their assigned implementations.
+The primary agent is accountable for the final result. Optional subagents are accountable for their assigned implementations.
 
 A task is complete only when fully implemented, integrated, independently reviewed, and verified against its actual requirements.
 

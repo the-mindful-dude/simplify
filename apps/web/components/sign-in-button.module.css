@@ -1,0 +1,9 @@
+.actions {
+  display: grid;
+  gap: var(--sd-spacing-3);
+}
+
+.error {
+  color: var(--sd-color-danger);
+  font-size: var(--sd-font-size-sm);
+}
