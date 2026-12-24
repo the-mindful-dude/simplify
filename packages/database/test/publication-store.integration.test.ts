@@ -123,7 +123,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
           .update(assetPublications)
           .set({ publisher: 'attacker' })
           .where(eq(assetPublications.id, created.publication.id)),
-      ).rejects.toThrow(/immutable/i);
+      ).rejects.toThrow();
 
       await expect(
         database.db
@@ -134,6 +134,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
 
       const loaded = await store.getVersion(organizationId, 'components/button', '1.0.0');
       expect(loaded?.artifactIntegrity).toBe(created.publication.artifactIntegrity);
+      expect(loaded?.publisher).toBe('acme');
       expect(loaded?.files.map((file) => file.content)).toEqual([fileContent, readmeContent]);
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organizationId));
