@@ -3,6 +3,7 @@ import {
   createGitHubAccountConnectionStore as createDatabaseGitHubAccountConnectionStore,
   createGitHubInstallationStateStore as createDatabaseGitHubInstallationStateStore,
   createOrganizationStore as createDatabaseOrganizationStore,
+  createPublicationStore as createDatabasePublicationStore,
   createWebhookDeliveryStore as createDatabaseWebhookDeliveryStore,
 } from '@simplify-dev/database/server';
 
@@ -35,6 +36,10 @@ export function createGitHubAccountConnectionStore(
   connectionString?: string,
 ): GitHubAccountConnectionStore {
   return createDatabaseGitHubAccountConnectionStore(connectionString);
+}
+
+export function createPublicationStore(connectionString?: string) {
+  return createDatabasePublicationStore(connectionString);
 }
 
 export const closeServerPersistence = closeDatabase;
