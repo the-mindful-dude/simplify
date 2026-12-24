@@ -236,13 +236,13 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
 
     const publicationMatch = url?.match(
-      /^\\/v1\\/organizations\\/([^/?]+)\\/publications(?:\\?.*)?$/,
+      /^\/v1\/organizations\/([^/?]+)\/publications(?:\\?.*)?$/,
     );
     if (publicationMatch && request.method === 'POST') {
       const authorization = request.headers.authorization;
       const bearer =
         typeof authorization === 'string'
-          ? authorization.match(/^Bearer\\s+(.+)$/i)?.[1]
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
           : undefined;
       if (!bearer) {
         sendJson(response, 401, { error: 'authentication_required' });
