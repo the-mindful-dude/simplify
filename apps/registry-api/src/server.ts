@@ -12,10 +12,12 @@ import {
   closeServerPersistence,
   createGitHubAccountConnectionStore,
   createGitHubInstallationStateStore,
+  createPublicationStore,
 } from '@simplify-dev/server-persistence/server';
 import type { WebhookEventPort } from '@simplify-dev/github';
 
 import { createRequestHandler } from './app.js';
+import { PublicationWorkflowService } from './publication-workflow.js';
 
 const githubAppConfigKeys = [
   'GITHUB_APP_ID',
@@ -81,11 +83,22 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const eventHandlers = githubAccountService
     ? createGitHubAccountConnectionEventPort(githubAccountService)
     : undefined;
+  const publicationWorkflow =
+    githubAccountService && env.DATABASE_URL
+      ? new PublicationWorkflowService({
+          source: new GitHubPublicationSourceService({
+            appClient: createGitHubAppClient(loadGitHubAppConfig(env)),
+            connections: githubAccountService,
+          }),
+          store: createPublicationStore(env.DATABASE_URL),
+        })
+      : undefined;
   const requestHandler = createRequestHandler({
     env,
     ...(eventHandlers ? { eventHandlers } : {}),
     ...(githubAccountService ? { githubAccountService } : {}),
     ...(installationStateService ? { installationStateService } : {}),
+    ...(publicationWorkflow ? { publicationWorkflow } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
