@@ -136,7 +136,6 @@ export const webhookDeliveries = pgTable(
   ],
 );
 
-
 export const assetPublications = pgTable(
   'asset_publications',
   {
@@ -169,10 +168,7 @@ export const assetPublications = pgTable(
       table.assetId,
       table.version,
     ),
-    index('asset_publications_asset_published_idx').on(
-      table.assetId,
-      table.publishedAt,
-    ),
+    index('asset_publications_asset_published_idx').on(table.assetId, table.publishedAt),
     check('asset_publications_artifact_size_check', sql`${table.artifactSize} >= 0`),
     check(
       'asset_publications_commit_sha_check',
