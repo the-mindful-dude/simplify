@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -132,6 +133,155 @@ export const webhookDeliveries = pgTable(
       'github_webhook_deliveries_status_check',
       sql`${table.status} in ('processing', 'processed', 'failed')`,
     ),
+  ],
+);
+
+
+export const assetPublications = pgTable(
+  'asset_publications',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    assetId: text('asset_id').notNull(),
+    version: text('version').notNull(),
+    publisher: text('publisher').notNull(),
+    actorUserId: text('actor_user_id').notNull(),
+    accountConnectionId: text('account_connection_id').notNull(),
+    repositoryId: text('repository_id').notNull(),
+    repositoryOwner: text('repository_owner').notNull(),
+    repositoryName: text('repository_name').notNull(),
+    repositoryUrl: text('repository_url').notNull(),
+    requestedRef: text('requested_ref').notNull(),
+    commitSha: text('commit_sha').notNull(),
+    manifestPath: text('manifest_path').notNull(),
+    manifest: jsonb('manifest').$type<Readonly<Record<string, unknown>>>().notNull(),
+    artifactIntegrity: text('artifact_integrity').notNull(),
+    artifactSize: integer('artifact_size').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('asset_publications_org_asset_version_unique').on(
+      table.organizationId,
+      table.assetId,
+      table.version,
+    ),
+    index('asset_publications_asset_published_idx').on(
+      table.assetId,
+      table.publishedAt,
+    ),
+    check('asset_publications_artifact_size_check', sql`${table.artifactSize} >= 0`),
+    check(
+      'asset_publications_commit_sha_check',
+      sql`${table.commitSha} ~ '^[0-9a-f]{40,64}
+  'user',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('user_email_unique').on(table.email)],
+);
+
+export const authSessions = pgTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    token: text('token').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    uniqueIndex('session_token_unique').on(table.token),
+    index('session_user_id_idx').on(table.userId),
+  ],
+);
+
+export const authAccounts = pgTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('account_provider_account_unique').on(table.providerId, table.accountId),
+    index('account_user_id_idx').on(table.userId),
+  ],
+);
+
+export const authVerifications = pgTable(
+  'verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [index('verification_identifier_idx').on(table.identifier)],
+);
+`,
+    ),
+  ],
+);
+
+export const assetPublicationFiles = pgTable(
+  'asset_publication_files',
+  {
+    id: text('id').primaryKey(),
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => assetPublications.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    content: text('content').notNull(),
+    integrity: text('integrity').notNull(),
+    size: integer('size').notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    uniqueIndex('asset_publication_files_publication_path_unique').on(
+      table.publicationId,
+      table.path,
+    ),
+    index('asset_publication_files_publication_position_idx').on(
+      table.publicationId,
+      table.position,
+    ),
+    check('asset_publication_files_size_check', sql`${table.size} >= 0`),
+    check('asset_publication_files_position_check', sql`${table.position} >= 0`),
   ],
 );
 
