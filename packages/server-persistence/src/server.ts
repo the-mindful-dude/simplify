@@ -43,3 +43,13 @@ export function createPublicationStore(connectionString?: string) {
 }
 
 export const closeServerPersistence = closeDatabase;
+
+export type {
+  AssetPublicationCandidate,
+  PublicationFileCandidate,
+  PublicationSourceProvenance,
+  PublicationStore,
+  PublishAssetVersionResult,
+  StoredAssetPublication,
+  StoredPublicationFile,
+} from '@simplify-dev/database/server';
