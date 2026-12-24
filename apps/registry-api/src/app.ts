@@ -236,7 +236,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
 
     const publicationMatch = url?.match(
-      /^\/v1\/organizations\/([^/?]+)\/publications(?:\\?.*)?$/,
+      /^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/,
     );
     if (publicationMatch && request.method === 'POST') {
       const authorization = request.headers.authorization;
