@@ -671,7 +671,6 @@ describe('registry-api HTTP boundary', () => {
     expect(connectInstallation).not.toHaveBeenCalled();
   });
 
-
   it('publishes an explicitly selected asset after session and organization authorization', async () => {
     const publication = {
       id: 'publication_1',
@@ -702,7 +701,8 @@ describe('registry-api HTTP boundary', () => {
         permissions.map((permission) => ({
           allowed: permission === 'assets.publish',
           permission,
-          reason: permission === 'assets.publish' ? ('allowed' as const) : ('permission_denied' as const),
+          reason:
+            permission === 'assets.publish' ? ('allowed' as const) : ('permission_denied' as const),
         })),
     );
     const port = await startTestServer({
@@ -818,12 +818,13 @@ describe('registry-api HTTP boundary', () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
       membershipService: {
-        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-          permissions.map((permission) => ({
-            allowed: permission === 'assets.publish',
-            permission,
-            reason: 'allowed' as const,
-          })),
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: permission === 'assets.publish',
+              permission,
+              reason: 'allowed' as const,
+            })),
         ),
       },
       publicationWorkflow: {
@@ -862,12 +863,13 @@ describe('registry-api HTTP boundary', () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
       membershipService: {
-        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-          permissions.map((permission) => ({
-            allowed: permission === 'assets.publish',
-            permission,
-            reason: 'allowed' as const,
-          })),
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: permission === 'assets.publish',
+              permission,
+              reason: 'allowed' as const,
+            })),
         ),
       },
       publicationWorkflow: { publish },

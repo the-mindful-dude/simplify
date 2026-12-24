@@ -92,7 +92,9 @@ function assertSafeRelativePath(path: string, field: string): void {
     path.includes('\\') ||
     /^[A-Za-z]:/.test(path) ||
     path.split('/').some((part) => part.length === 0 || part === '.' || part === '..') ||
-    Array.from(path).some((character) => character.charCodeAt(0) < 0x20 || character.charCodeAt(0) === 0x7f)
+    Array.from(path).some(
+      (character) => character.charCodeAt(0) < 0x20 || character.charCodeAt(0) === 0x7f,
+    )
   ) {
     throw new Error(`Unsafe ${field} path.`);
   }
@@ -137,7 +139,8 @@ function normalizeCandidate(candidate: AssetPublicationCandidate) {
 
   const manifestPath = requireText(candidate.manifestPath, 'manifestPath', 512);
   assertSafeRelativePath(manifestPath, 'manifest');
-  if (!manifestPath.endsWith('.json')) throw new Error('The asset manifest path must end in .json.');
+  if (!manifestPath.endsWith('.json'))
+    throw new Error('The asset manifest path must end in .json.');
 
   const manifest = JSON.parse(JSON.stringify(candidate.manifest)) as Record<string, unknown>;
   if (
@@ -151,7 +154,11 @@ function normalizeCandidate(candidate: AssetPublicationCandidate) {
     throw new Error('Publication identity and publisher must match the validated asset manifest.');
   }
 
-  if (!Array.isArray(candidate.files) || candidate.files.length === 0 || candidate.files.length > MAX_FILES) {
+  if (
+    !Array.isArray(candidate.files) ||
+    candidate.files.length === 0 ||
+    candidate.files.length > MAX_FILES
+  ) {
     throw new Error(`A publication must contain 1 to ${MAX_FILES} source files.`);
   }
 
@@ -162,7 +169,8 @@ function normalizeCandidate(candidate: AssetPublicationCandidate) {
     assertSafeRelativePath(path, 'source file');
     if (seen.has(path)) throw new Error(`Duplicate publication source path: ${path}.`);
     seen.add(path);
-    if (typeof file.content !== 'string') throw new Error(`Source file ${path} must be UTF-8 text.`);
+    if (typeof file.content !== 'string')
+      throw new Error(`Source file ${path} must be UTF-8 text.`);
     const bytes = Buffer.from(file.content, 'utf8');
     if (bytes.byteLength > MAX_FILE_BYTES) {
       throw new Error(`Source file ${path} exceeds the 2 MB per-file limit.`);

@@ -234,10 +234,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       }
     }
 
-
-    const publicationMatch = url?.match(
-      /^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/,
-    );
+    const publicationMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/);
     if (publicationMatch && request.method === 'POST') {
       const authorization = request.headers.authorization;
       const bearer =
@@ -371,7 +368,8 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
                     ? 413
                     : 503;
           sendJson(response, status, {
-            error: status === 503 ? 'publication_service_unavailable' : 'publication_source_invalid',
+            error:
+              status === 503 ? 'publication_service_unavailable' : 'publication_source_invalid',
           });
           return;
         }

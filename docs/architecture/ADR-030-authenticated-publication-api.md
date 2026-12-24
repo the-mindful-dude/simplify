@@ -30,6 +30,7 @@ The workflow verifies the active organization GitHub account connection and sele
 One asset manifest is accepted per request. This keeps the atomic publication boundary aligned with the unique organization/asset/version key. Multi-asset release orchestration must define batch-level rollback and conflict semantics before it is exposed as one request.
 
 The endpoint returns:
+
 - `201` for a newly persisted version.
 - `200` for an identical idempotent retry.
 - `409` when the same organization/asset/version already contains different content.
