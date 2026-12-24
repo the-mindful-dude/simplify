@@ -36,3 +36,13 @@ export const authSchema = {
   account: authAccounts,
   verification: authVerifications,
 } as const;
+
+export type {
+  AssetPublicationCandidate,
+  PublicationFileCandidate,
+  PublicationSourceProvenance,
+  PublicationStore,
+  PublishAssetVersionResult,
+  StoredAssetPublication,
+  StoredPublicationFile,
+} from './publication-store.js';
