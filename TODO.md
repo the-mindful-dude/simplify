@@ -58,8 +58,10 @@ Tracking: [#15 — Define extensible asset contracts and GitHub-backed registry 
 - [ ] Add manifest compatibility/migration behavior and validation fixtures. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Define a provider-neutral source repository contract with a GitHub implementation. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Remove production filesystem registry discovery and retain local filesystem fixtures only for explicit test/tooling use. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
-- [ ] Persist resolved bundles as immutable artifacts and create organization-owned publication/version records with idempotent version conflict handling. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
-- [ ] Ensure each published asset version remains retrievable independently of current repository availability. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Persist validated manifests and source files as immutable PostgreSQL artifacts with per-file and aggregate integrity verification. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Create organization-owned publication/version records with transactional idempotent retries and explicit same-version content conflicts. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Preserve repository, account-connection, ref, commit, actor and publication timestamp provenance in each durable version record. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Retrieve a published version and its original files from PostgreSQL without contacting GitHub. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Add contract tests proving new asset types do not require hardcoded core registry branches. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 
 ## Phase 2 — First-class recipes and structured documentation
@@ -152,7 +154,7 @@ Tracking: [#19 — Implement the public registry API and GitHub-backed distribut
 - [x] Define the mutable discovery projection versus immutable version/artifact separation. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement the versioned public API for search, assets, versions, libraries, publishers and recipes. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement GitHub-backed source resolution at immutable commits. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
-- [ ] Implement immutable artifact storage and integrity verification. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [x] Implement immutable PostgreSQL artifact storage, transactional version creation and file/aggregate integrity verification. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement public asset reads without authentication. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement private asset authorization and safe caching. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement preview metadata and preview session/artifact delivery. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
