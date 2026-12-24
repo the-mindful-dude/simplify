@@ -99,7 +99,11 @@ function assertSafeRelativePath(path: string, field: string): void {
 }
 
 function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (value === null || typeof value !== 'object') {
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined) throw new Error('Publication metadata must be JSON serializable.');
+    return encoded;
+  }
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record)
@@ -211,7 +215,7 @@ function toStoredPublication(
   row: typeof assetPublications.$inferSelect,
   fileRows: readonly (typeof assetPublicationFiles.$inferSelect)[],
 ): StoredAssetPublication {
-  const files = fileRows
+  const files = [...fileRows]
     .sort((left, right) => left.position - right.position)
     .map((file) => {
       const size = Buffer.byteLength(file.content, 'utf8');
@@ -225,6 +229,21 @@ function toStoredPublication(
         size: file.size,
       };
     });
+
+  const sourceBytes = files.reduce((total, file) => total + file.size, 0);
+  const expectedSize = Buffer.byteLength(canonicalJson(row.manifest), 'utf8') + sourceBytes;
+  const expectedIntegrity = sha256(
+    canonicalJson({
+      manifestPath: row.manifestPath,
+      manifest: row.manifest,
+      files: [...files]
+        .sort((left, right) => left.path.localeCompare(right.path))
+        .map(({ path, integrity, size }) => ({ path, integrity, size })),
+    }),
+  );
+  if (expectedSize !== row.artifactSize || expectedIntegrity !== row.artifactIntegrity) {
+    throw new Error('Stored publication artifact failed aggregate integrity verification.');
+  }
 
   return {
     id: row.id,
@@ -253,7 +272,7 @@ function toStoredPublication(
 
 export function createPostgresPublicationStore(database: Database): PublicationStore {
   async function loadVersion(
-    executor: Database,
+    executor: Pick<Database, 'select'>,
     organizationId: string,
     assetId: string,
     version: string,
@@ -315,7 +334,7 @@ export function createPostgresPublicationStore(database: Database): PublicationS
 
         if (inserted.length === 0) {
           const existing = await loadVersion(
-            tx as unknown as Database,
+            tx,
             value.organizationId,
             value.assetId,
             value.version,
