@@ -146,6 +146,38 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       expect(loaded?.artifactIntegrity).toBe(created.publication.artifactIntegrity);
       expect(loaded?.publisher).toBe('acme');
       expect(loaded?.files.map((file) => file.content)).toEqual([fileContent, readmeContent]);
+
+      await store.publish({
+        ...candidate,
+        id: randomUUID(),
+        version: '1.1.0',
+        manifest: { ...candidate.manifest, version: '1.1.0' },
+        source: { ...candidate.source, commitSha: 'c'.repeat(40) },
+        publishedAt: '2026-12-24T13:00:00.000Z',
+      });
+      await store.publish({
+        ...candidate,
+        id: randomUUID(),
+        version: '1.2.0',
+        manifest: { ...candidate.manifest, version: '1.2.0' },
+        source: { ...candidate.source, commitSha: 'd'.repeat(40) },
+        publishedAt: '2026-12-24T14:00:00.000Z',
+      });
+
+      const firstPage = await store.listVersions(organizationId, 'components/button', {
+        limit: 2,
+      });
+      expect(firstPage.items.map((item) => item.version)).toEqual(['1.2.0', '1.1.0']);
+      expect(firstPage.nextCursor).toEqual({
+        publishedAt: '2026-12-24T13:00:00.000Z',
+        id: firstPage.items[1]?.id,
+      });
+      const secondPage = await store.listVersions(organizationId, 'components/button', {
+        limit: 2,
+        cursor: firstPage.nextCursor,
+      });
+      expect(secondPage.items.map((item) => item.version)).toEqual(['1.0.0']);
+      expect(secondPage.nextCursor).toBeUndefined();
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organizationId));
     }
