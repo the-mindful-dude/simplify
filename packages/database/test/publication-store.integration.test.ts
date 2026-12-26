@@ -201,6 +201,14 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         visibility: 'public',
         changedByUserId: 'organization-owner',
       });
+      const repeatedPublicPolicy = await store.setVisibility({
+        organizationId,
+        assetId: 'components/button',
+        publisher: 'acme',
+        visibility: 'public',
+        actorUserId: 'another-admin',
+      });
+      expect(repeatedPublicPolicy?.changedByUserId).toBe('organization-owner');
       const publicVersion = await store.getPublicVersion('acme', 'components/button', '1.2.0');
       expect(publicVersion?.files.map((file) => file.content)).toEqual([
         fileContent,
