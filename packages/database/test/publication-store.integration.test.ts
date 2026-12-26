@@ -267,6 +267,18 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         ['private', 'public'],
         ['public', 'private'],
       ]);
+
+      await expect(
+        database.db
+          .update(assetVisibilityEvents)
+          .set({ visibility: 'public' })
+          .where(eq(assetVisibilityEvents.organizationId, organizationId)),
+      ).rejects.toThrow('Asset visibility audit events are immutable');
+      await expect(
+        database.db
+          .delete(assetVisibilityEvents)
+          .where(eq(assetVisibilityEvents.organizationId, organizationId)),
+      ).rejects.toThrow('Asset visibility audit events are immutable');
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organizationId));
     }
