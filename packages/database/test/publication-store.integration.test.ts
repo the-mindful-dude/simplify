@@ -114,6 +114,34 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       expect(retry.publication.id).toBe(created.publication.id);
       expect(retry.publication.artifactIntegrity).toBe(created.publication.artifactIntegrity);
 
+      const publisherRace = await Promise.allSettled([
+        store.publish({
+          ...candidate,
+          id: randomUUID(),
+          assetId: 'components/race',
+          version: '1.0.0',
+          publisher: 'acme',
+          manifest: { ...candidate.manifest, id: 'components/race', version: '1.0.0' },
+          source: { ...candidate.source, commitSha: 'c'.repeat(40) },
+        }),
+        store.publish({
+          ...candidate,
+          id: randomUUID(),
+          assetId: 'components/race',
+          version: '2.0.0',
+          publisher: 'other',
+          manifest: {
+            ...candidate.manifest,
+            id: 'components/race',
+            version: '2.0.0',
+            publisher: 'other',
+          },
+          source: { ...candidate.source, commitSha: 'd'.repeat(40) },
+        }),
+      ]);
+      expect(publisherRace.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(publisherRace.filter((result) => result.status === 'rejected')).toHaveLength(1);
+
       const changedContent = 'export const button = false;\n';
       const conflicting = await store.publish({
         ...candidate,
