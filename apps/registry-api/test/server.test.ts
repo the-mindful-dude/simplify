@@ -885,7 +885,7 @@ describe('registry-api HTTP boundary', () => {
       files: [
         {
           path: 'assets/button/src/index.ts',
-          content: 'export const button = true;\\n',
+          content: 'export const button = true;\n',
           integrity: 'sha256-file',
           size: 28,
         },
@@ -928,7 +928,7 @@ describe('registry-api HTTP boundary', () => {
         id: 'publication_private',
         manifest: { id: 'components/button' },
         source: { commitSha: 'a'.repeat(40) },
-        files: [{ path: 'assets/button/src/index.ts', content: 'export const button = true;\\n' }],
+        files: [{ path: 'assets/button/src/index.ts', content: 'export const button = true;\n' }],
       },
     });
   });
