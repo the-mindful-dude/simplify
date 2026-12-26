@@ -1127,6 +1127,191 @@ describe('registry-api HTTP boundary', () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
+  it('changes asset visibility only with the dedicated organization permission', async () => {
+    const setVisibility = vi.fn(async (input: {
+      organizationId: string;
+      assetId: string;
+      publisher: string;
+      visibility: 'private' | 'public';
+      actorUserId: string;
+    }) => ({ ...input, updatedAt: '2026-12-26T10:00:00.000Z' }));
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'assets.visibility.manage',
+          permission,
+          reason: 'allowed' as const,
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'organization-owner' })),
+      membershipService: { authorizeMany },
+      publicationStore: { getVersion: vi.fn(), setVisibility },
+    });
+
+    const response = await send(port, {
+      method: 'PUT',
+      path: '/v1/organizations/org_1/assets/components%2Fbutton/visibility',
+      headers: {
+        authorization: 'Bearer valid-session-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ publisher: 'acme', visibility: 'public' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.headers.vary).toBe('Authorization');
+    expect(authorizeMany).toHaveBeenCalledWith(
+      { organizationId: 'org_1', userId: 'organization-owner' },
+      ['assets.visibility.manage'],
+    );
+    expect(setVisibility).toHaveBeenCalledWith({
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      publisher: 'acme',
+      visibility: 'public',
+      actorUserId: 'organization-owner',
+    });
+    expect(JSON.parse(response.body)).toMatchObject({
+      visibility: { assetId: 'components/button', visibility: 'public' },
+    });
+  });
+
+  it('does not allow publishers or members without visibility permission to expose assets', async () => {
+    const setVisibility = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'publisher-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: false,
+              permission,
+              reason: 'permission_denied' as const,
+            })),
+        ),
+      },
+      publicationStore: { getVersion: vi.fn(), setVisibility },
+    });
+
+    const response = await send(port, {
+      method: 'PUT',
+      path: '/v1/organizations/org_1/assets/components%2Fbutton/visibility',
+      headers: {
+        authorization: 'Bearer valid-session-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ publisher: 'acme', visibility: 'public' }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(setVisibility).not.toHaveBeenCalled();
+  });
+
+  it('serves an exact public immutable version without exposing private organization provenance', async () => {
+    const publication = {
+      id: 'publication_public',
+      organizationId: 'internal_org_id',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'internal_user_id',
+      source: {
+        accountConnectionId: 'internal_connection',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'private-source-repository',
+        url: 'https://github.com/acme/private-source-repository',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-public',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [{ path: 'src/index.ts', content: 'export const button = true;', integrity: 'sha256-file', size: 28 }],
+    };
+    const getPublicVersion = vi.fn(async () => publication);
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), getPublicVersion },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets/acme/components%2Fbutton/versions/1.2.0',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(getPublicVersion).toHaveBeenCalledWith('acme', 'components/button', '1.2.0');
+    expect(JSON.parse(response.body)).toMatchObject({
+      publication: {
+        assetId: 'components/button',
+        publisher: 'acme',
+        version: '1.2.0',
+        files: [{ path: 'src/index.ts', content: 'export const button = true;' }],
+      },
+    });
+    expect(response.body).not.toContain('internal_org_id');
+    expect(response.body).not.toContain('internal_user_id');
+    expect(response.body).not.toContain('private-source-repository');
+    expect(response.body).not.toContain('accountConnectionId');
+  });
+
+  it('returns not found for a private version on the anonymous distribution route', async () => {
+    const getPublicVersion = vi.fn(async () => undefined);
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), getPublicVersion },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets/acme/components%2Fbutton/versions/1.2.0',
+    });
+
+    expect(response.status).toBe(404);
+    expect(JSON.parse(response.body)).toEqual({ error: 'publication_not_found' });
+  });
+
+  it('lists only public version metadata and preserves the opaque pagination cursor', async () => {
+    const nextCursor = {
+      publishedAt: '2026-12-24T11:00:00.000Z',
+      id: 'publication_older',
+    };
+    const listPublicVersions = vi.fn(async () => ({
+      items: [{
+        id: 'publication_public',
+        organizationId: 'internal_org_id',
+        assetId: 'components/button',
+        version: '1.2.0',
+        publisher: 'acme',
+        artifactIntegrity: 'sha256-public',
+        artifactSize: 128,
+        publishedAt: '2026-12-24T12:00:00.000Z',
+        source: { repositoryId: 'private-repository', owner: 'acme', name: 'private', commitSha: 'a'.repeat(40) },
+      }],
+      nextCursor,
+    }));
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), listPublicVersions },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets/acme/components%2Fbutton/versions?limit=1',
+    });
+    const body = JSON.parse(response.body) as { versions: readonly { version: string }[]; nextCursor: string };
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(body.versions.map((item) => item.version)).toEqual(['1.2.0']);
+    expect(JSON.parse(Buffer.from(body.nextCursor, 'base64url').toString('utf8'))).toEqual(nextCursor);
+    expect(listPublicVersions).toHaveBeenCalledWith('acme', 'components/button', { limit: 1 });
+    expect(response.body).not.toContain('internal_org_id');
+    expect(response.body).not.toContain('private-repository');
+  });
+
   it('serves health checks and rejects unknown routes', async () => {
     const port = await startTestServer();
 
