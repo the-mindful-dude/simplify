@@ -145,6 +145,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
   const githubAccountService = options.githubAccountService;
   const installationStateService = options.installationStateService;
   const publicationWorkflow = options.publicationWorkflow;
+  const publicationStore = options.publicationStore;
 
   function resolveSessionVerifier() {
     if (!sessionVerifier) {
