@@ -38,11 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Temporary formatter diagnostics
-        run: |
-          pnpm exec prettier --write apps/registry-api/test/server.test.ts packages/database/src/publication-store.ts
-          git diff -- apps/registry-api/test/server.test.ts packages/database/src/publication-store.ts
-
       - name: Check formatting
         run: pnpm format:check
 
