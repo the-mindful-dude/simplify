@@ -44,6 +44,7 @@ export type {
   PublicationStore,
   PublishAssetVersionResult,
   StoredAssetPublication,
+  PublicAssetDetail,
   StoredPublicationFile,
   PublicationVersionCursor,
   PublicationVersionSummary,
