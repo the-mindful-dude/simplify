@@ -192,7 +192,11 @@ export const assetVisibility = pgTable(
   },
   (table) => [
     uniqueIndex('asset_visibility_org_asset_unique').on(table.organizationId, table.assetId),
-    index('asset_visibility_public_lookup_idx').on(table.visibility, table.publisher, table.assetId),
+    index('asset_visibility_public_lookup_idx').on(
+      table.visibility,
+      table.publisher,
+      table.assetId,
+    ),
     uniqueIndex('asset_visibility_public_identity_unique')
       .on(table.publisher, table.assetId)
       .where(sql`${table.visibility} = 'public'`),
