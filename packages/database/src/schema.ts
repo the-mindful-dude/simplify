@@ -177,6 +177,54 @@ export const assetPublications = pgTable(
   ],
 );
 
+export const assetVisibility = pgTable(
+  'asset_visibility',
+  {
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    assetId: text('asset_id').notNull(),
+    publisher: text('publisher').notNull(),
+    visibility: text('visibility').notNull().default('private'),
+    changedByUserId: text('changed_by_user_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('asset_visibility_org_asset_unique').on(table.organizationId, table.assetId),
+    index('asset_visibility_public_lookup_idx').on(table.visibility, table.publisher, table.assetId),
+    check('asset_visibility_value_check', sql`${table.visibility} in ('private', 'public')`),
+  ],
+);
+
+export const assetVisibilityEvents = pgTable(
+  'asset_visibility_events',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    assetId: text('asset_id').notNull(),
+    publisher: text('publisher').notNull(),
+    previousVisibility: text('previous_visibility'),
+    visibility: text('visibility').notNull(),
+    actorUserId: text('actor_user_id').notNull(),
+    changedAt: timestamp('changed_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('asset_visibility_events_org_asset_time_idx').on(
+      table.organizationId,
+      table.assetId,
+      table.changedAt,
+    ),
+    check(
+      'asset_visibility_events_previous_check',
+      sql`${table.previousVisibility} is null or ${table.previousVisibility} in ('private', 'public')`,
+    ),
+    check('asset_visibility_events_value_check', sql`${table.visibility} in ('private', 'public')`),
+  ],
+);
+
 export const assetPublicationFiles = pgTable(
   'asset_publication_files',
   {
