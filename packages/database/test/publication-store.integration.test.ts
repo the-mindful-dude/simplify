@@ -149,7 +149,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
 
       await store.publish({
         ...candidate,
-        id: randomUUID(),
+        id: 'publication_history_a',
         version: '1.1.0',
         manifest: { ...candidate.manifest, version: '1.1.0' },
         source: { ...candidate.source, commitSha: 'c'.repeat(40) },
@@ -157,11 +157,11 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       });
       await store.publish({
         ...candidate,
-        id: randomUUID(),
+        id: 'publication_history_b',
         version: '1.2.0',
         manifest: { ...candidate.manifest, version: '1.2.0' },
         source: { ...candidate.source, commitSha: 'd'.repeat(40) },
-        publishedAt: '2026-12-24T14:00:00.000Z',
+        publishedAt: '2026-12-24T13:00:00.000Z',
       });
 
       const firstPage = await store.listVersions(organizationId, 'components/button', {
