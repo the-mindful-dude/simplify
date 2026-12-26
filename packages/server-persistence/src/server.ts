@@ -52,4 +52,7 @@ export type {
   PublishAssetVersionResult,
   StoredAssetPublication,
   StoredPublicationFile,
+  PublicationVersionCursor,
+  PublicationVersionSummary,
+  PublicationVersionPage,
 } from '@simplify-dev/database/server';
