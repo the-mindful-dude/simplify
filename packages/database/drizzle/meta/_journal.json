@@ -36,6 +36,13 @@
       "when": 1798131000000,
       "tag": "0004_immutable_asset_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798300000000,
+      "tag": "0005_asset_visibility_policy",
+      "breakpoints": true
     }
   ]
 }
