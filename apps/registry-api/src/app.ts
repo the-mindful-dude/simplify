@@ -479,6 +479,15 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
           return;
         }
+        if (
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          (error as { code?: unknown }).code === '23505'
+        ) {
+          sendJson(response, 409, { error: 'public_asset_identity_conflict' });
+          return;
+        }
         sendJson(response, 503, { error: 'asset_visibility_unavailable' });
       }
       return;
