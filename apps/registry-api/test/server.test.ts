@@ -897,7 +897,10 @@ describe('registry-api HTTP boundary', () => {
         permissions.map((permission) => ({
           allowed: permission === 'private_assets.read',
           permission,
-          reason: permission === 'private_assets.read' ? ('allowed' as const) : ('permission_denied' as const),
+          reason:
+            permission === 'private_assets.read'
+              ? ('allowed' as const)
+              : ('permission_denied' as const),
         })),
     );
     const port = await startTestServer({
@@ -962,12 +965,13 @@ describe('registry-api HTTP boundary', () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
       membershipService: {
-        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-          permissions.map((permission) => ({
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
             allowed: permission === 'private_assets.read',
             permission,
-            reason: 'allowed' as const,
-          })),
+              reason: 'allowed' as const,
+            })),
         ),
       },
       publicationStore: { getVersion },
