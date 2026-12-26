@@ -45,4 +45,7 @@ export type {
   PublishAssetVersionResult,
   StoredAssetPublication,
   StoredPublicationFile,
+  PublicationVersionCursor,
+  PublicationVersionSummary,
+  PublicationVersionPage,
 } from './publication-store.js';
