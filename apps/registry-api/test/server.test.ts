@@ -1249,6 +1249,55 @@ describe('registry-api HTTP boundary', () => {
     expect(setVisibility).not.toHaveBeenCalled();
   });
 
+  it('serves a public asset detail projection without exposing private source provenance', async () => {
+    const getPublicAsset = vi.fn(async () => ({
+      id: 'publication_latest',
+      organizationId: 'internal_org_id',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'internal_user_id',
+      source: {
+        accountConnectionId: 'internal_connection',
+        repositoryId: 'private-repository',
+        owner: 'acme',
+        name: 'private-source-repository',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-public',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [{ path: 'src/index.ts', content: 'export const button = true;', integrity: 'sha256-file', size: 28 }],
+    }));
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), getPublicAsset },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets/acme/components%2Fbutton',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(getPublicAsset).toHaveBeenCalledWith('acme', 'components/button');
+    expect(JSON.parse(response.body)).toMatchObject({
+      asset: {
+        assetId: 'components/button',
+        publisher: 'acme',
+        latestVersion: '1.2.0',
+        manifest: { id: 'components/button', version: '1.2.0' },
+      },
+    });
+    expect(response.body).not.toContain('internal_org_id');
+    expect(response.body).not.toContain('internal_user_id');
+    expect(response.body).not.toContain('private-source-repository');
+    expect(response.body).not.toContain('accountConnectionId');
+    expect(response.body).not.toContain('files');
+  });
+
   it('serves an exact public immutable version without exposing private organization provenance', async () => {
     const publication = {
       id: 'publication_public',
