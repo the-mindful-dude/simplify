@@ -48,4 +48,6 @@ export type {
   PublicationVersionCursor,
   PublicationVersionSummary,
   PublicationVersionPage,
+  AssetVisibility,
+  AssetVisibilityValue,
 } from './publication-store.js';
