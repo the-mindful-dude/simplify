@@ -1,6 +1,6 @@
 # Public Registry API Contract
 
-Status: target MVP API contract. The current HTTP service does not yet implement this API. Implementation and machine-readable API documentation are tracked in [#19](https://github.com/the-mindful-dude/simplify/issues/19); shared website/CLI client behavior is tracked in [#20](https://github.com/the-mindful-dude/simplify/issues/20).
+Status: target MVP API contract. The HTTP service currently implements health/webhook handling, organization access, GitHub account integration, explicit single-asset publication and organization-authorized immutable version retrieval. The complete public catalog and anonymous distribution surface remain unimplemented. Implementation and machine-readable API documentation are tracked in [#19](https://github.com/the-mindful-dude/simplify/issues/19); shared website/CLI client behavior is tracked in [#20](https://github.com/the-mindful-dude/simplify/issues/20).
 
 ## 1. Purpose
 
@@ -117,6 +117,25 @@ The API does not accept arbitrary unlinked local file uploads as a second produc
 - Published versions use immutable cache keys.
 - Rate limits and content-size limits apply to both anonymous and authenticated operations.
 - No response may reveal local filesystem paths, private credentials or internal exception traces.
+
+### Implemented private version retrieval
+
+The current API provides an organization-scoped exact-version read:
+
+`GET /v1/organizations/{organizationId}/publications/{assetId}/{version}`
+
+It requires a verified bearer token and the organization's `private_assets.read`
+permission. Encode slashes in the asset ID as part of the single path segment
+(for example, `components%2Fbutton`). The route reads the immutable PostgreSQL
+artifact and returns the manifest, provenance, integrity metadata and ordered
+UTF-8 source files. It does not contact GitHub or fall back to a live repository
+read.
+
+Missing versions return `404 publication_not_found`. Responses use
+`Cache-Control: private, no-store` and `Vary: Authorization`. This route is
+private-only: no anonymous read is enabled because publication visibility and
+its transition policy have not yet been implemented. It is not a substitute
+for the publisher-qualified public resource paths listed above.
 
 ## 8. Error contract
 
