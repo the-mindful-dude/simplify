@@ -344,7 +344,6 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
-
     const accessMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/access(?:\?.*)?$/);
     if (accessMatch && request.method === 'GET') {
       const authorization = request.headers.authorization;
