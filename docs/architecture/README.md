@@ -66,7 +66,7 @@ and are recoverable only from git history. ADR-016…020 were accepted by user d
 | [ADR-028](./ADR-028-bounded-publication-ingestion.md)                                   | Bound and validate source ingestion at an immutable commit                                                                                       | Accepted — implemented |
 | [ADR-029](./ADR-029-immutable-publication-storage.md)                                   | Persist immutable organization-owned versions and verified source artifacts in PostgreSQL                                                        | Accepted — implemented |
 | [ADR-030](./ADR-030-authenticated-publication-api.md)                                   | Authorize and orchestrate explicit single-asset publication through the registry API                                                             | Accepted — implemented |
-| [ADR-031](./ADR-031-asset-visibility-policy.md)                                        | Define private-by-default organization-owned asset visibility, audited transitions and anonymous immutable version distribution                 | Accepted — implemented |
+| [ADR-031](./ADR-031-asset-visibility-policy.md)                                         | Define private-by-default organization-owned asset visibility, audited transitions and anonymous immutable version distribution                  | Accepted — implemented |
 
 ADR-007…015 were ratified as Accepted on 2026-11-24 (user: "proceed"); the original ratification
 record was deleted at `cbaeacd` and is recoverable only from git history. Their binding rules are summarized in
