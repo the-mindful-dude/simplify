@@ -4,7 +4,13 @@ import { eq } from 'drizzle-orm';
 
 import { createDatabase } from '../src/client.js';
 import { createPostgresPublicationStore } from '../src/publication-store.js';
-import { assetPublicationFiles, assetPublications, organizations } from '../src/schema.js';
+import {
+  assetPublicationFiles,
+  assetPublications,
+  assetVisibility,
+  assetVisibilityEvents,
+  organizations,
+} from '../src/schema.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 const digest = (content: string) =>
@@ -179,6 +185,65 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       });
       expect(secondPage.items.map((item) => item.version)).toEqual(['1.0.0']);
       expect(secondPage.nextCursor).toBeUndefined();
+
+      expect(
+        await store.getPublicVersion('acme', 'components/button', '1.2.0'),
+      ).toBeUndefined();
+      const publicPolicy = await store.setVisibility({
+        organizationId,
+        assetId: 'components/button',
+        publisher: 'acme',
+        visibility: 'public',
+        actorUserId: 'organization-owner',
+      });
+      expect(publicPolicy).toMatchObject({
+        organizationId,
+        assetId: 'components/button',
+        publisher: 'acme',
+        visibility: 'public',
+        changedByUserId: 'organization-owner',
+      });
+      const publicVersion = await store.getPublicVersion(
+        'acme',
+        'components/button',
+        '1.2.0',
+      );
+      expect(publicVersion?.files.map((file) => file.content)).toEqual([
+        fileContent,
+        readmeContent,
+      ]);
+      const publicHistory = await store.listPublicVersions('acme', 'components/button', {
+        limit: 2,
+      });
+      expect(publicHistory.items.map((item) => item.version)).toEqual(['1.2.0', '1.1.0']);
+      expect(publicHistory.nextCursor).toBeDefined();
+
+      const privatePolicy = await store.setVisibility({
+        organizationId,
+        assetId: 'components/button',
+        publisher: 'acme',
+        visibility: 'private',
+        actorUserId: 'organization-owner',
+      });
+      expect(privatePolicy?.visibility).toBe('private');
+      expect(
+        await store.getPublicVersion('acme', 'components/button', '1.2.0'),
+      ).toBeUndefined();
+      const visibilityRows = await database.db
+        .select()
+        .from(assetVisibility)
+        .where(eq(assetVisibility.organizationId, organizationId));
+      expect(visibilityRows).toHaveLength(1);
+      expect(visibilityRows[0]?.visibility).toBe('private');
+      const visibilityEvents = await database.db
+        .select()
+        .from(assetVisibilityEvents)
+        .where(eq(assetVisibilityEvents.organizationId, organizationId));
+      expect(visibilityEvents).toHaveLength(2);
+      expect(visibilityEvents.map((event) => [event.previousVisibility, event.visibility])).toEqual([
+        ['private', 'public'],
+        ['public', 'private'],
+      ]);
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organizationId));
     }
