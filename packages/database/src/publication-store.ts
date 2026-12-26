@@ -2,7 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
 
 import type { Database } from './client.js';
-import { assetPublicationFiles, assetPublications } from './schema.js';
+import {
+  assetPublicationFiles,
+  assetPublications,
+  assetVisibility,
+  assetVisibilityEvents,
+} from './schema.js';
 
 const MAX_FILES = 500;
 const MAX_FILE_BYTES = 2_000_000;
@@ -95,6 +100,17 @@ export interface PublicationVersionPage {
   readonly nextCursor?: PublicationVersionCursor;
 }
 
+export type AssetVisibilityValue = 'private' | 'public';
+
+export interface AssetVisibility {
+  readonly organizationId: string;
+  readonly assetId: string;
+  readonly publisher: string;
+  readonly visibility: AssetVisibilityValue;
+  readonly changedByUserId: string;
+  readonly updatedAt: string;
+}
+
 export interface PublicationStore {
   publish(candidate: AssetPublicationCandidate): Promise<PublishAssetVersionResult>;
   getVersion(
@@ -104,6 +120,26 @@ export interface PublicationStore {
   ): Promise<StoredAssetPublication | undefined>;
   listVersions(
     organizationId: string,
+    assetId: string,
+    options?: {
+      readonly limit?: number;
+      readonly cursor?: PublicationVersionCursor;
+    },
+  ): Promise<PublicationVersionPage>;
+  setVisibility(input: {
+    readonly organizationId: string;
+    readonly assetId: string;
+    readonly publisher: string;
+    readonly visibility: AssetVisibilityValue;
+    readonly actorUserId: string;
+  }): Promise<AssetVisibility | undefined>;
+  getPublicVersion(
+    publisher: string,
+    assetId: string,
+    version: string,
+  ): Promise<StoredAssetPublication | undefined>;
+  listPublicVersions(
+    publisher: string,
     assetId: string,
     options?: {
       readonly limit?: number;
@@ -341,6 +377,220 @@ export function createPostgresPublicationStore(database: Database): PublicationS
   }
 
   return {
+    setVisibility: async (input) => {
+      const organizationId = requireText(input.organizationId, 'organizationId');
+      const assetId = requireText(input.assetId, 'assetId', 256);
+      const publisher = requireText(input.publisher, 'publisher', 256);
+      const actorUserId = requireText(input.actorUserId, 'actorUserId', 256);
+      if (input.visibility !== 'private' && input.visibility !== 'public') {
+        throw new Error('Asset visibility must be private or public.');
+      }
+
+      return database.transaction(async (tx) => {
+        const [publication] = await tx
+          .select({ id: assetPublications.id })
+          .from(assetPublications)
+          .where(
+            and(
+              eq(assetPublications.organizationId, organizationId),
+              eq(assetPublications.assetId, assetId),
+              eq(assetPublications.publisher, publisher),
+            ),
+          )
+          .limit(1);
+        if (!publication) return undefined;
+
+        let [current] = await tx
+          .select()
+          .from(assetVisibility)
+          .where(
+            and(
+              eq(assetVisibility.organizationId, organizationId),
+              eq(assetVisibility.assetId, assetId),
+            ),
+          )
+          .limit(1)
+          .for('update');
+
+        if (!current) {
+          const [inserted] = await tx
+            .insert(assetVisibility)
+            .values({
+              organizationId,
+              assetId,
+              publisher,
+              visibility: 'private',
+              changedByUserId: actorUserId,
+            })
+            .onConflictDoNothing()
+            .returning();
+          current = inserted;
+          if (!current) {
+            [current] = await tx
+              .select()
+              .from(assetVisibility)
+              .where(
+                and(
+                  eq(assetVisibility.organizationId, organizationId),
+                  eq(assetVisibility.assetId, assetId),
+                ),
+              )
+              .limit(1)
+              .for('update');
+          }
+        }
+        if (!current || current.publisher !== publisher) return undefined;
+
+        if (current.visibility !== input.visibility) {
+          const now = new Date();
+          await tx
+            .update(assetVisibility)
+            .set({
+              visibility: input.visibility,
+              changedByUserId: actorUserId,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(assetVisibility.organizationId, organizationId),
+                eq(assetVisibility.assetId, assetId),
+              ),
+            );
+          await tx.insert(assetVisibilityEvents).values({
+            id: randomUUID(),
+            organizationId,
+            assetId,
+            publisher,
+            previousVisibility: current.visibility,
+            visibility: input.visibility,
+            actorUserId,
+            changedAt: now,
+          });
+          return {
+            organizationId,
+            assetId,
+            publisher,
+            visibility: input.visibility,
+            changedByUserId: actorUserId,
+            updatedAt: now.toISOString(),
+          };
+        }
+
+        return {
+          organizationId,
+          assetId,
+          publisher,
+          visibility: current.visibility as AssetVisibilityValue,
+          changedByUserId: current.changedByUserId,
+          updatedAt: current.updatedAt.toISOString(),
+        };
+      });
+    },
+    getPublicVersion: async (publisher, assetId, version) => {
+      const rows = await database
+        .select({ organizationId: assetPublications.organizationId })
+        .from(assetPublications)
+        .innerJoin(
+          assetVisibility,
+          and(
+            eq(assetVisibility.organizationId, assetPublications.organizationId),
+            eq(assetVisibility.assetId, assetPublications.assetId),
+          ),
+        )
+        .where(
+          and(
+            eq(assetVisibility.visibility, 'public'),
+            eq(assetVisibility.publisher, requireText(publisher, 'publisher', 256)),
+            eq(assetPublications.publisher, publisher),
+            eq(assetPublications.assetId, requireText(assetId, 'assetId', 256)),
+            eq(assetPublications.version, requireText(version, 'version', 128)),
+          ),
+        )
+        .limit(2);
+      if (rows.length !== 1) return undefined;
+      return loadVersion(database, rows[0]!.organizationId, assetId, version);
+    },
+    listPublicVersions: async (publisher, assetId, options = {}) => {
+      const limit = options.limit ?? 20;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new Error('Publication history page size must be between 1 and 50.');
+      }
+      const normalizedPublisher = requireText(publisher, 'publisher', 256);
+      const normalizedAssetId = requireText(assetId, 'assetId', 256);
+      const conditions = [
+        eq(assetVisibility.visibility, 'public'),
+        eq(assetVisibility.publisher, normalizedPublisher),
+        eq(assetPublications.publisher, normalizedPublisher),
+        eq(assetPublications.assetId, normalizedAssetId),
+      ];
+      if (options.cursor) {
+        const cursorDate = new Date(options.cursor.publishedAt);
+        const cursorId = requireText(options.cursor.id, 'publication cursor ID', 128);
+        if (
+          Number.isNaN(cursorDate.getTime()) ||
+          cursorDate.toISOString() !== options.cursor.publishedAt
+        ) {
+          throw new Error('Invalid publication history cursor timestamp.');
+        }
+        conditions.push(
+          or(
+            lt(assetPublications.publishedAt, cursorDate),
+            and(eq(assetPublications.publishedAt, cursorDate), lt(assetPublications.id, cursorId)),
+          )!,
+        );
+      }
+
+      const rows = await database
+        .select({
+          id: assetPublications.id,
+          organizationId: assetPublications.organizationId,
+          assetId: assetPublications.assetId,
+          version: assetPublications.version,
+          publisher: assetPublications.publisher,
+          artifactIntegrity: assetPublications.artifactIntegrity,
+          artifactSize: assetPublications.artifactSize,
+          publishedAt: assetPublications.publishedAt,
+          repositoryId: assetPublications.repositoryId,
+          repositoryOwner: assetPublications.repositoryOwner,
+          repositoryName: assetPublications.repositoryName,
+          commitSha: assetPublications.commitSha,
+        })
+        .from(assetPublications)
+        .innerJoin(
+          assetVisibility,
+          and(
+            eq(assetVisibility.organizationId, assetPublications.organizationId),
+            eq(assetVisibility.assetId, assetPublications.assetId),
+          ),
+        )
+        .where(and(...conditions))
+        .orderBy(desc(assetPublications.publishedAt), desc(assetPublications.id))
+        .limit(limit + 1);
+      const hasMore = rows.length > limit;
+      const visibleRows = rows.slice(0, limit);
+      const last = visibleRows.at(-1);
+      return {
+        items: visibleRows.map((row) => ({
+          id: row.id,
+          organizationId: row.organizationId,
+          assetId: row.assetId,
+          version: row.version,
+          publisher: row.publisher,
+          artifactIntegrity: row.artifactIntegrity,
+          artifactSize: row.artifactSize,
+          publishedAt: row.publishedAt.toISOString(),
+          source: {
+            repositoryId: row.repositoryId,
+            owner: row.repositoryOwner,
+            name: row.repositoryName,
+            commitSha: row.commitSha,
+          },
+        })),
+        ...(hasMore && last
+          ? { nextCursor: { publishedAt: last.publishedAt.toISOString(), id: last.id } }
+          : {}),
+      };
+    },
     publish: async (candidate) => {
       const value = normalizeCandidate(candidate);
       return database.transaction(async (tx) => {
@@ -392,6 +642,17 @@ export function createPostgresPublicationStore(database: Database): PublicationS
           }
           return { status: 'version_conflict', existing } as const;
         }
+
+        await tx
+          .insert(assetVisibility)
+          .values({
+            organizationId: value.organizationId,
+            assetId: value.assetId,
+            publisher: value.publisher,
+            visibility: 'private',
+            changedByUserId: value.actorUserId,
+          })
+          .onConflictDoNothing();
 
         await tx.insert(assetPublicationFiles).values(
           value.files.map((file, position) => ({
