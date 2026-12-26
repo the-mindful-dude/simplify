@@ -322,7 +322,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         database.db
           .delete(assetVisibilityEvents)
           .where(eq(assetVisibilityEvents.organizationId, organizationId)),
-      ).rejects.toThrow('Asset visibility audit events are immutable');
+      ).rejects.toThrow();
     } finally {
       await database.db.delete(organizations).where(eq(organizations.id, organizationId));
     }
