@@ -29,6 +29,7 @@ The PostgreSQL visibility update and its audit event are written in one transact
 
 ### Anonymous immutable distribution
 
+- `GET /v1/public/assets/{publisher}/{assetId}` returns the latest public asset detail projection, including the manifest and integrity metadata but excluding source files and private repository provenance.
 - `GET /v1/public/assets/{publisher}/{assetId}/versions` returns metadata-only public version history with bounded keyset pagination.
 - `GET /v1/public/assets/{publisher}/{assetId}/versions/{version}` returns the exact persisted manifest and declared source files only when the asset's current policy is public.
 - Anonymous responses exclude internal organization/user identifiers, GitHub account connection details and source repository provenance.
