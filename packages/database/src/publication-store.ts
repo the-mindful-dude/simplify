@@ -438,10 +438,7 @@ export function createPostgresPublicationStore(database: Database): PublicationS
         conditions.push(
           or(
             lt(assetPublications.publishedAt, cursorDate),
-            and(
-              eq(assetPublications.publishedAt, cursorDate),
-              lt(assetPublications.id, cursorId),
-            ),
+            and(eq(assetPublications.publishedAt, cursorDate), lt(assetPublications.id, cursorId)),
           )!,
         );
       }
