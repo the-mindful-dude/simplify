@@ -249,6 +249,12 @@ Repositories are selected for individual validation or publication operations. A
 
 Personal publishing namespaces may be supported for individual creators. Workspaces may be added later as optional containers within an organization, but are not required for MVP ownership and are never an authorization boundary.
 
+#### Asset visibility and public distribution
+
+Every organization-owned asset has an explicit visibility policy independent of its immutable versions. New assets are private by default. Only organization owners and admins may change visibility through the registry API; publishing a version does not make it public. A visibility change applies to all versions of that asset and is audited without mutating any publication record or artifact.
+
+A public publisher-qualified asset identity must resolve to one organization. The database enforces this for public assets so two organizations cannot claim the same public identity. Anonymous distribution endpoints must check the persisted visibility policy on every request. Private and nonexistent versions return the same not-found response. Public projections must not disclose internal organization IDs, user IDs, GitHub installation/connection identifiers or private source repository provenance. Visibility revocation must stop API delivery immediately; shared caching remains disabled until an explicit invalidation strategy exists.
+
 ## 4. Platform Architecture
 
 The platform should be divided into independent systems with clearly defined responsibilities.
