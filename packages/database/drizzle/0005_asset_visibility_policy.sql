@@ -41,3 +41,16 @@ CREATE TABLE "asset_visibility_events" (
 ALTER TABLE "asset_visibility_events" ADD CONSTRAINT "asset_visibility_events_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 CREATE INDEX "asset_visibility_events_org_asset_time_idx" ON "asset_visibility_events" USING btree ("organization_id","asset_id","changed_at");
+--> statement-breakpoint
+CREATE FUNCTION prevent_asset_visibility_event_mutation() RETURNS trigger AS $
+BEGIN
+  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'Asset visibility audit events are immutable';
+END;
+$ LANGUAGE plpgsql;
+--> statement-breakpoint
+CREATE TRIGGER asset_visibility_events_immutable
+BEFORE UPDATE OR DELETE ON "asset_visibility_events"
+FOR EACH ROW EXECUTE FUNCTION prevent_asset_visibility_event_mutation();
