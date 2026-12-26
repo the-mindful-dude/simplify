@@ -52,6 +52,18 @@ export interface StoredPublicationFile {
   readonly size: number;
 }
 
+export type PublicAssetDetail = Pick<
+  StoredAssetPublication,
+  | 'assetId'
+  | 'version'
+  | 'publisher'
+  | 'manifestPath'
+  | 'manifest'
+  | 'artifactIntegrity'
+  | 'artifactSize'
+  | 'publishedAt'
+>;
+
 export interface StoredAssetPublication {
   readonly id: string;
   readonly organizationId: string;
@@ -133,10 +145,7 @@ export interface PublicationStore {
     readonly visibility: AssetVisibilityValue;
     readonly actorUserId: string;
   }): Promise<AssetVisibility | undefined>;
-  getPublicAsset(
-    publisher: string,
-    assetId: string,
-  ): Promise<StoredAssetPublication | undefined>;
+  getPublicAsset(publisher: string, assetId: string): Promise<PublicAssetDetail | undefined>;
   getPublicVersion(
     publisher: string,
     assetId: string,
@@ -493,10 +502,16 @@ export function createPostgresPublicationStore(database: Database): PublicationS
     getPublicAsset: async (publisher, assetId) => {
       const normalizedPublisher = requireText(publisher, 'publisher', 256);
       const normalizedAssetId = requireText(assetId, 'assetId', 256);
-      const rows = await database
+      const [latest] = await database
         .select({
-          organizationId: assetPublications.organizationId,
+          assetId: assetPublications.assetId,
           version: assetPublications.version,
+          publisher: assetPublications.publisher,
+          manifestPath: assetPublications.manifestPath,
+          manifest: assetPublications.manifest,
+          artifactIntegrity: assetPublications.artifactIntegrity,
+          artifactSize: assetPublications.artifactSize,
+          publishedAt: assetPublications.publishedAt,
         })
         .from(assetPublications)
         .innerJoin(
@@ -516,9 +531,8 @@ export function createPostgresPublicationStore(database: Database): PublicationS
         )
         .orderBy(desc(assetPublications.publishedAt), desc(assetPublications.id))
         .limit(1);
-      const latest = rows[0];
       if (!latest) return undefined;
-      return loadVersion(database, latest.organizationId, normalizedAssetId, latest.version);
+      return { ...latest, publishedAt: latest.publishedAt.toISOString() };
     },
     getPublicVersion: async (publisher, assetId, version) => {
       const normalizedPublisher = requireText(publisher, 'publisher', 256);
