@@ -236,6 +236,93 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       }
     }
 
+    const publicationReadMatch = url?.match(
+      /^\/v1\/organizations\/([^/?]+)\/publications\/([^/?]+)\/([^/?]+)(?:\?.*)?$/,
+    );
+    if (publicationReadMatch && request.method === 'GET') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(publicationReadMatch[1]!);
+        const assetId = decodeURIComponent(publicationReadMatch[2]!);
+        const version = decodeURIComponent(publicationReadMatch[3]!);
+        if (!assetId || !version || assetId.length > 256 || version.length > 128) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          ['private_assets.read'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        if (!publicationStore) {
+          sendJson(response, 503, { error: 'publication_read_unavailable' });
+          return;
+        }
+
+        const publication = await publicationStore.getVersion(organizationId, assetId, version);
+        response.setHeader('Cache-Control', 'private, no-store');
+        response.setHeader('Vary', 'Authorization');
+        if (!publication) {
+          sendJson(response, 404, { error: 'publication_not_found' });
+          return;
+        }
+        sendJson(response, 200, {
+          publication: {
+            id: publication.id,
+            organizationId: publication.organizationId,
+            assetId: publication.assetId,
+            version: publication.version,
+            publisher: publication.publisher,
+            actorUserId: publication.actorUserId,
+            manifestPath: publication.manifestPath,
+            manifest: publication.manifest,
+            artifactIntegrity: publication.artifactIntegrity,
+            artifactSize: publication.artifactSize,
+            publishedAt: publication.publishedAt,
+            source: {
+              accountConnectionId: publication.source.accountConnectionId,
+              repositoryId: publication.source.repositoryId,
+              owner: publication.source.owner,
+              name: publication.source.name,
+              url: publication.source.url,
+              requestedRef: publication.source.requestedRef,
+              commitSha: publication.source.commitSha,
+            },
+            files: publication.files,
+          },
+        });
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        if (error instanceof URIError) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'publication_read_unavailable' });
+      }
+      return;
+    }
+
     const publicationMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/);
     if (publicationMatch && request.method === 'POST') {
       const authorization = request.headers.authorization;
