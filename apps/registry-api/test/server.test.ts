@@ -1018,10 +1018,9 @@ describe('registry-api HTTP boundary', () => {
     expect(response.status).toBe(200);
     expect(response.headers['cache-control']).toBe('private, no-store');
     expect(response.headers.vary).toBe('Authorization');
-    expect(authorizeMany).toHaveBeenCalledWith(
-      { organizationId: 'org_1', userId: 'member-user' },
-      ['private_assets.read'],
-    );
+    expect(authorizeMany).toHaveBeenCalledWith({ organizationId: 'org_1', userId: 'member-user' }, [
+      'private_assets.read',
+    ]);
     expect(getVersion).toHaveBeenCalledWith('org_1', 'components/button', '1.2.0');
     expect(JSON.parse(response.body)).toMatchObject({
       publication: {
