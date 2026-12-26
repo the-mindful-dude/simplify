@@ -158,6 +158,7 @@ Tracking: [#19 — Implement the public registry API and GitHub-backed distribut
 - [x] Implement immutable PostgreSQL artifact storage, transactional version creation and file/aggregate integrity verification. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement public asset reads without authentication. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [x] Implement organization-authorized immutable version reads from PostgreSQL with `private_assets.read`, integrity verification, uniform not-found responses and private no-store caching. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
+- [x] Implement organization-scoped publication history with metadata-only summaries and stable timestamp/ID keyset pagination. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement preview metadata and preview session/artifact delivery. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Implement pagination, cache validators, rate limits and stable error contracts. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
 - [ ] Publish machine-readable API documentation. ([#19](https://github.com/the-mindful-dude/simplify/issues/19))
