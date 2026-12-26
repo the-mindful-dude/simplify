@@ -15,6 +15,8 @@ CREATE UNIQUE INDEX "asset_visibility_org_asset_unique" ON "asset_visibility" US
 --> statement-breakpoint
 CREATE INDEX "asset_visibility_public_lookup_idx" ON "asset_visibility" USING btree ("visibility","publisher","asset_id");
 --> statement-breakpoint
+CREATE UNIQUE INDEX "asset_visibility_public_identity_unique" ON "asset_visibility" USING btree ("publisher","asset_id") WHERE "visibility" = 'public';
+--> statement-breakpoint
 INSERT INTO "asset_visibility" (
   "organization_id", "asset_id", "publisher", "visibility", "changed_by_user_id"
 )
