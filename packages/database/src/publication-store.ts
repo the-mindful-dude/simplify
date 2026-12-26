@@ -487,6 +487,9 @@ export function createPostgresPublicationStore(database: Database): PublicationS
       });
     },
     getPublicVersion: async (publisher, assetId, version) => {
+      const normalizedPublisher = requireText(publisher, 'publisher', 256);
+      const normalizedAssetId = requireText(assetId, 'assetId', 256);
+      const normalizedVersion = requireText(version, 'version', 128);
       const rows = await database
         .select({ organizationId: assetPublications.organizationId })
         .from(assetPublications)
@@ -500,15 +503,15 @@ export function createPostgresPublicationStore(database: Database): PublicationS
         .where(
           and(
             eq(assetVisibility.visibility, 'public'),
-            eq(assetVisibility.publisher, requireText(publisher, 'publisher', 256)),
-            eq(assetPublications.publisher, publisher),
-            eq(assetPublications.assetId, requireText(assetId, 'assetId', 256)),
-            eq(assetPublications.version, requireText(version, 'version', 128)),
+            eq(assetVisibility.publisher, normalizedPublisher),
+            eq(assetPublications.publisher, normalizedPublisher),
+            eq(assetPublications.assetId, normalizedAssetId),
+            eq(assetPublications.version, normalizedVersion),
           ),
         )
         .limit(2);
       if (rows.length !== 1) return undefined;
-      return loadVersion(database, rows[0]!.organizationId, assetId, version);
+      return loadVersion(database, rows[0]!.organizationId, normalizedAssetId, normalizedVersion);
     },
     listPublicVersions: async (publisher, assetId, options = {}) => {
       const limit = options.limit ?? 20;
@@ -594,6 +597,20 @@ export function createPostgresPublicationStore(database: Database): PublicationS
     publish: async (candidate) => {
       const value = normalizeCandidate(candidate);
       return database.transaction(async (tx) => {
+        const [existingVisibility] = await tx
+          .select({ publisher: assetVisibility.publisher })
+          .from(assetVisibility)
+          .where(
+            and(
+              eq(assetVisibility.organizationId, value.organizationId),
+              eq(assetVisibility.assetId, value.assetId),
+            ),
+          )
+          .limit(1);
+        if (existingVisibility && existingVisibility.publisher !== value.publisher) {
+          throw new Error('An asset cannot change its publisher namespace between versions.');
+        }
+
         const inserted = await tx
           .insert(assetPublications)
           .values({
