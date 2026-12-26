@@ -249,9 +249,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         actorUserId: 'organization-owner',
       });
       expect(privatePolicy?.visibility).toBe('private');
-      expect(
-        await store.getPublicVersion('acme', 'components/button', '1.2.0'),
-      ).toBeUndefined();
+      expect(await store.getPublicVersion('acme', 'components/button', '1.2.0')).toBeUndefined();
       const visibilityRows = await database.db
         .select()
         .from(assetVisibility)
@@ -263,10 +261,12 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         .from(assetVisibilityEvents)
         .where(eq(assetVisibilityEvents.organizationId, organizationId));
       expect(visibilityEvents).toHaveLength(2);
-      expect(visibilityEvents.map((event) => [event.previousVisibility, event.visibility])).toEqual([
-        ['private', 'public'],
-        ['public', 'private'],
-      ]);
+      expect(visibilityEvents.map((event) => [event.previousVisibility, event.visibility])).toEqual(
+        [
+          ['private', 'public'],
+          ['public', 'private'],
+        ],
+      );
 
       await expect(
         database.db
