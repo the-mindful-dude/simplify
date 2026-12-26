@@ -293,8 +293,13 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         .select()
         .from(assetVisibility)
         .where(eq(assetVisibility.organizationId, organizationId));
-      expect(visibilityRows).toHaveLength(1);
-      expect(visibilityRows[0]?.visibility).toBe('private');
+      expect(visibilityRows).toHaveLength(2);
+      expect(
+        visibilityRows.find((row) => row.assetId === 'components/button')?.visibility,
+      ).toBe('private');
+      expect(
+        visibilityRows.find((row) => row.assetId === 'components/race')?.visibility,
+      ).toBe('private');
       const visibilityEvents = await database.db
         .select()
         .from(assetVisibilityEvents)
