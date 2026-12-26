@@ -84,14 +84,15 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const eventHandlers = githubAccountService
     ? createGitHubAccountConnectionEventPort(githubAccountService)
     : undefined;
+  const publicationStore = env.DATABASE_URL ? createPublicationStore(env.DATABASE_URL) : undefined;
   const publicationWorkflow =
-    githubAccountService && env.DATABASE_URL
+    githubAccountService && publicationStore
       ? new PublicationWorkflowService({
           source: new GitHubPublicationSourceService({
             appClient: createGitHubAppClient(loadGitHubAppConfig(env)),
             connections: githubAccountService,
           }),
-          store: createPublicationStore(env.DATABASE_URL),
+          store: publicationStore,
         })
       : undefined;
   const requestHandler = createRequestHandler({
@@ -100,6 +101,7 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
     ...(githubAccountService ? { githubAccountService } : {}),
     ...(installationStateService ? { installationStateService } : {}),
     ...(publicationWorkflow ? { publicationWorkflow } : {}),
+    ...(publicationStore ? { publicationStore } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
