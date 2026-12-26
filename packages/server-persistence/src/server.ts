@@ -55,4 +55,6 @@ export type {
   PublicationVersionCursor,
   PublicationVersionSummary,
   PublicationVersionPage,
+  AssetVisibility,
+  AssetVisibilityValue,
 } from '@simplify-dev/database/server';
