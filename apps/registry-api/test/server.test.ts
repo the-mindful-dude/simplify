@@ -1180,6 +1180,44 @@ describe('registry-api HTTP boundary', () => {
     });
   });
 
+  it('returns a conflict when another organization already owns a public asset identity', async () => {
+    const conflict = Object.assign(new Error('duplicate public publisher asset identity'), {
+      code: '23505',
+    });
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'organization-owner' })),
+      membershipService: {
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+            permissions.map((permission) => ({
+              allowed: true,
+              permission,
+              reason: 'allowed' as const,
+            })),
+        ),
+      },
+      publicationStore: {
+        getVersion: vi.fn(),
+        setVisibility: vi.fn(async () => {
+          throw conflict;
+        }),
+      },
+    });
+
+    const response = await send(port, {
+      method: 'PUT',
+      path: '/v1/organizations/org_2/assets/components%2Fbutton/visibility',
+      headers: {
+        authorization: 'Bearer valid-session-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ publisher: 'acme', visibility: 'public' }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(JSON.parse(response.body)).toEqual({ error: 'public_asset_identity_conflict' });
+  });
+
   it('does not allow publishers or members without visibility permission to expose assets', async () => {
     const setVisibility = vi.fn();
     const port = await startTestServer({
