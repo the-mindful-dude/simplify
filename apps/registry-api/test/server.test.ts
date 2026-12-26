@@ -1128,13 +1128,15 @@ describe('registry-api HTTP boundary', () => {
   });
 
   it('changes asset visibility only with the dedicated organization permission', async () => {
-    const setVisibility = vi.fn(async (input: {
-      organizationId: string;
-      assetId: string;
-      publisher: string;
-      visibility: 'private' | 'public';
-      actorUserId: string;
-    }) => ({ ...input, updatedAt: '2026-12-26T10:00:00.000Z' }));
+    const setVisibility = vi.fn(
+      async (input: {
+        organizationId: string;
+        assetId: string;
+        publisher: string;
+        visibility: 'private' | 'public';
+        actorUserId: string;
+      }) => ({ ...input, updatedAt: '2026-12-26T10:00:00.000Z' }),
+    );
     const authorizeMany = vi.fn(
       async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
         permissions.map((permission) => ({
@@ -1231,7 +1233,14 @@ describe('registry-api HTTP boundary', () => {
       artifactIntegrity: 'sha256-public',
       artifactSize: 128,
       publishedAt: '2026-12-24T12:00:00.000Z',
-      files: [{ path: 'src/index.ts', content: 'export const button = true;', integrity: 'sha256-file', size: 28 }],
+      files: [
+        {
+          path: 'src/index.ts',
+          content: 'export const button = true;',
+          integrity: 'sha256-file',
+          size: 28,
+        },
+      ],
     };
     const getPublicVersion = vi.fn(async () => publication);
     const port = await startTestServer({
@@ -1281,17 +1290,24 @@ describe('registry-api HTTP boundary', () => {
       id: 'publication_older',
     };
     const listPublicVersions = vi.fn(async () => ({
-      items: [{
-        id: 'publication_public',
-        organizationId: 'internal_org_id',
-        assetId: 'components/button',
-        version: '1.2.0',
-        publisher: 'acme',
-        artifactIntegrity: 'sha256-public',
-        artifactSize: 128,
-        publishedAt: '2026-12-24T12:00:00.000Z',
-        source: { repositoryId: 'private-repository', owner: 'acme', name: 'private', commitSha: 'a'.repeat(40) },
-      }],
+      items: [
+        {
+          id: 'publication_public',
+          organizationId: 'internal_org_id',
+          assetId: 'components/button',
+          version: '1.2.0',
+          publisher: 'acme',
+          artifactIntegrity: 'sha256-public',
+          artifactSize: 128,
+          publishedAt: '2026-12-24T12:00:00.000Z',
+          source: {
+            repositoryId: 'private-repository',
+            owner: 'acme',
+            name: 'private',
+            commitSha: 'a'.repeat(40),
+          },
+        },
+      ],
       nextCursor,
     }));
     const port = await startTestServer({
@@ -1302,11 +1318,16 @@ describe('registry-api HTTP boundary', () => {
       method: 'GET',
       path: '/v1/public/assets/acme/components%2Fbutton/versions?limit=1',
     });
-    const body = JSON.parse(response.body) as { versions: readonly { version: string }[]; nextCursor: string };
+    const body = JSON.parse(response.body) as {
+      versions: readonly { version: string }[];
+      nextCursor: string;
+    };
     expect(response.status).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(body.versions.map((item) => item.version)).toEqual(['1.2.0']);
-    expect(JSON.parse(Buffer.from(body.nextCursor, 'base64url').toString('utf8'))).toEqual(nextCursor);
+    expect(JSON.parse(Buffer.from(body.nextCursor, 'base64url').toString('utf8'))).toEqual(
+      nextCursor,
+    );
     expect(listPublicVersions).toHaveBeenCalledWith('acme', 'components/button', { limit: 1 });
     expect(response.body).not.toContain('internal_org_id');
     expect(response.body).not.toContain('private-repository');
