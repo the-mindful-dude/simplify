@@ -18,6 +18,7 @@ export const ORGANIZATION_PERMISSIONS = [
   'assets.validate',
   'assets.publish',
   'assets.deprecate',
+  'assets.visibility.manage',
   'private_assets.read',
   'audit.read',
 ] as const;
