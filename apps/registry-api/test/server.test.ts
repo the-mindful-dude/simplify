@@ -939,9 +939,9 @@ describe('registry-api HTTP boundary', () => {
       membershipService: {
         authorizeMany: vi.fn(
           async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
-          permissions.map((permission) => ({
-            allowed: permission === 'private_assets.read',
-            permission,
+            permissions.map((permission) => ({
+              allowed: permission === 'private_assets.read',
+              permission,
               reason: 'allowed' as const,
             })),
         ),
