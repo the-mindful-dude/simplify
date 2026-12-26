@@ -719,6 +719,21 @@ export function createPostgresPublicationStore(database: Database): PublicationS
           })
           .onConflictDoNothing();
 
+        const [assetIdentity] = await tx
+          .select({ publisher: assetVisibility.publisher })
+          .from(assetVisibility)
+          .where(
+            and(
+              eq(assetVisibility.organizationId, value.organizationId),
+              eq(assetVisibility.assetId, value.assetId),
+            ),
+          )
+          .limit(1)
+          .for('update');
+        if (!assetIdentity || assetIdentity.publisher !== value.publisher) {
+          throw new Error('An asset cannot change its publisher namespace between versions.');
+        }
+
         await tx.insert(assetPublicationFiles).values(
           value.files.map((file, position) => ({
             id: randomUUID(),
