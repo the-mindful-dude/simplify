@@ -435,17 +435,20 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
           return;
         }
+        const requestBody =
+          payload && typeof payload === 'object' && !Array.isArray(payload)
+            ? (payload as Record<string, unknown>)
+            : undefined;
+        const publisher = requestBody?.publisher;
+        const visibilityValue = requestBody?.visibility;
         if (
-          !payload ||
-          typeof payload !== 'object' ||
-          Array.isArray(payload) ||
-          Object.keys(payload).length !== 2 ||
-          Object.keys(payload).some((key) => key !== 'publisher' && key !== 'visibility') ||
-          typeof (payload as Record<string, unknown>).publisher !== 'string' ||
-          !(payload as Record<string, string>).publisher.trim() ||
-          (payload as Record<string, string>).publisher.length > 256 ||
-          ((payload as Record<string, unknown>).visibility !== 'private' &&
-            (payload as Record<string, unknown>).visibility !== 'public')
+          !requestBody ||
+          Object.keys(requestBody).length !== 2 ||
+          Object.keys(requestBody).some((key) => key !== 'publisher' && key !== 'visibility') ||
+          typeof publisher !== 'string' ||
+          !publisher.trim() ||
+          publisher.length > 256 ||
+          (visibilityValue !== 'private' && visibilityValue !== 'public')
         ) {
           sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
           return;
@@ -454,8 +457,8 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         const visibility = await publicationStore.setVisibility({
           organizationId,
           assetId,
-          publisher: (payload as Record<string, string>).publisher,
-          visibility: (payload as Record<string, 'private' | 'public'>).visibility,
+          publisher,
+          visibility: visibilityValue,
           actorUserId: identity.userId,
         });
         response.setHeader('Cache-Control', 'private, no-store');
