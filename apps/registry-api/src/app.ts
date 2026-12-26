@@ -17,7 +17,7 @@ import {
   createOrganizationStore,
   createWebhookDeliveryStore,
 } from '@simplify-dev/server-persistence/server';
-import type { PublishAssetVersionResult } from '@simplify-dev/server-persistence/server';
+import type { PublicationStore, PublishAssetVersionResult } from '@simplify-dev/server-persistence/server';
 import type { PublishAssetRequest } from './publication-workflow.js';
 import {
   ORGANIZATION_PERMISSIONS,
