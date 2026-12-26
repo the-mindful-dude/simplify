@@ -38,6 +38,20 @@ The endpoint returns:
 
 Publication responses are private and non-cacheable. Public anonymous asset/version reads are a separate API surface and are not implied by this endpoint.
 
+### Private publication history
+
+The API exposes organization-scoped publication history through
+`GET /v1/organizations/{organizationId}/publications?assetId={assetId}&limit={limit}&cursor={cursor}`.
+The route requires `private_assets.read` and returns metadata-only summaries,
+never source file bodies. PostgreSQL uses keyset pagination ordered by
+`published_at DESC, id DESC`; the cursor carries both values so equal timestamps
+cannot skip or repeat rows. Page sizes are bounded to 1–50 (default 20), and the
+query always includes both organization and asset identity.
+
+The HTTP cursor is opaque base64url JSON with strict shape, timestamp and length
+validation. History responses use `private, no-store` and `Vary: Authorization`.
+This endpoint does not imply public visibility.
+
 ### Private immutable version reads
 
 An exact published version can be retrieved through:
