@@ -38,6 +38,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Temporary publication test formatter diagnostic
+        run: |
+          pnpm exec prettier --write packages/database/test/publication-store.integration.test.ts
+          git diff -- packages/database/test/publication-store.integration.test.ts
+
       - name: Check formatting
         run: pnpm format:check
 
