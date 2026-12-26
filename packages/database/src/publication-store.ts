@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
 
 import type { Database } from './client.js';
 import { assetPublicationFiles, assetPublications } from './schema.js';
@@ -68,6 +68,33 @@ export type PublishAssetVersionResult =
   | { readonly status: 'already_published'; readonly publication: StoredAssetPublication }
   | { readonly status: 'version_conflict'; readonly existing: StoredAssetPublication };
 
+export interface PublicationVersionCursor {
+  readonly publishedAt: string;
+  readonly id: string;
+}
+
+export interface PublicationVersionSummary {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly assetId: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+  readonly source: {
+    readonly repositoryId: string;
+    readonly owner: string;
+    readonly name: string;
+    readonly commitSha: string;
+  };
+}
+
+export interface PublicationVersionPage {
+  readonly items: readonly PublicationVersionSummary[];
+  readonly nextCursor?: PublicationVersionCursor;
+}
+
 export interface PublicationStore {
   publish(candidate: AssetPublicationCandidate): Promise<PublishAssetVersionResult>;
   getVersion(
@@ -75,6 +102,14 @@ export interface PublicationStore {
     assetId: string,
     version: string,
   ): Promise<StoredAssetPublication | undefined>;
+  listVersions(
+    organizationId: string,
+    assetId: string,
+    options?: {
+      readonly limit?: number;
+      readonly cursor?: PublicationVersionCursor;
+    },
+  ): Promise<PublicationVersionPage>;
 }
 
 function requireText(value: string, field: string, maxLength = 2048): string {
@@ -382,5 +417,78 @@ export function createPostgresPublicationStore(database: Database): PublicationS
     },
     getVersion: (organizationId, assetId, version) =>
       loadVersion(database, organizationId, assetId, version),
+    listVersions: async (organizationId, assetId, options = {}) => {
+      const limit = options.limit ?? 20;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new Error('Publication history page size must be between 1 and 50.');
+      }
+      const conditions = [
+        eq(assetPublications.organizationId, requireText(organizationId, 'organizationId')),
+        eq(assetPublications.assetId, requireText(assetId, 'assetId', 256)),
+      ];
+      if (options.cursor) {
+        const cursorDate = new Date(options.cursor.publishedAt);
+        const cursorId = requireText(options.cursor.id, 'publication cursor ID', 128);
+        if (
+          Number.isNaN(cursorDate.getTime()) ||
+          cursorDate.toISOString() !== options.cursor.publishedAt
+        ) {
+          throw new Error('Invalid publication history cursor timestamp.');
+        }
+        conditions.push(
+          or(
+            lt(assetPublications.publishedAt, cursorDate),
+            and(
+              eq(assetPublications.publishedAt, cursorDate),
+              lt(assetPublications.id, cursorId),
+            ),
+          )!,
+        );
+      }
+
+      const rows = await database
+        .select({
+          id: assetPublications.id,
+          organizationId: assetPublications.organizationId,
+          assetId: assetPublications.assetId,
+          version: assetPublications.version,
+          publisher: assetPublications.publisher,
+          artifactIntegrity: assetPublications.artifactIntegrity,
+          artifactSize: assetPublications.artifactSize,
+          publishedAt: assetPublications.publishedAt,
+          repositoryId: assetPublications.repositoryId,
+          repositoryOwner: assetPublications.repositoryOwner,
+          repositoryName: assetPublications.repositoryName,
+          commitSha: assetPublications.commitSha,
+        })
+        .from(assetPublications)
+        .where(and(...conditions))
+        .orderBy(desc(assetPublications.publishedAt), desc(assetPublications.id))
+        .limit(limit + 1);
+      const hasMore = rows.length > limit;
+      const visibleRows = rows.slice(0, limit);
+      const last = visibleRows.at(-1);
+      return {
+        items: visibleRows.map((row) => ({
+          id: row.id,
+          organizationId: row.organizationId,
+          assetId: row.assetId,
+          version: row.version,
+          publisher: row.publisher,
+          artifactIntegrity: row.artifactIntegrity,
+          artifactSize: row.artifactSize,
+          publishedAt: row.publishedAt.toISOString(),
+          source: {
+            repositoryId: row.repositoryId,
+            owner: row.repositoryOwner,
+            name: row.repositoryName,
+            commitSha: row.commitSha,
+          },
+        })),
+        ...(hasMore && last
+          ? { nextCursor: { publishedAt: last.publishedAt.toISOString(), id: last.id } }
+          : {}),
+      };
+    },
   };
 }
