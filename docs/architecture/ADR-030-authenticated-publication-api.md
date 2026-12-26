@@ -1,6 +1,6 @@
 # ADR-030 — Authenticated explicit asset publication API
 
-- **Status:** Accepted — initial single-asset endpoint implemented.
+- **Status:** Accepted — explicit publication and organization-authorized immutable version retrieval implemented.
 - **Related work:** [#17](https://github.com/the-mindful-dude/simplify/issues/17), [#19](https://github.com/the-mindful-dude/simplify/issues/19), [#21](https://github.com/the-mindful-dude/simplify/issues/21).
 
 ## Context
@@ -37,6 +37,24 @@ The endpoint returns:
 - Authorization, source validation and availability errors without returning source contents or GitHub credentials.
 
 Publication responses are private and non-cacheable. Public anonymous asset/version reads are a separate API surface and are not implied by this endpoint.
+
+### Private immutable version reads
+
+An exact published version can be retrieved through:
+
+`GET /v1/organizations/{organizationId}/publications/{assetId}/{version}`
+
+The route requires a verified bearer session and `private_assets.read` for the
+requested organization. It reads the stored PostgreSQL artifact, including its
+validated manifest, provenance, integrity metadata and ordered source files. The
+database adapter verifies file and aggregate integrity before returning content.
+The API never falls back to GitHub when a stored version is missing.
+
+The endpoint deliberately uses `private, no-store` caching and returns a uniform
+not-found response for an absent organization-scoped version. It does not make
+publications anonymous or implicitly public. Public visibility requires a separate
+explicit publication policy and migration; until that policy exists, all stored
+publication reads remain organization-authorized.
 
 ## Consequences
 
