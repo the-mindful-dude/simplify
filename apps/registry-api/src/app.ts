@@ -304,10 +304,12 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         const assetIds = query.getAll('assetId');
         const limits = query.getAll('limit');
         const cursors = query.getAll('cursor');
+        const assetId = assetIds[0];
         if (
           assetIds.length !== 1 ||
-          !assetIds[0] ||
-          assetIds[0].length > 256 ||
+          typeof assetId !== 'string' ||
+          assetId.length === 0 ||
+          assetId.length > 256 ||
           limits.length > 1 ||
           cursors.length > 1
         ) {
@@ -333,7 +335,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           return;
         }
 
-        const page = await publicationStore.listVersions(organizationId, assetIds[0], {
+        const page = await publicationStore.listVersions(organizationId, assetId, {
           limit: Number(rawLimit),
           ...(cursor ? { cursor } : {}),
         });
