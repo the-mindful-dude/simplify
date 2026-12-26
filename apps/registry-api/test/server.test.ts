@@ -48,6 +48,7 @@ async function startTestServer(
     | 'githubAccountService'
     | 'installationStateService'
     | 'publicationWorkflow'
+    | 'publicationStore'
   > = {},
 ): Promise<number> {
   const requestHandler = createRequestHandler({
@@ -60,6 +61,7 @@ async function startTestServer(
       ? { installationStateService: options.installationStateService }
       : {}),
     ...(options.publicationWorkflow ? { publicationWorkflow: options.publicationWorkflow } : {}),
+    ...(options.publicationStore ? { publicationStore: options.publicationStore } : {}),
   });
   const server = createServer((request, response) => {
     void requestHandler(request, response);
@@ -856,6 +858,129 @@ describe('registry-api HTTP boundary', () => {
         artifactIntegrity: 'sha256-existing',
       },
     });
+  });
+
+  it('reads an immutable publication only after private asset authorization', async () => {
+    const publication = {
+      id: 'publication_private',
+      organizationId: 'org_1',
+      assetId: 'components/button',
+      version: '1.2.0',
+      publisher: 'acme',
+      actorUserId: 'publisher-user',
+      source: {
+        accountConnectionId: 'connection_1',
+        repositoryId: '987654',
+        owner: 'acme',
+        name: 'assets',
+        url: 'https://github.com/acme/assets',
+        requestedRef: 'v1.2.0',
+        commitSha: 'a'.repeat(40),
+      },
+      manifestPath: 'assets/button/asset.json',
+      manifest: { id: 'components/button', version: '1.2.0', publisher: 'acme' },
+      artifactIntegrity: 'sha256-verified',
+      artifactSize: 128,
+      publishedAt: '2026-12-24T12:00:00.000Z',
+      files: [
+        {
+          path: 'assets/button/src/index.ts',
+          content: 'export const button = true;\\n',
+          integrity: 'sha256-file',
+          size: 28,
+        },
+      ],
+    };
+    const getVersion = vi.fn(async () => publication);
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'private_assets.read',
+          permission,
+          reason: permission === 'private_assets.read' ? ('allowed' as const) : ('permission_denied' as const),
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: { authorizeMany },
+      publicationStore: { getVersion },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/publications/components%2Fbutton/1.2.0',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.headers.vary).toBe('Authorization');
+    expect(authorizeMany).toHaveBeenCalledWith(
+      { organizationId: 'org_1', userId: 'member-user' },
+      ['private_assets.read'],
+    );
+    expect(getVersion).toHaveBeenCalledWith('org_1', 'components/button', '1.2.0');
+    expect(JSON.parse(response.body)).toMatchObject({
+      publication: {
+        id: 'publication_private',
+        manifest: { id: 'components/button' },
+        source: { commitSha: 'a'.repeat(40) },
+        files: [{ path: 'assets/button/src/index.ts', content: 'export const button = true;\\n' }],
+      },
+    });
+  });
+
+  it('denies private publication reads before touching storage', async () => {
+    const getVersion = vi.fn();
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: false,
+          permission,
+          reason: 'permission_denied' as const,
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'unprivileged-user' })),
+      membershipService: { authorizeMany },
+      publicationStore: { getVersion },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/publications/components%2Fbutton/1.2.0',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ error: 'organization_access_denied' });
+    expect(getVersion).not.toHaveBeenCalled();
+  });
+
+  it('does not disclose whether a private publication exists outside its organization', async () => {
+    const getVersion = vi.fn(async () => undefined);
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+          permissions.map((permission) => ({
+            allowed: permission === 'private_assets.read',
+            permission,
+            reason: 'allowed' as const,
+          })),
+        ),
+      },
+      publicationStore: { getVersion },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/publications/components%2Fbutton/9.9.9',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(404);
+    expect(JSON.parse(response.body)).toEqual({ error: 'publication_not_found' });
   });
 
   it('rejects malformed publication request fields before source resolution', async () => {
