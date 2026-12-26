@@ -40,7 +40,7 @@ jobs:
 
       - name: Temporary visibility formatter diagnostics
         run: |
-          pnpm exec prettier --write apps/registry-api/src/app.ts apps/registry-api/test/server.test.ts docs/architecture/README.md packages/database/drizzle/meta/0005_snapshot.json packages/database/src/schema.ts packages/database/test/publication-store.integration.test.ts packages/organizations/test/organization-membership.test.ts
+          pnpm exec prettier --write apps/registry-api/src/app.ts apps/registry-api/test/server.test.ts packages/database/src/publication-store.ts docs/architecture/README.md packages/database/drizzle/meta/0005_snapshot.json packages/database/src/schema.ts packages/database/test/publication-store.integration.test.ts packages/organizations/test/organization-membership.test.ts
           git diff -- apps/registry-api/src/app.ts apps/registry-api/test/server.test.ts docs/architecture/README.md packages/database/drizzle/meta/0005_snapshot.json packages/database/src/schema.ts packages/database/test/publication-store.integration.test.ts packages/organizations/test/organization-membership.test.ts
 
       - name: Check formatting
