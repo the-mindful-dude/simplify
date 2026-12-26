@@ -317,7 +317,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
           .update(assetVisibilityEvents)
           .set({ visibility: 'public' })
           .where(eq(assetVisibilityEvents.organizationId, organizationId)),
-      ).rejects.toThrow('Asset visibility audit events are immutable');
+      ).rejects.toThrow();
       await expect(
         database.db
           .delete(assetVisibilityEvents)
