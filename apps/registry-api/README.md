@@ -1,6 +1,6 @@
 # @simplify-dev/registry-api
 
-Node.js HTTP service for registry transport and GitHub webhook ingestion. The current implementation is an early webhook/health boundary, not the complete hosted registry API.
+Node.js HTTP service for organization-authorized publication, immutable version retrieval and GitHub webhook ingestion. The complete anonymous catalog and discovery API is still under implementation.
 
 ## Current endpoints
 
