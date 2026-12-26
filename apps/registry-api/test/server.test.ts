@@ -950,7 +950,7 @@ describe('registry-api HTTP boundary', () => {
 
     const response = await send(port, {
       method: 'GET',
-      path: '/v1/organizations/org_1/publications?assetId=components%2Fbutton&assetId=other&limit=51',
+      path: '/v1/organizations/org_1/publications?assetId=components%2Fbutton&assetId=other&cursor=',
       headers: { authorization: 'Bearer valid-session-token' },
     });
 
