@@ -53,7 +53,12 @@ export interface CreateRequestHandlerOptions {
     publish(request: PublishAssetRequest): Promise<PublishAssetVersionResult>;
   };
   readonly publicationStore?: Pick<PublicationStore, 'getVersion'> &
-    Partial<Pick<PublicationStore, 'listVersions'>>;
+    Partial<
+      Pick<
+        PublicationStore,
+        'listVersions' | 'setVisibility' | 'getPublicVersion' | 'listPublicVersions'
+      >
+    >;
 }
 
 interface ErrorMapping {
@@ -230,6 +235,116 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
+    const publicVersionListMatch = url?.match(
+      /^\/v1\/public\/assets\/([^/?]+)\/([^/?]+)\/versions(?:\?.*)?$/,
+    );
+    if (publicVersionListMatch && request.method === 'GET') {
+      try {
+        const publisher = decodeURIComponent(publicVersionListMatch[1]!);
+        const assetId = decodeURIComponent(publicVersionListMatch[2]!);
+        const query = new URL(url!, 'http://registry-api.local').searchParams;
+        if (
+          !publisher ||
+          !assetId ||
+          publisher.length > 256 ||
+          assetId.length > 256 ||
+          [...query.keys()].some((key) => key !== 'limit' && key !== 'cursor') ||
+          query.getAll('limit').length > 1 ||
+          query.getAll('cursor').length > 1
+        ) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        const rawLimit = query.get('limit') ?? '20';
+        if (!/^[1-9][0-9]*$/.test(rawLimit) || Number(rawLimit) > 50) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        const cursorValue = query.get('cursor');
+        const cursor = cursorValue === null ? undefined : decodePublicationCursor(cursorValue);
+        if (!publicationStore?.listPublicVersions) {
+          sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+          return;
+        }
+        const page = await publicationStore.listPublicVersions(publisher, assetId, {
+          limit: Number(rawLimit),
+          ...(cursor ? { cursor } : {}),
+        });
+        response.setHeader('Cache-Control', 'no-store');
+        sendJson(response, 200, {
+          versions: page.items.map((item) => ({
+            assetId: item.assetId,
+            publisher: item.publisher,
+            version: item.version,
+            artifactIntegrity: item.artifactIntegrity,
+            artifactSize: item.artifactSize,
+            publishedAt: item.publishedAt,
+          })),
+          nextCursor: page.nextCursor ? encodePublicationCursor(page.nextCursor) : null,
+        });
+      } catch (error) {
+        if (error instanceof URIError || error instanceof TypeError) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+      }
+      return;
+    }
+
+    const publicVersionMatch = url?.match(
+      /^\/v1\/public\/assets\/([^/?]+)\/([^/?]+)\/versions\/([^/?]+)(?:\?.*)?$/,
+    );
+    if (publicVersionMatch && request.method === 'GET') {
+      try {
+        const publisher = decodeURIComponent(publicVersionMatch[1]!);
+        const assetId = decodeURIComponent(publicVersionMatch[2]!);
+        const version = decodeURIComponent(publicVersionMatch[3]!);
+        if (
+          !publisher ||
+          !assetId ||
+          !version ||
+          publisher.length > 256 ||
+          assetId.length > 256 ||
+          version.length > 128
+        ) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        if (!publicationStore?.getPublicVersion) {
+          sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+          return;
+        }
+        const publication = await publicationStore.getPublicVersion(publisher, assetId, version);
+        response.setHeader('Cache-Control', 'no-store');
+        if (!publication) {
+          sendJson(response, 404, { error: 'publication_not_found' });
+          return;
+        }
+        sendJson(response, 200, {
+          publication: {
+            assetId: publication.assetId,
+            version: publication.version,
+            publisher: publication.publisher,
+            manifestPath: publication.manifestPath,
+            manifest: publication.manifest,
+            artifactIntegrity: publication.artifactIntegrity,
+            artifactSize: publication.artifactSize,
+            publishedAt: publication.publishedAt,
+            files: publication.files,
+          },
+        });
+      } catch (error) {
+        if (error instanceof URIError) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+      }
+      return;
+    }
+
+
     const accessMatch = url?.match(/^\/v1\/organizations\/([^/?]+)\/access(?:\?.*)?$/);
     if (accessMatch && request.method === 'GET') {
       const authorization = request.headers.authorization;
@@ -276,6 +391,97 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         sendJson(response, 503, { error: 'organization_authorization_unavailable' });
         return;
       }
+    }
+
+    const visibilityMatch = url?.match(
+      /^\/v1\/organizations\/([^/?]+)\/assets\/([^/?]+)\/visibility(?:\?.*)?$/,
+    );
+    if (visibilityMatch && request.method === 'PUT') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(visibilityMatch[1]!);
+        const assetId = decodeURIComponent(visibilityMatch[2]!);
+        if (!assetId || assetId.length > 256) {
+          sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
+          return;
+        }
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          ['assets.visibility.manage'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        if (!publicationStore?.setVisibility) {
+          sendJson(response, 503, { error: 'asset_visibility_unavailable' });
+          return;
+        }
+
+        let payload: unknown;
+        try {
+          payload = JSON.parse((await collectBody(request)).toString('utf8'));
+        } catch {
+          sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
+          return;
+        }
+        if (
+          !payload ||
+          typeof payload !== 'object' ||
+          Array.isArray(payload) ||
+          Object.keys(payload).length !== 2 ||
+          Object.keys(payload).some((key) => key !== 'publisher' && key !== 'visibility') ||
+          typeof (payload as Record<string, unknown>).publisher !== 'string' ||
+          !(payload as Record<string, string>).publisher.trim() ||
+          (payload as Record<string, string>).publisher.length > 256 ||
+          ((payload as Record<string, unknown>).visibility !== 'private' &&
+            (payload as Record<string, unknown>).visibility !== 'public')
+        ) {
+          sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
+          return;
+        }
+
+        const visibility = await publicationStore.setVisibility({
+          organizationId,
+          assetId,
+          publisher: (payload as Record<string, string>).publisher,
+          visibility: (payload as Record<string, 'private' | 'public'>).visibility,
+          actorUserId: identity.userId,
+        });
+        response.setHeader('Cache-Control', 'private, no-store');
+        response.setHeader('Vary', 'Authorization');
+        if (!visibility) {
+          sendJson(response, 404, { error: 'asset_not_found' });
+          return;
+        }
+        sendJson(response, 200, { visibility });
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        if (error instanceof URIError) {
+          sendJson(response, 400, { error: 'asset_visibility_request_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'asset_visibility_unavailable' });
+      }
+      return;
     }
 
     const publicationListMatch = url?.match(
