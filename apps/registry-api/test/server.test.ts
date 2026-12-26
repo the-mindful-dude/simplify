@@ -860,6 +860,105 @@ describe('registry-api HTTP boundary', () => {
     });
   });
 
+  it('lists private publication history with an opaque keyset cursor', async () => {
+    const nextCursor = {
+      publishedAt: '2026-12-24T11:00:00.000Z',
+      id: 'publication_older',
+    };
+    const listVersions = vi.fn(async () => ({
+      items: [
+        {
+          id: 'publication_newer',
+          organizationId: 'org_1',
+          assetId: 'components/button',
+          version: '1.2.0',
+          publisher: 'acme',
+          artifactIntegrity: 'sha256-new',
+          artifactSize: 128,
+          publishedAt: '2026-12-24T12:00:00.000Z',
+          source: {
+            repositoryId: '987654',
+            owner: 'acme',
+            name: 'assets',
+            commitSha: 'a'.repeat(40),
+          },
+        },
+      ],
+      nextCursor,
+    }));
+    const authorizeMany = vi.fn(
+      async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        permissions.map((permission) => ({
+          allowed: permission === 'private_assets.read',
+          permission,
+          reason: 'allowed' as const,
+        })),
+    );
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: { authorizeMany },
+      publicationStore: { getVersion: vi.fn(), listVersions },
+    });
+
+    const first = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/publications?assetId=components%2Fbutton&limit=1',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+    const firstBody = JSON.parse(first.body) as {
+      versions: readonly { version: string }[];
+      nextCursor: string;
+    };
+    const decodedCursor = JSON.parse(
+      Buffer.from(firstBody.nextCursor, 'base64url').toString('utf8'),
+    );
+
+    const second = await send(port, {
+      method: 'GET',
+      path: `/v1/organizations/org_1/publications?assetId=components%2Fbutton&limit=1&cursor=${firstBody.nextCursor}`,
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(first.status).toBe(200);
+    expect(first.headers['cache-control']).toBe('private, no-store');
+    expect(first.headers.vary).toBe('Authorization');
+    expect(firstBody.versions.map((version) => version.version)).toEqual(['1.2.0']);
+    expect(decodedCursor).toEqual(nextCursor);
+    expect(listVersions).toHaveBeenNthCalledWith(1, 'org_1', 'components/button', { limit: 1 });
+    expect(listVersions).toHaveBeenNthCalledWith(2, 'org_1', 'components/button', {
+      limit: 1,
+      cursor: nextCursor,
+    });
+    expect(second.status).toBe(200);
+  });
+
+  it('rejects malformed publication history queries before reading storage', async () => {
+    const listVersions = vi.fn();
+    const port = await startTestServer({
+      sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
+      membershipService: {
+        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+          permissions.map((permission) => ({
+            allowed: permission === 'private_assets.read',
+            permission,
+            reason: 'allowed' as const,
+          })),
+        ),
+      },
+      publicationStore: { getVersion: vi.fn(), listVersions },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/organizations/org_1/publications?assetId=components%2Fbutton&assetId=other&limit=51',
+      headers: { authorization: 'Bearer valid-session-token' },
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({ error: 'publication_history_query_invalid' });
+    expect(listVersions).not.toHaveBeenCalled();
+  });
+
   it('reads an immutable publication only after private asset authorization', async () => {
     const publication = {
       id: 'publication_private',
