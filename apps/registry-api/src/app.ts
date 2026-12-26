@@ -321,7 +321,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           sendJson(response, 400, { error: 'publication_history_query_invalid' });
           return;
         }
-        const cursor = cursors[0] ? decodePublicationCursor(cursors[0]) : undefined;
+        const cursor = cursors.length === 1 ? decodePublicationCursor(cursors[0]!) : undefined;
         const decisions = await resolveMembershipService().authorizeMany(
           { organizationId, userId: identity.userId },
           ['private_assets.read'],
