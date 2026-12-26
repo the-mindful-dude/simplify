@@ -56,7 +56,7 @@ export interface CreateRequestHandlerOptions {
     Partial<
       Pick<
         PublicationStore,
-        'listVersions' | 'setVisibility' | 'getPublicVersion' | 'listPublicVersions'
+        'listVersions' | 'setVisibility' | 'getPublicAsset' | 'getPublicVersion' | 'listPublicVersions'
       >
     >;
 }
@@ -232,6 +232,56 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
     if (url === '/healthz' && request.method === 'GET') {
       sendJson(response, 200, { status: 'ok', service: 'registry-api' });
+      return;
+    }
+
+    const publicAssetMatch = url?.match(
+      /^\/v1\/public\/assets\/([^/?]+)\/([^/?]+)(?:\?.*)?$/,
+    );
+    if (publicAssetMatch && request.method === 'GET') {
+      try {
+        const publisher = decodeURIComponent(publicAssetMatch[1]!);
+        const assetId = decodeURIComponent(publicAssetMatch[2]!);
+        const query = new URL(url!, 'http://registry-api.local').searchParams;
+        if (
+          !publisher ||
+          !assetId ||
+          publisher.length > 256 ||
+          assetId.length > 256 ||
+          [...query.keys()].length > 0
+        ) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        if (!publicationStore?.getPublicAsset) {
+          sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+          return;
+        }
+        const publication = await publicationStore.getPublicAsset(publisher, assetId);
+        response.setHeader('Cache-Control', 'no-store');
+        if (!publication) {
+          sendJson(response, 404, { error: 'publication_not_found' });
+          return;
+        }
+        sendJson(response, 200, {
+          asset: {
+            assetId: publication.assetId,
+            publisher: publication.publisher,
+            latestVersion: publication.version,
+            manifestPath: publication.manifestPath,
+            manifest: publication.manifest,
+            artifactIntegrity: publication.artifactIntegrity,
+            artifactSize: publication.artifactSize,
+            publishedAt: publication.publishedAt,
+          },
+        });
+      } catch (error) {
+        if (error instanceof URIError) {
+          sendJson(response, 400, { error: 'publication_reference_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'public_publication_read_unavailable' });
+      }
       return;
     }
 
