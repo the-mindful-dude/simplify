@@ -118,6 +118,19 @@ The API does not accept arbitrary unlinked local file uploads as a second produc
 - Rate limits and content-size limits apply to both anonymous and authenticated operations.
 - No response may reveal local filesystem paths, private credentials or internal exception traces.
 
+### Implemented private publication history
+
+The current API also provides organization-authorized version history:
+
+`GET /v1/organizations/{organizationId}/publications?assetId={assetId}&limit={limit}&cursor={cursor}`
+
+The endpoint requires `private_assets.read`, returns metadata-only version summaries,
+and uses keyset pagination ordered by publication timestamp and publication ID.
+The default page size is 20 and the maximum is 50. Its opaque base64url cursor
+contains the last row's timestamp and ID; the server validates the cursor before
+querying. The query is scoped to one organization and asset, and responses use
+`Cache-Control: private, no-store` and `Vary: Authorization`.
+
 ### Implemented private version retrieval
 
 The current API provides an organization-scoped exact-version read:
