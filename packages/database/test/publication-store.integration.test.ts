@@ -218,6 +218,35 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       expect(publicHistory.items.map((item) => item.version)).toEqual(['1.2.0', '1.1.0']);
       expect(publicHistory.nextCursor).toBeDefined();
 
+      const otherOrganizationId = randomUUID();
+      await database.db.insert(organizations).values({
+        id: otherOrganizationId,
+        slug: `publication-public-collision-${otherOrganizationId.slice(0, 8)}`,
+        name: 'Public identity collision',
+        createdByUserId: 'publication-test-user',
+      });
+      try {
+        await store.publish({
+          ...candidate,
+          id: randomUUID(),
+          organizationId: otherOrganizationId,
+          version: '1.0.0',
+          manifest: { ...candidate.manifest, version: '1.0.0' },
+          source: { ...candidate.source, commitSha: 'e'.repeat(40) },
+        });
+        await expect(
+          store.setVisibility({
+            organizationId: otherOrganizationId,
+            assetId: 'components/button',
+            publisher: 'acme',
+            visibility: 'public',
+            actorUserId: 'other-owner',
+          }),
+        ).rejects.toThrow();
+      } finally {
+        await database.db.delete(organizations).where(eq(organizations.id, otherOrganizationId));
+      }
+
       const privatePolicy = await store.setVisibility({
         organizationId,
         assetId: 'components/button',
