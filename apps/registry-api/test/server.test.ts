@@ -1028,7 +1028,12 @@ describe('registry-api HTTP boundary', () => {
         id: 'publication_private',
         manifest: { id: 'components/button' },
         source: { commitSha: 'a'.repeat(40) },
-        files: [{ path: 'assets/button/src/index.ts', content: 'export const button = true;\n' }],
+        files: [
+          {
+            path: 'assets/button/src/index.ts',
+            content: 'export const button = true;\n',
+          },
+        ],
       },
     });
   });
@@ -1068,8 +1073,8 @@ describe('registry-api HTTP boundary', () => {
         authorizeMany: vi.fn(
           async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
             permissions.map((permission) => ({
-            allowed: permission === 'private_assets.read',
-            permission,
+              allowed: permission === 'private_assets.read',
+              permission,
               reason: 'allowed' as const,
             })),
         ),
