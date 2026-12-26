@@ -17,7 +17,11 @@ import {
   createOrganizationStore,
   createWebhookDeliveryStore,
 } from '@simplify-dev/server-persistence/server';
-import type { PublicationStore, PublishAssetVersionResult } from '@simplify-dev/server-persistence/server';
+import type {
+  PublicationStore,
+  PublicationVersionCursor,
+  PublishAssetVersionResult,
+} from '@simplify-dev/server-persistence/server';
 import type { PublishAssetRequest } from './publication-workflow.js';
 import {
   ORGANIZATION_PERMISSIONS,
@@ -48,7 +52,8 @@ export interface CreateRequestHandlerOptions {
   readonly publicationWorkflow?: {
     publish(request: PublishAssetRequest): Promise<PublishAssetVersionResult>;
   };
-  readonly publicationStore?: Pick<PublicationStore, 'getVersion'>;
+  readonly publicationStore?: Pick<PublicationStore, 'getVersion'> &
+    Partial<Pick<PublicationStore, 'listVersions'>>;
 }
 
 interface ErrorMapping {
@@ -88,6 +93,43 @@ function sendJson(
     ...(closeConnection ? { Connection: 'close' } : {}),
   });
   response.end(payload);
+}
+
+function decodePublicationCursor(value: string): PublicationVersionCursor {
+  if (!/^[A-Za-z0-9_-]{1,2048}$/.test(value)) {
+    throw new TypeError('Invalid publication history cursor.');
+  }
+  try {
+    const decoded = Buffer.from(value, 'base64url').toString('utf8');
+    if (Buffer.from(decoded, 'utf8').toString('base64url') !== value) {
+      throw new TypeError('Invalid publication history cursor.');
+    }
+    const parsed = JSON.parse(decoded) as Record<string, unknown>;
+    if (
+      !parsed ||
+      Array.isArray(parsed) ||
+      typeof parsed !== 'object' ||
+      Object.keys(parsed).length !== 2 ||
+      typeof parsed.publishedAt !== 'string' ||
+      typeof parsed.id !== 'string' ||
+      parsed.id.length === 0 ||
+      parsed.id.length > 128
+    ) {
+      throw new TypeError('Invalid publication history cursor.');
+    }
+    const date = new Date(parsed.publishedAt);
+    if (Number.isNaN(date.getTime()) || date.toISOString() !== parsed.publishedAt) {
+      throw new TypeError('Invalid publication history cursor.');
+    }
+    return { publishedAt: parsed.publishedAt, id: parsed.id };
+  } catch (error) {
+    if (error instanceof TypeError) throw error;
+    throw new TypeError('Invalid publication history cursor.');
+  }
+}
+
+function encodePublicationCursor(cursor: PublicationVersionCursor): string {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
 function collectBody(request: IncomingMessage): Promise<Buffer> {
@@ -234,6 +276,90 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
         sendJson(response, 503, { error: 'organization_authorization_unavailable' });
         return;
       }
+    }
+
+    const publicationListMatch = url?.match(
+      /^\/v1\/organizations\/([^/?]+)\/publications(?:\?.*)?$/,
+    );
+    if (publicationListMatch && request.method === 'GET') {
+      const authorization = request.headers.authorization;
+      const bearer =
+        typeof authorization === 'string'
+          ? authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+          : undefined;
+      if (!bearer) {
+        sendJson(response, 401, { error: 'authentication_required' });
+        return;
+      }
+
+      try {
+        const identity = await resolveSessionVerifier()(bearer);
+        const organizationId = decodeURIComponent(publicationListMatch[1]!);
+        const query = new URL(url!, 'http://registry-api.local').searchParams;
+        const allowedParameters = new Set(['assetId', 'limit', 'cursor']);
+        if ([...query.keys()].some((key) => !allowedParameters.has(key))) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        const assetIds = query.getAll('assetId');
+        const limits = query.getAll('limit');
+        const cursors = query.getAll('cursor');
+        if (
+          assetIds.length !== 1 ||
+          !assetIds[0] ||
+          assetIds[0].length > 256 ||
+          limits.length > 1 ||
+          cursors.length > 1
+        ) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        const rawLimit = limits[0] ?? '20';
+        if (!/^[1-9][0-9]*$/.test(rawLimit) || Number(rawLimit) > 50) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        const cursor = cursors[0] ? decodePublicationCursor(cursors[0]) : undefined;
+        const decisions = await resolveMembershipService().authorizeMany(
+          { organizationId, userId: identity.userId },
+          ['private_assets.read'],
+        );
+        if (!decisions[0]?.allowed) {
+          sendJson(response, 403, { error: 'organization_access_denied' });
+          return;
+        }
+        if (!publicationStore?.listVersions) {
+          sendJson(response, 503, { error: 'publication_history_unavailable' });
+          return;
+        }
+
+        const page = await publicationStore.listVersions(organizationId, assetIds[0], {
+          limit: Number(rawLimit),
+          ...(cursor ? { cursor } : {}),
+        });
+        response.setHeader('Cache-Control', 'private, no-store');
+        response.setHeader('Vary', 'Authorization');
+        sendJson(response, 200, {
+          versions: page.items,
+          nextCursor: page.nextCursor ? encodePublicationCursor(page.nextCursor) : null,
+        });
+      } catch (error) {
+        if (error instanceof SessionAuthenticationError) {
+          sendJson(response, error.code === 'verification_unavailable' ? 503 : 401, {
+            error:
+              error.code === 'verification_unavailable'
+                ? 'identity_provider_unavailable'
+                : 'invalid_token',
+          });
+          return;
+        }
+        if (error instanceof URIError || error instanceof TypeError) {
+          sendJson(response, 400, { error: 'publication_history_query_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'publication_history_unavailable' });
+      }
+      return;
     }
 
     const publicationReadMatch = url?.match(
