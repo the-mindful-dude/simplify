@@ -186,9 +186,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       expect(secondPage.items.map((item) => item.version)).toEqual(['1.0.0']);
       expect(secondPage.nextCursor).toBeUndefined();
 
-      expect(
-        await store.getPublicVersion('acme', 'components/button', '1.2.0'),
-      ).toBeUndefined();
+      expect(await store.getPublicVersion('acme', 'components/button', '1.2.0')).toBeUndefined();
       const publicPolicy = await store.setVisibility({
         organizationId,
         assetId: 'components/button',
@@ -203,11 +201,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         visibility: 'public',
         changedByUserId: 'organization-owner',
       });
-      const publicVersion = await store.getPublicVersion(
-        'acme',
-        'components/button',
-        '1.2.0',
-      );
+      const publicVersion = await store.getPublicVersion('acme', 'components/button', '1.2.0');
       expect(publicVersion?.files.map((file) => file.content)).toEqual([
         fileContent,
         readmeContent,
