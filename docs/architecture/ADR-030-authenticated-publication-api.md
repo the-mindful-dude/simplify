@@ -1,6 +1,6 @@
 # ADR-030 — Authenticated explicit asset publication API
 
-- **Status:** Accepted — explicit publication and organization-authorized immutable version retrieval implemented.
+- **Status:** Accepted — explicit publication, private retrieval, and visibility-gated public version distribution implemented.
 - **Related work:** [#17](https://github.com/the-mindful-dude/simplify/issues/17), [#19](https://github.com/the-mindful-dude/simplify/issues/19), [#21](https://github.com/the-mindful-dude/simplify/issues/21).
 
 ## Context
@@ -66,9 +66,8 @@ The API never falls back to GitHub when a stored version is missing.
 
 The endpoint deliberately uses `private, no-store` caching and returns a uniform
 not-found response for an absent organization-scoped version. It does not make
-publications anonymous or implicitly public. Public visibility requires a separate
-explicit publication policy and migration; until that policy exists, all stored
-publication reads remain organization-authorized.
+publications anonymous or implicitly public. Public exposure is controlled by the
+separate visibility policy in ADR-031.
 
 ## Consequences
 
