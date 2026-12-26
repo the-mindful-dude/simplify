@@ -206,6 +206,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         fileContent,
         readmeContent,
       ]);
+      const publicAsset = await store.getPublicAsset('acme', 'components/button');
+      expect(publicAsset?.version).toBe('1.2.0');
+      expect(publicAsset?.manifestPath).toBe('assets/button/asset.json');
       const publicHistory = await store.listPublicVersions('acme', 'components/button', {
         limit: 2,
       });
