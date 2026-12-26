@@ -42,14 +42,14 @@ ALTER TABLE "asset_visibility_events" ADD CONSTRAINT "asset_visibility_events_or
 --> statement-breakpoint
 CREATE INDEX "asset_visibility_events_org_asset_time_idx" ON "asset_visibility_events" USING btree ("organization_id","asset_id","changed_at");
 --> statement-breakpoint
-CREATE FUNCTION prevent_asset_visibility_event_mutation() RETURNS trigger AS $
+CREATE FUNCTION prevent_asset_visibility_event_mutation() RETURNS trigger AS $visibility$
 BEGIN
   IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
     RETURN OLD;
   END IF;
   RAISE EXCEPTION 'Asset visibility audit events are immutable';
 END;
-$ LANGUAGE plpgsql;
+$visibility$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER asset_visibility_events_immutable
 BEFORE UPDATE OR DELETE ON "asset_visibility_events"
