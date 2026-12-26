@@ -56,7 +56,11 @@ export interface CreateRequestHandlerOptions {
     Partial<
       Pick<
         PublicationStore,
-        'listVersions' | 'setVisibility' | 'getPublicAsset' | 'getPublicVersion' | 'listPublicVersions'
+        | 'listVersions'
+        | 'setVisibility'
+        | 'getPublicAsset'
+        | 'getPublicVersion'
+        | 'listPublicVersions'
       >
     >;
 }
@@ -235,9 +239,7 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
       return;
     }
 
-    const publicAssetMatch = url?.match(
-      /^\/v1\/public\/assets\/([^/?]+)\/([^/?]+)(?:\?.*)?$/,
-    );
+    const publicAssetMatch = url?.match(/^\\/v1\\/public\\/assets\\/([^/?]+)\\/([^/?]+)(?:\\?.*)?$/);
     if (publicAssetMatch && request.method === 'GET') {
       try {
         const publisher = decodeURIComponent(publicAssetMatch[1]!);
