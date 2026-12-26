@@ -515,9 +515,10 @@ export function createPostgresPublicationStore(database: Database): PublicationS
           ),
         )
         .orderBy(desc(assetPublications.publishedAt), desc(assetPublications.id))
-        .limit(2);
-      if (rows.length !== 1) return undefined;
-      return loadVersion(database, rows[0]!.organizationId, normalizedAssetId, rows[0]!.version);
+        .limit(1);
+      const latest = rows[0];
+      if (!latest) return undefined;
+      return loadVersion(database, latest.organizationId, normalizedAssetId, latest.version);
     },
     getPublicVersion: async (publisher, assetId, version) => {
       const normalizedPublisher = requireText(publisher, 'publisher', 256);
