@@ -48,6 +48,7 @@ export interface CreateRequestHandlerOptions {
   readonly publicationWorkflow?: {
     publish(request: PublishAssetRequest): Promise<PublishAssetVersionResult>;
   };
+  readonly publicationStore?: Pick<PublicationStore, 'getVersion'>;
 }
 
 interface ErrorMapping {
