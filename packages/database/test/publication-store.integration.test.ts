@@ -172,6 +172,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         publishedAt: '2026-12-24T13:00:00.000Z',
         id: firstPage.items[1]?.id,
       });
+      if (!firstPage.nextCursor) throw new Error('Expected a continuation cursor.');
       const secondPage = await store.listVersions(organizationId, 'components/button', {
         limit: 2,
         cursor: firstPage.nextCursor,
