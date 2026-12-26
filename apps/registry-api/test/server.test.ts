@@ -937,12 +937,13 @@ describe('registry-api HTTP boundary', () => {
     const port = await startTestServer({
       sessionVerifier: vi.fn(async () => ({ userId: 'member-user' })),
       membershipService: {
-        authorizeMany: vi.fn(async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
+        authorizeMany: vi.fn(
+          async (_actor: MembershipActor, permissions: readonly OrganizationPermission[]) =>
           permissions.map((permission) => ({
             allowed: permission === 'private_assets.read',
             permission,
-            reason: 'allowed' as const,
-          })),
+              reason: 'allowed' as const,
+            })),
         ),
       },
       publicationStore: { getVersion: vi.fn(), listVersions },
