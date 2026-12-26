@@ -100,6 +100,30 @@ describe('organization membership and authorization', () => {
       service.authorize({ organizationId: 'org-a', userId: 'publisher-1' }, 'assets.publish'),
     ).resolves.toMatchObject({ allowed: true, reason: 'allowed' });
     await expect(
+      service.authorize(
+        { organizationId: 'org-a', userId: 'owner-1' },
+        'assets.visibility.manage',
+      ),
+    ).resolves.toMatchObject({ allowed: true, reason: 'allowed' });
+    await expect(
+      service.authorize(
+        { organizationId: 'org-a', userId: 'admin-1' },
+        'assets.visibility.manage',
+      ),
+    ).resolves.toMatchObject({ allowed: true, reason: 'allowed' });
+    await expect(
+      service.authorize(
+        { organizationId: 'org-a', userId: 'publisher-1' },
+        'assets.visibility.manage',
+      ),
+    ).resolves.toMatchObject({ allowed: false, reason: 'permission_denied' });
+    await expect(
+      service.authorize(
+        { organizationId: 'org-a', userId: 'member-1' },
+        'assets.visibility.manage',
+      ),
+    ).resolves.toMatchObject({ allowed: false, reason: 'permission_denied' });
+    await expect(
       service.authorize({ organizationId: 'org-a', userId: 'maintainer-1' }, 'assets.publish'),
     ).resolves.toMatchObject({ allowed: false, reason: 'permission_denied' });
     await expect(
