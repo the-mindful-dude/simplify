@@ -1269,7 +1269,14 @@ describe('registry-api HTTP boundary', () => {
       artifactIntegrity: 'sha256-public',
       artifactSize: 128,
       publishedAt: '2026-12-24T12:00:00.000Z',
-      files: [{ path: 'src/index.ts', content: 'export const button = true;', integrity: 'sha256-file', size: 28 }],
+      files: [
+        {
+          path: 'src/index.ts',
+          content: 'export const button = true;',
+          integrity: 'sha256-file',
+          size: 28,
+        },
+      ],
     }));
     const port = await startTestServer({
       publicationStore: { getVersion: vi.fn(), getPublicAsset },
