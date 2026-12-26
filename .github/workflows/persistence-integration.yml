@@ -75,22 +75,20 @@ jobs:
       - name: Verify committed migrations match the Drizzle schema
         run: |
           pnpm --filter @simplify-dev/database db:generate
-          generated_sql="$(find packages/database/drizzle -maxdepth 1 -name '0005_*.sql' -print -quit)"
-          generated_snapshot="packages/database/drizzle/meta/0005_snapshot.json"
-          if [ -n "$generated_sql" ]; then
-            echo "Generated migration SQL:"
-            cat "$generated_sql"
-          fi
-          if [ -f "$generated_snapshot" ]; then
-            echo "Generated snapshot differences:"
-            diff -u packages/database/drizzle/meta/0004_snapshot.json "$generated_snapshot" || true
-          fi
           if [ -n "$(git status --porcelain -- packages/database/drizzle)" ]; then
+            echo "Generated migration SQL:"
+            find packages/database/drizzle -maxdepth 1 -name '*.sql' -print -exec cat {} \;
+            echo "Generated snapshots:"
+            find packages/database/drizzle/meta -maxdepth 1 -name '*_snapshot.json' -print
+            latest_committed_snapshot="$(git ls-files 'packages/database/drizzle/meta/*_snapshot.json' | sort -V | tail -n 1)"
+            for generated_snapshot in $(git ls-files --others --exclude-standard 'packages/database/drizzle/meta/*_snapshot.json'); do
+              echo "Snapshot diff: $latest_committed_snapshot -> $generated_snapshot"
+              diff -u "$latest_committed_snapshot" "$generated_snapshot" || true
+            done
             git status --short -- packages/database/drizzle
             echo "Generated migration metadata differs from the committed schema."
             exit 1
           fi
-
       - name: Apply explicit migrations
         run: pnpm --filter @simplify-dev/database db:migrate
 
