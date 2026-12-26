@@ -133,6 +133,10 @@ export interface PublicationStore {
     readonly visibility: AssetVisibilityValue;
     readonly actorUserId: string;
   }): Promise<AssetVisibility | undefined>;
+  getPublicAsset(
+    publisher: string,
+    assetId: string,
+  ): Promise<StoredAssetPublication | undefined>;
   getPublicVersion(
     publisher: string,
     assetId: string,
@@ -485,6 +489,35 @@ export function createPostgresPublicationStore(database: Database): PublicationS
           updatedAt: current.updatedAt.toISOString(),
         };
       });
+    },
+    getPublicAsset: async (publisher, assetId) => {
+      const normalizedPublisher = requireText(publisher, 'publisher', 256);
+      const normalizedAssetId = requireText(assetId, 'assetId', 256);
+      const rows = await database
+        .select({
+          organizationId: assetPublications.organizationId,
+          version: assetPublications.version,
+        })
+        .from(assetPublications)
+        .innerJoin(
+          assetVisibility,
+          and(
+            eq(assetVisibility.organizationId, assetPublications.organizationId),
+            eq(assetVisibility.assetId, assetPublications.assetId),
+          ),
+        )
+        .where(
+          and(
+            eq(assetVisibility.visibility, 'public'),
+            eq(assetVisibility.publisher, normalizedPublisher),
+            eq(assetPublications.publisher, normalizedPublisher),
+            eq(assetPublications.assetId, normalizedAssetId),
+          ),
+        )
+        .orderBy(desc(assetPublications.publishedAt), desc(assetPublications.id))
+        .limit(2);
+      if (rows.length !== 1) return undefined;
+      return loadVersion(database, rows[0]!.organizationId, normalizedAssetId, rows[0]!.version);
     },
     getPublicVersion: async (publisher, assetId, version) => {
       const normalizedPublisher = requireText(publisher, 'publisher', 256);
