@@ -84,7 +84,9 @@ export function startServer(env: NodeJS.ProcessEnv = process.env) {
   const eventHandlers = githubAccountService
     ? createGitHubAccountConnectionEventPort(githubAccountService)
     : undefined;
-  const publicationStore = env.DATABASE_URL ? createPublicationStore(env.DATABASE_URL) : undefined;
+  const publicationStore = env.DATABASE_URL
+    ? createPublicationStore(env.DATABASE_URL)
+    : undefined;
   const publicationWorkflow =
     githubAccountService && publicationStore
       ? new PublicationWorkflowService({
