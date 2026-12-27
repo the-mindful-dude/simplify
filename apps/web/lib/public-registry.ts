@@ -1,12 +1,7 @@
 import 'server-only';
 
 export type PublicAssetCategory =
-  | 'ui'
-  | 'blocks'
-  | 'logic'
-  | 'integrations'
-  | 'recipes'
-  | 'templates';
+  'ui' | 'blocks' | 'logic' | 'integrations' | 'recipes' | 'templates';
 
 export interface PublicAssetTarget {
   readonly language: string;
@@ -86,16 +81,21 @@ async function readResponse<T>(url: URL): Promise<T> {
   try {
     return (await response.json()) as T;
   } catch {
-    throw new PublicRegistryError('The public registry returned an invalid response.', 'invalid_response');
+    throw new PublicRegistryError(
+      'The public registry returned an invalid response.',
+      'invalid_response',
+    );
   }
 }
 
-export async function getPublicCatalog(options: {
-  readonly query?: string;
-  readonly category?: PublicAssetCategory;
-  readonly publisher?: string;
-  readonly cursor?: string;
-} = {}): Promise<PublicAssetPage> {
+export async function getPublicCatalog(
+  options: {
+    readonly query?: string;
+    readonly category?: PublicAssetCategory;
+    readonly publisher?: string;
+    readonly cursor?: string;
+  } = {},
+): Promise<PublicAssetPage> {
   const url = registryApiUrl('/v1/public/assets');
   if (options.query) url.searchParams.set('q', options.query);
   if (options.category) url.searchParams.set('category', options.category);
@@ -108,7 +108,10 @@ export async function getPublicCatalog(options: {
     !Array.isArray(payload.assets) ||
     (payload.nextCursor !== null && typeof payload.nextCursor !== 'string')
   ) {
-    throw new PublicRegistryError('The public registry returned an invalid catalog page.', 'invalid_response');
+    throw new PublicRegistryError(
+      'The public registry returned an invalid catalog page.',
+      'invalid_response',
+    );
   }
   return {
     assets: payload.assets as PublicAssetSummary[],
@@ -125,7 +128,10 @@ export async function getPublicAsset(
   );
   const payload = await readResponse<{ asset?: unknown }>(url);
   if (!payload.asset || typeof payload.asset !== 'object' || Array.isArray(payload.asset)) {
-    throw new PublicRegistryError('The public registry returned an invalid asset.', 'invalid_response');
+    throw new PublicRegistryError(
+      'The public registry returned an invalid asset.',
+      'invalid_response',
+    );
   }
   return payload.asset as PublicAssetDetail;
 }
