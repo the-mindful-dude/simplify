@@ -165,6 +165,6 @@ describe('public asset detail page', () => {
 
     expect(getPublicVersionMock).toHaveBeenCalledWith('demo', 'blocks/agent-chat', '1.0.0');
     expect(screen.getByRole('heading', { name: 'Older release docs' })).toBeTruthy();
-    expect(screen.getByText('v1.0.0')).toBeTruthy();
+    expect(screen.getAllByText('v1.0.0')).toHaveLength(2);
   });
 });
