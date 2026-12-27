@@ -162,9 +162,9 @@ export default async function ExplorePage({
             size="md"
             slots={{
               root: styles.publisherField!,
-              label: styles.filterLabel,
-              control: styles.formControl,
-              input: styles.formInput,
+              label: styles.filterLabel!,
+              control: styles.formControl!,
+              input: styles.formInput!,
             }}
           />
           <Button type="submit" variant="primary" size="md" trailing="↗">
