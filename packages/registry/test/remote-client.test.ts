@@ -241,9 +241,9 @@ describe('RemoteRegistryClient', () => {
   });
 
   it('does not fall back to local files when the hosted registry returns not found', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ error: 'publication_not_found' }, 404),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ error: 'publication_not_found' }, 404));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
