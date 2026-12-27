@@ -201,7 +201,7 @@ export async function getPublicVersion(
     !value.manifestPath ||
     value.manifestPath.length > 512 ||
     value.manifestPath.startsWith('/') ||
-    value.manifestPath.includes('\\\\') ||
+    value.manifestPath.includes('\\') ||
     value.manifestPath.split('/').some((part) => !part || part === '.' || part === '..') ||
     !value.manifestPath.endsWith('.json') ||
     typeof value.manifest !== 'object' ||
