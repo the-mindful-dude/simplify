@@ -1218,8 +1218,8 @@
 
 @keyframes section-enter {
   from {
-    opacity: 0;
-    translate: 0 1.1rem;
+    opacity: 0.42;
+    translate: 0 1.35rem;
   }
   to {
     opacity: 1;
@@ -1228,14 +1228,18 @@
 }
 
 @supports (animation-timeline: view()) {
+  .trustStrip,
+  .introGrid,
   .stepCard,
+  .categoryHeading,
   .categoryCard,
+  .recipeCopy,
   .recipeDiagram,
   .sourcePanel,
   .finalCta {
     animation: section-enter linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 38%;
+    animation-range: entry 0% entry 42%;
   }
 }
 
@@ -1268,28 +1272,6 @@
   }
   50% {
     transform: translateY(-7px);
-  }
-}
-
-@supports (animation-timeline: view()) {
-  .stepCard,
-  .categoryCard,
-  .recipeDiagram,
-  .sourcePanel {
-    animation: section-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 38%;
-  }
-}
-
-@keyframes section-in {
-  from {
-    opacity: 0.45;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
