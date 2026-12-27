@@ -20,9 +20,7 @@ describe('copyable registry commands', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy command' }));
 
-    expect(writeText).toHaveBeenCalledWith(
-      'curl -fsS registry/v1/assets/demo/versions/1.2.3',
-    );
+    expect(writeText).toHaveBeenCalledWith('curl -fsS registry/v1/assets/demo/versions/1.2.3');
     expect(await screen.findByText('Copied')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Command copied.');
   });
