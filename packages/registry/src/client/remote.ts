@@ -47,6 +47,11 @@ interface PublicCatalogResponse {
   readonly nextCursor?: string | null;
 }
 
+interface PublicVersionListResponse {
+  readonly versions?: readonly { readonly version: string }[];
+  readonly nextCursor?: string | null;
+}
+
 interface ParsedAssetReference {
   readonly publisher?: string;
   readonly assetId: string;
@@ -391,6 +396,53 @@ export class RemoteRegistryClient extends RegistryClient {
       });
     this.publications.set(key, pending);
     return pending;
+  }
+
+  /** Return every published version, newest first, following the registry cursor contract. */
+  async listAssetVersions(assetReference: string): Promise<string[]> {
+    const reference = parseAssetReference(assetReference);
+    const publisher = await this.resolvePublisher(reference);
+    this.publishers.set(reference.assetId, publisher);
+
+    const versions: string[] = [];
+    const cursors = new Set<string>();
+    let cursor: string | undefined;
+    for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
+      const query = new URLSearchParams({ limit: '50' });
+      if (cursor) query.set('cursor', cursor);
+      const page = await this.request<PublicVersionListResponse>(
+        `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(reference.assetId)}/versions?${query.toString()}`,
+      );
+      if (!Array.isArray(page.versions)) {
+        throw new RegistryClientError(
+          'Registry version history response is missing its versions collection.',
+          'REGISTRY_INVALID_RESPONSE',
+        );
+      }
+      for (const entry of page.versions) {
+        if (!entry || typeof entry.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(entry.version)) {
+          throw new RegistryClientError(
+            'Registry returned an invalid published version.',
+            'REGISTRY_INVALID_RESPONSE',
+          );
+        }
+        versions.push(entry.version);
+      }
+      const nextCursor = page.nextCursor;
+      if (nextCursor === null || nextCursor === undefined) return versions;
+      if (typeof nextCursor !== 'string' || nextCursor.length === 0 || cursors.has(nextCursor)) {
+        throw new RegistryClientError(
+          'Registry returned an invalid or repeated version history cursor.',
+          'REGISTRY_INVALID_RESPONSE',
+        );
+      }
+      cursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+    throw new RegistryClientError(
+      'Registry version history exceeded the pagination safety limit.',
+      'REGISTRY_RESPONSE_TOO_LARGE',
+    );
   }
 
   override async getAsset(assetReference: string, version?: string): Promise<AssetManifest | null> {
