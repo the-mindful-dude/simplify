@@ -13,9 +13,9 @@ describe('public homepage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Build with more than components.' }),
     ).toBeTruthy();
-    expect(
-      screen.getAllByRole('link', { name: /explore the registry/i }).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /explore the registry/i }).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy();
   });
 
@@ -38,11 +38,11 @@ describe('public homepage', () => {
 
     expect(container.querySelector('#how-it-works')).not.toBeNull();
     expect(container.querySelector('#asset-types')).not.toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'How it works' }).getAttribute('href'),
-    ).toBe('#how-it-works');
-    expect(
-      screen.getByRole('link', { name: 'Asset types' }).getAttribute('href'),
-    ).toBe('#asset-types');
+    expect(screen.getByRole('link', { name: 'How it works' }).getAttribute('href')).toBe(
+      '#how-it-works',
+    );
+    expect(screen.getByRole('link', { name: 'Asset types' }).getAttribute('href')).toBe(
+      '#asset-types',
+    );
   });
 });
