@@ -362,7 +362,7 @@ describe('run', () => {
   });
 
   it('doctor fails without a lock file', async () => {
-    sharedClient.getRegistryIndex.mockResolvedValue(registryIndex);
+    sharedClient.searchAssets.mockResolvedValue([]);
     const code = await run(['doctor']);
     expect(code).toBe(1);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('✓ registry:'));
@@ -370,7 +370,7 @@ describe('run', () => {
   });
 
   it('doctor outputs json', async () => {
-    sharedClient.getRegistryIndex.mockResolvedValue(registryIndex);
+    sharedClient.searchAssets.mockResolvedValue([]);
     const code = await run(['doctor', '--json']);
     expect(code).toBe(1);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('"passed": false'));
