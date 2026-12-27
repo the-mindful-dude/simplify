@@ -200,7 +200,9 @@ export default async function AssetDetailPage({
           </div>
         </div>
         <aside className={styles.releaseCard} aria-label="Latest published version">
-          <div className={styles.releaseKicker}>{selectedVersion === asset.latestVersion ? "LATEST RELEASE" : "PUBLISHED VERSION"}</div>
+          <div className={styles.releaseKicker}>
+            {selectedVersion === asset.latestVersion ? 'LATEST RELEASE' : 'PUBLISHED VERSION'}
+          </div>
           <div className={styles.releaseVersion}>v{selectedVersion}</div>
           <div className={styles.releaseDate}>
             {new Date(publication?.publishedAt ?? asset.publishedAt).toLocaleDateString('en', {
@@ -218,7 +220,9 @@ export default async function AssetDetailPage({
             </div>
             <div>
               <dt>Integrity</dt>
-              <dd title={publication?.artifactIntegrity ?? asset.artifactIntegrity}>{(publication?.artifactIntegrity ?? asset.artifactIntegrity).slice(0, 22)}…</dd>
+              <dd title={publication?.artifactIntegrity ?? asset.artifactIntegrity}>
+                {(publication?.artifactIntegrity ?? asset.artifactIntegrity).slice(0, 22)}…
+              </dd>
             </div>
             <div>
               <dt>Artifact size</dt>
@@ -233,7 +237,10 @@ export default async function AssetDetailPage({
           {versionUnavailable ? (
             <section className={styles.panel} role="alert">
               <h2>Published files are temporarily unavailable.</h2>
-              <p className={styles.muted}>The version metadata is available, but the registry could not return its immutable file payload. Try again shortly.</p>
+              <p className={styles.muted}>
+                The version metadata is available, but the registry could not return its immutable
+                file payload. Try again shortly.
+              </p>
             </section>
           ) : null}
           <section className={styles.panel} id="documentation">
@@ -248,7 +255,9 @@ export default async function AssetDetailPage({
               <MarkdownDocument content={readmeContent} />
             ) : (
               <p className={styles.muted}>
-                {readmePath ? 'The declared README was not included in this published artifact.' : 'No README was declared for this asset.'}
+                {readmePath
+                  ? 'The declared README was not included in this published artifact.'
+                  : 'No README was declared for this asset.'}
               </p>
             )}
           </section>
@@ -275,7 +284,9 @@ export default async function AssetDetailPage({
               {changelogContent ? (
                 <MarkdownDocument content={changelogContent} />
               ) : (
-                <p className={styles.muted}>The declared changelog was not included in this artifact.</p>
+                <p className={styles.muted}>
+                  The declared changelog was not included in this artifact.
+                </p>
               )}
             </section>
           ) : null}
@@ -403,6 +414,7 @@ export default async function AssetDetailPage({
               Remote project installation is not available yet. You can retrieve the immutable
               release payload and inspect its manifest and declared files from your terminal.
             </p>
+            <p>Set <code>SIMPLIFY_REGISTRY_URL</code> to the registry API base URL before running the command.</p>
             <CopyCommand
               label="Copy immutable release inspection command"
               value={`curl -fsS "$SIMPLIFY_REGISTRY_URL/v1/public/assets/${encodeURIComponent(asset.publisher)}/${encodeURIComponent(asset.assetId)}/versions/${encodeURIComponent(selectedVersion)}" | jq '.publication'`}
@@ -417,27 +429,49 @@ export default async function AssetDetailPage({
                 {versions.map((item) => (
                   <Link
                     key={item.version}
-                    href={item.version === asset.latestVersion
-                      ? `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}`
-                      : `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}?version=${encodeURIComponent(item.version)}`}
+                    href={
+                      item.version === asset.latestVersion
+                        ? `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}`
+                        : `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}?version=${encodeURIComponent(item.version)}`
+                    }
                     aria-current={item.version === selectedVersion ? 'page' : undefined}
-                    className={item.version === selectedVersion ? styles.versionLinkActive : styles.versionLink}
+                    className={
+                      item.version === selectedVersion
+                        ? styles.versionLinkActive
+                        : styles.versionLink
+                    }
                   >
                     <span>v{item.version}</span>
-                    <small>{new Date(item.publishedAt).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}</small>
+                    <small>
+                      {new Date(item.publishedAt).toLocaleDateString('en', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        timeZone: 'UTC',
+                      })}
+                    </small>
                   </Link>
                 ))}
               </nav>
-              {versionsUnavailable ? <p className={styles.muted}>Version history is temporarily unavailable.</p> : null}
+              {versionsUnavailable ? (
+                <p className={styles.muted}>Version history is temporarily unavailable.</p>
+              ) : null}
             </section>
           ) : null}
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>PREVIEW</div>
             <h2>{previewType ? titleCase(previewType) : 'Preview not declared'}</h2>
-            {previewEntry ? <div className={styles.provenance}><span>Version-bound entry</span><code>{previewEntry}</code></div> : null}
+            {previewEntry ? (
+              <div className={styles.provenance}>
+                <span>Version-bound entry</span>
+                <code>{previewEntry}</code>
+              </div>
+            ) : null}
             {previewScenarios.length > 0 ? (
               <ul className={styles.previewScenarios}>
-                {previewScenarios.map((scenario) => <li key={scenario}>{scenario}</li>)}
+                {previewScenarios.map((scenario) => (
+                  <li key={scenario}>{scenario}</li>
+                ))}
               </ul>
             ) : null}
             <p>
