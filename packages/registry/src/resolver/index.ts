@@ -718,3 +718,11 @@ function deduplicatePackageDependencies(
   }
   return result;
 }
+
+/** Creates a resolver with the supported version-selection and installation policies. */
+export function createDependencyResolver(
+  loadAsset: AssetManifestLoader,
+  options: Readonly<ResolverOptions> = {},
+): DependencyResolver {
+  return new DependencyResolver(loadAsset, options);
+}
