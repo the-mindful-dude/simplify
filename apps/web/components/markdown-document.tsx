@@ -48,7 +48,7 @@ function renderInline(source: string, keyPrefix: string): ReactNode[] {
 
 function isBlockStart(line: string): boolean {
   return (
-    /^\s*(?:#{1,6}\s|>\\s?|[-*+]\s+|\d+[.)]\s+|\`\`\`|---+\s*$)/.test(line)
+    /^\s*(?:#{1,6}\s|>\s?|[-*+]\s+|\d+[.)]\s+|\`\`\`|---+\s*$)/.test(line)
   );
 }
 
