@@ -312,6 +312,13 @@ describe('run', () => {
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Status: official'));
   });
 
+  it('supports the view alias for asset inspection', async () => {
+    sharedClient.getAsset.mockResolvedValue(buttonManifest);
+    const code = await run(['view', 'ui/button']);
+    expect(code).toBe(0);
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Asset: ui/button'));
+  });
+
   it('outputs json for info', async () => {
     sharedClient.getAsset.mockResolvedValue(buttonManifest);
     const code = await run(['info', 'ui/button', '--json']);
