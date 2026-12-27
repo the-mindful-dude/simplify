@@ -349,7 +349,8 @@ export class DependencyResolver {
     };
 
     const roots = assetIds.map((id, index) => {
-      const exactVersion = exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined);
+      const exactVersion =
+        exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined);
       return exactVersion === undefined ? { id } : { id, exactVersion };
     });
     const result = await search(roots, new Map(), new Set());
@@ -405,8 +406,7 @@ export class DependencyResolver {
       visiting.add(id);
       try {
         const manifest =
-          selectedAssets.get(id) ??
-          (await this.loadResolvedAsset(id, constraint, undefined));
+          selectedAssets.get(id) ?? (await this.loadResolvedAsset(id, constraint, undefined));
         const registryDeps = [...(manifest.dependencies?.registry ?? [])];
         const packageDeps = [...(manifest.dependencies?.packages ?? [])];
 
