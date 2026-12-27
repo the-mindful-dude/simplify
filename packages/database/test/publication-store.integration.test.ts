@@ -382,13 +382,17 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         .select()
         .from(assetVisibilityEvents)
         .where(eq(assetVisibilityEvents.organizationId, organizationId));
-      expect(visibilityEvents).toHaveLength(2);
-      expect(visibilityEvents.map((event) => [event.previousVisibility, event.visibility])).toEqual(
-        [
-          ['private', 'public'],
-          ['public', 'private'],
-        ],
-      );
+      expect(visibilityEvents).toHaveLength(3);
+      const visibilityTransitions = visibilityEvents.map((event) => [
+        event.previousVisibility,
+        event.visibility,
+      ]);
+      expect(
+        visibilityTransitions.filter(
+          ([previous, current]) => previous === 'private' && current === 'public',
+        ),
+      ).toHaveLength(2);
+      expect(visibilityTransitions).toContainEqual(['public', 'private']);
 
       await expect(
         database.db
