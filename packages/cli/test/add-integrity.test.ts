@@ -77,11 +77,11 @@ describe('buildInstalledRecord artifact verification', () => {
       getAssetFile: vi.fn().mockRejectedValue(new Error('registry unavailable')),
     } as unknown as RegistryClient;
 
-    await expect(
-      buildInstalledRecord(createPlan(), root, undefined, client),
-    ).rejects.toMatchObject({
-      code: 'REGISTRY_ARTIFACT_UNVERIFIED',
-    });
+    await expect(buildInstalledRecord(createPlan(), root, undefined, client)).rejects.toMatchObject(
+      {
+        code: 'REGISTRY_ARTIFACT_UNVERIFIED',
+      },
+    );
   });
 
   it('rejects a local file changed between installation and lock recording', async () => {

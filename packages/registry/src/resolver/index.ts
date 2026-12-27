@@ -539,7 +539,11 @@ export class DependencyResolver {
             throw new ResolutionError(
               'VERSION_CONFLICT',
               `Resolved version "${existing.version}" of "${id}" does not satisfy "${versionConstraint}".`,
-              { dependencyId: id, resolvedVersion: existing.version, constraint: versionConstraint },
+              {
+                dependencyId: id,
+                resolvedVersion: existing.version,
+                constraint: versionConstraint,
+              },
             );
           }
         }

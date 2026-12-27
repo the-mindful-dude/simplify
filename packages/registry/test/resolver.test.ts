@@ -159,13 +159,10 @@ describe('DependencyResolver', () => {
         'blocks/second': second,
         'logic/utils': shared,
       };
-      const resolver = new DependencyResolver(
-        async (id) => assets[id],
-        {
-          listVersions: async (id) =>
-            id === 'logic/utils' ? ['2.0.0', '1.8.0', '1.0.0'] : ['1.0.0'],
-        },
-      );
+      const resolver = new DependencyResolver(async (id) => assets[id], {
+        listVersions: async (id) =>
+          id === 'logic/utils' ? ['2.0.0', '1.8.0', '1.0.0'] : ['1.0.0'],
+      });
 
       await expect(resolver.resolve(['recipes/root'], projectConfiguration)).rejects.toMatchObject({
         code: 'VERSION_CONFLICT',
@@ -480,8 +477,7 @@ describe('DependencyResolver', () => {
         },
         {
           rootVersion: '2.4.0',
-          listVersions: async (id) =>
-            id === 'logic/utils' ? ['2.0.0', '1.7.0', '1.3.0'] : [],
+          listVersions: async (id) => (id === 'logic/utils' ? ['2.0.0', '1.7.0', '1.3.0'] : []),
         },
       );
 
