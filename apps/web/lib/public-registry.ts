@@ -262,3 +262,69 @@ export async function getPublicVersion(
     files,
   };
 }
+
+export interface PublicAssetVersionSummary {
+  readonly assetId: string;
+  readonly publisher: string;
+  readonly version: string;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+}
+
+export async function getPublicVersions(
+  publisher: string,
+  assetId: string,
+): Promise<readonly PublicAssetVersionSummary[]> {
+  const url = registryApiUrl(
+    `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(assetId)}/versions`,
+  );
+  url.searchParams.set('limit', '50');
+  const payload = await readResponse<{ versions?: unknown; nextCursor?: unknown }>(url);
+  if (!Array.isArray(payload.versions)) {
+    throw new PublicRegistryError(
+      'The public registry returned an invalid version history.',
+      'invalid_response',
+    );
+  }
+
+  const versions: PublicAssetVersionSummary[] = [];
+  const seen = new Set<string>();
+  for (const candidate of payload.versions) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      throw new PublicRegistryError(
+        'The public registry returned an invalid version history.',
+        'invalid_response',
+      );
+    }
+    const item = candidate as Record<string, unknown>;
+    if (
+      item.assetId !== assetId ||
+      item.publisher !== publisher ||
+      typeof item.version !== 'string' ||
+      !item.version ||
+      seen.has(item.version) ||
+      typeof item.artifactIntegrity !== 'string' ||
+      !/^sha256-[A-Za-z0-9+/]{43}=$/.test(item.artifactIntegrity) ||
+      !Number.isSafeInteger(item.artifactSize) ||
+      (item.artifactSize as number) < 0 ||
+      typeof item.publishedAt !== 'string' ||
+      Number.isNaN(Date.parse(item.publishedAt))
+    ) {
+      throw new PublicRegistryError(
+        'The public registry returned an invalid version history.',
+        'invalid_response',
+      );
+    }
+    seen.add(item.version);
+    versions.push({
+      assetId,
+      publisher,
+      version: item.version,
+      artifactIntegrity: item.artifactIntegrity,
+      artifactSize: item.artifactSize as number,
+      publishedAt: item.publishedAt,
+    });
+  }
+  return versions;
+}
