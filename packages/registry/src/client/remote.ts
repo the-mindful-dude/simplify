@@ -402,8 +402,6 @@ export class RemoteRegistryClient extends RegistryClient {
   override async listAssetVersions(assetReference: string): Promise<string[]> {
     const reference = parseAssetReference(assetReference);
     const publisher = await this.resolvePublisher(reference);
-    this.publishers.set(reference.assetId, publisher);
-
     const versions: string[] = [];
     const cursors = new Set<string>();
     let cursor: string | undefined;
@@ -460,7 +458,6 @@ export class RemoteRegistryClient extends RegistryClient {
       if (error instanceof RegistryClientError && error.code === 'ASSET_NOT_FOUND') return null;
       throw error;
     }
-    this.publishers.set(reference.assetId, publisher);
     if (version) {
       try {
         const publication = await this.loadPublication(publisher, reference.assetId, version);
@@ -536,7 +533,6 @@ export class RemoteRegistryClient extends RegistryClient {
   ): Promise<Uint8Array> {
     const reference = parseAssetReference(assetReference);
     const publisher = await this.resolvePublisher(reference);
-    this.publishers.set(reference.assetId, publisher);
     const publication = await this.loadPublication(publisher, reference.assetId, version);
     const file = publication.files.find((candidate) => candidate.path === sourcePath);
     if (!file) {
