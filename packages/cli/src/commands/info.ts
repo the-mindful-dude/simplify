@@ -1,5 +1,5 @@
 import type { Command } from './index.js';
-import { createRegistryClient } from '@simplify-dev/registry';
+import { createConfiguredRegistryClient } from './project-context.js';
 import { info, CliError } from '../cli.js';
 
 export const infoCommand: Command = {
@@ -17,7 +17,7 @@ export const infoCommand: Command = {
       );
     }
 
-    const client = createRegistryClient();
+    const client = createConfiguredRegistryClient();
     const asset = await client.getAsset(assetId);
 
     if (asset === null) {
