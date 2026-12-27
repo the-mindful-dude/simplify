@@ -62,8 +62,9 @@ export default function HomePage() {
             <Link href="#how-it-works">How it works</Link>
             <Link href="#asset-types">Asset types</Link>
           </nav>
-          <DropdownMenu>
-            <DropdownMenu.Trigger
+          <div className={styles.mobileMenu}>
+            <DropdownMenu>
+              <DropdownMenu.Trigger
               aria-label="Toggle navigation"
               className={styles.mobileMenuTrigger}
             >
@@ -90,8 +91,9 @@ export default function HomePage() {
               <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
                 <Link href="/sign-in">Studio sign in</Link>
               </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu>
+              </DropdownMenu.Content>
+            </DropdownMenu>
+          </div>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>
               Sign in
