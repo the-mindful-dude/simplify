@@ -312,6 +312,29 @@ describe('RemoteRegistryClient', () => {
     expect(fetchMock.mock.calls[1]?.[0]?.toString()).toContain('cursor=next-page');
   });
 
+  it('rejects version history entries for a different publisher or asset', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          versions: [
+            {
+              assetId: 'blocks/agent-chat',
+              publisher: 'another-publisher',
+              version: '1.2.0',
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.listAssetVersions('@mindful/blocks/agent-chat')).rejects.toMatchObject({
+      code: 'REGISTRY_INVALID_RESPONSE',
+    });
+  });
+
   it('rejects a repeated version-history cursor instead of looping indefinitely', async () => {
     vi.stubGlobal(
       'fetch',
