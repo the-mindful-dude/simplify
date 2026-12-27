@@ -108,7 +108,6 @@ describe('DependencyResolver', () => {
       ).toBe(true);
     });
 
-
     it('supports SemVer disjunctions and selects the highest matching branch', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
@@ -124,7 +123,7 @@ describe('DependencyResolver', () => {
           }
           return undefined;
         },
-        { listVersions: async (id) => id === 'logic/utils' ? ['3.0.0', '2.4.1', '1.9.0'] : [] },
+        { listVersions: async (id) => (id === 'logic/utils' ? ['3.0.0', '2.4.1', '1.9.0'] : []) },
       );
 
       const result = await resolver.resolve(['blocks/root'], projectConfiguration);
@@ -151,7 +150,10 @@ describe('DependencyResolver', () => {
           }
           return undefined;
         },
-        { listVersions: async (id) => id === 'logic/utils' ? ['1.4.0', '1.3.8', '1.2.9', '1.1.9'] : [] },
+        {
+          listVersions: async (id) =>
+            id === 'logic/utils' ? ['1.4.0', '1.3.8', '1.2.9', '1.1.9'] : [],
+        },
       );
 
       const result = await resolver.resolve(['blocks/root'], projectConfiguration);
@@ -205,7 +207,7 @@ describe('DependencyResolver', () => {
         installation: { modes: [{ mode: 'source' }] },
       });
       const resolver = new DependencyResolver(
-        async (id) => id === 'blocks/root' ? root : undefined,
+        async (id) => (id === 'blocks/root' ? root : undefined),
         { listVersions: async () => ['3.0.0', '2.0.0', '1.0.0'] },
       );
 
