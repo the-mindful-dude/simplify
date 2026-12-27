@@ -270,6 +270,9 @@ export const diffCommand: Command = {
       throw new CliError(`Asset "${assetId}" is not installed.`, 'NOT_INSTALLED');
     }
 
+    const registryRoot = project.config.registry?.url;
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+
     let plan: InstallationPlan;
     try {
       plan = await planInstallation(
@@ -279,6 +282,7 @@ export const diffCommand: Command = {
           mode: record.mode,
           dryRun: true,
           cwd: project.cwd,
+          client,
         },
         project.config,
         project.detection,
@@ -290,8 +294,6 @@ export const diffCommand: Command = {
       throw toCliError(error, 'DIFF_PLAN_FAILED');
     }
 
-    const registryRoot = project.config.registry?.url;
-    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     const result = await buildDiff(record, plan, project.cwd, client);
 
     if (json) {
