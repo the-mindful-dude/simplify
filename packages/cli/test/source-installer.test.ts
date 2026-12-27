@@ -31,7 +31,11 @@ vi.mock('@simplify-dev/registry', () => {
     }
   }
 
-  return { RegistryClient, RegistryClientError };
+  return {
+    RegistryClient,
+    RegistryClientError,
+    createRegistryClient: () => new RegistryClient(),
+  };
 });
 
 vi.mock('@simplify-dev/schemas', () => ({
