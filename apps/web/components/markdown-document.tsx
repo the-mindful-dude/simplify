@@ -122,9 +122,7 @@ export function MarkdownDocument({ content }: { readonly content: string }) {
       const isOrdered = Boolean(ordered);
       const items: string[] = [];
       while (index < lines.length) {
-        const item = lines[index]!.match(
-          isOrdered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/,
-        );
+        const item = lines[index]!.match(isOrdered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/);
         if (!item) break;
         items.push(item[1]!);
         index += 1;
