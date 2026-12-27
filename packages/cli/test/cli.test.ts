@@ -246,6 +246,16 @@ describe('run', () => {
     );
   });
 
+  it('accepts dotted publisher namespaces in remote asset references', async () => {
+    sharedClient.getAsset.mockResolvedValue({
+      ...buttonManifest,
+      publisher: 'simplify.dev',
+    });
+    const code = await run(['add', '@simplify.dev/ui/button', '--dry-run']);
+    expect(code).toBe(0);
+    expect(sharedClient.getAsset).toHaveBeenCalledWith('@simplify.dev/ui/button', undefined);
+  });
+
   it('adds an asset with an explicit version', async () => {
     sharedClient.getAsset.mockResolvedValue(buttonManifest);
     const code = await run(['add', 'ui/button', '--version', '1.0.0']);
