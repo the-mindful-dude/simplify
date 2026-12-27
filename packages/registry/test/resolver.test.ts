@@ -635,14 +635,14 @@ describe('DependencyResolver', () => {
         id: 'blocks/left',
         category: 'blocks',
         version: '1.0.0',
-        dependencies: { registry: [{ id: 'logic/shared', version: '<1.8.0' }] },
+        dependencies: { registry: [{ id: 'logic/shared', version: '>=1.0.0 <2.0.0' }] },
         installation: { modes: [{ mode: 'source' }] },
       });
       const right = createAssetManifest({
         id: 'blocks/right',
         category: 'blocks',
         version: '1.0.0',
-        dependencies: { registry: [{ id: 'logic/shared', version: '>=1.6.0 <2.0.0' }] },
+        dependencies: { registry: [{ id: 'logic/shared', version: '>=1.6.0 <1.8.0' }] },
         installation: { modes: [{ mode: 'source' }] },
       });
       const shared = createAssetManifest({
@@ -677,12 +677,12 @@ describe('DependencyResolver', () => {
       expect(graph.edges).toContainEqual({
         from: 'blocks/left',
         to: 'logic/shared',
-        versionConstraint: '<1.8.0',
+        versionConstraint: '>=1.0.0 <2.0.0',
       });
       expect(graph.edges).toContainEqual({
         from: 'blocks/right',
         to: 'logic/shared',
-        versionConstraint: '>=1.6.0 <2.0.0',
+        versionConstraint: '>=1.6.0 <1.8.0',
       });
       expect(loaded).toContain('logic/shared@1.7.9');
     });
