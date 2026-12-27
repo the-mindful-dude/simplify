@@ -3,12 +3,42 @@ import Link from 'next/link';
 import styles from '../styles/home.module.css';
 
 const categories = [
-  { id: 'ui', title: 'UI components', description: 'Accessible primitives with considered defaults and clean APIs.', count: '01' },
-  { id: 'blocks', title: 'Functional blocks', description: 'Complete interface sections with the behavior behind them.', count: '02' },
-  { id: 'logic', title: 'Reusable logic', description: 'State, orchestration and domain behavior without a visual dependency.', count: '03' },
-  { id: 'integrations', title: 'Integrations', description: 'Adapters that connect reusable capabilities to real services.', count: '04' },
-  { id: 'recipes', title: 'Recipes', description: 'Documented compositions of independently installable assets.', count: '05' },
-  { id: 'templates', title: 'Templates', description: 'Strong starting points for applications and substantial features.', count: '06' },
+  {
+    id: 'ui',
+    title: 'UI components',
+    description: 'Accessible primitives with considered defaults and clean APIs.',
+    count: '01',
+  },
+  {
+    id: 'blocks',
+    title: 'Functional blocks',
+    description: 'Complete interface sections with the behavior behind them.',
+    count: '02',
+  },
+  {
+    id: 'logic',
+    title: 'Reusable logic',
+    description: 'State, orchestration and domain behavior without a visual dependency.',
+    count: '03',
+  },
+  {
+    id: 'integrations',
+    title: 'Integrations',
+    description: 'Adapters that connect reusable capabilities to real services.',
+    count: '04',
+  },
+  {
+    id: 'recipes',
+    title: 'Recipes',
+    description: 'Documented compositions of independently installable assets.',
+    count: '05',
+  },
+  {
+    id: 'templates',
+    title: 'Templates',
+    description: 'Strong starting points for applications and substantial features.',
+    count: '06',
+  },
 ] as const;
 
 export default function HomePage() {
@@ -18,8 +48,12 @@ export default function HomePage() {
       <header className={styles.header} id="top">
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand} aria-label="Simplify home">
-            <span className={styles.brandMark} aria-hidden="true">s</span>
-            <span className={styles.brandName}>simplify<span>.dev</span></span>
+            <span className={styles.brandMark} aria-hidden="true">
+              s
+            </span>
+            <span className={styles.brandName}>
+              simplify<span>.dev</span>
+            </span>
           </Link>
           <nav className={styles.nav} aria-label="Main navigation">
             <Link href="/explore">Explore</Link>
@@ -27,46 +61,74 @@ export default function HomePage() {
             <a href="#asset-types">Asset types</a>
           </nav>
           <div className={styles.headerActions}>
-            <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
-            <Link href="/explore" className={styles.headerCta}>Explore registry <span aria-hidden="true">↗</span></Link>
+            <Link href="/sign-in" className={styles.signIn}>
+              Sign in
+            </Link>
+            <Link href="/explore" className={styles.headerCta}>
+              Explore registry <span aria-hidden="true">↗</span>
+            </Link>
           </div>
         </div>
       </header>
 
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
-          <div className={styles.eyebrow}><span className={styles.eyebrowDot} />A registry for reusable software</div>
-          <h1 id="hero-title">Build with more than <em>components.</em></h1>
+          <div className={styles.eyebrow}>
+            <span className={styles.eyebrowDot} />A registry for reusable software
+          </div>
+          <h1 id="hero-title">
+            Build with more than <em>components.</em>
+          </h1>
           <p className={styles.heroLead}>
             Discover, inspect, compose and install software that does real work — from interface
             primitives and functional blocks to logic, integrations and complete recipes.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/explore" className={styles.primaryButton}>Explore the registry <span aria-hidden="true">↗</span></Link>
-            <a href="#how-it-works" className={styles.secondaryButton}>See how it works <span aria-hidden="true">↓</span></a>
+            <Link href="/explore" className={styles.primaryButton}>
+              Explore the registry <span aria-hidden="true">↗</span>
+            </Link>
+            <a href="#how-it-works" className={styles.secondaryButton}>
+              See how it works <span aria-hidden="true">↓</span>
+            </a>
           </div>
           <div className={styles.heroFootnote}>
-            <span>Open discovery</span><span className={styles.footnoteDivider} />
-            <span>GitHub-backed source</span><span className={styles.footnoteDivider} />
+            <span>Open discovery</span>
+            <span className={styles.footnoteDivider} />
+            <span>GitHub-backed source</span>
+            <span className={styles.footnoteDivider} />
             <span>Immutable releases</span>
           </div>
         </div>
 
-        <div className={styles.heroVisual} aria-label="Illustration of a reusable software asset and its composition">
+        <div
+          className={styles.heroVisual}
+          aria-label="Illustration of a reusable software asset and its composition"
+        >
           <div className={styles.visualGlow} aria-hidden="true" />
           <div className={styles.visualFrame}>
             <div className={styles.visualTopbar}>
-              <div className={styles.windowDots} aria-hidden="true"><i /><i /><i /></div>
+              <div className={styles.windowDots} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
               <span>simplify / asset overview</span>
-              <span className={styles.liveMark}><i /> PUBLIC</span>
+              <span className={styles.liveMark}>
+                <i /> PUBLIC
+              </span>
             </div>
             <div className={styles.visualBody}>
               <div className={styles.visualRail} aria-hidden="true">
-                <span className={styles.railBrand}>s</span><span className={styles.railLineActive} />
-                <span className={styles.railLine} /><span className={styles.railLine} /><span className={styles.railLineShort} />
+                <span className={styles.railBrand}>s</span>
+                <span className={styles.railLineActive} />
+                <span className={styles.railLine} />
+                <span className={styles.railLine} />
+                <span className={styles.railLineShort} />
               </div>
               <div className={styles.assetPanel}>
-                <div className={styles.assetCrumb}>BLOCKS <span>/</span> AGENT CHAT</div>
+                <div className={styles.assetCrumb}>
+                  BLOCKS <span>/</span> AGENT CHAT
+                </div>
                 <div className={styles.assetHeading}>
                   <div><div className={styles.assetTitle}>Agent workspace</div><div className={styles.assetSubtitle}>A complete interface, ready to compose.</div></div>
                   <span className={styles.versionPill}>v1.4.0</span>
