@@ -181,6 +181,8 @@ export async function planInstallation(
     (await client.getAsset(id, version)) ?? undefined;
   const resolver = new DependencyResolver(loadAsset, {
     defaultMode: installationMode,
+    rootVersion: asset.version,
+    listVersions: (id) => client.listAssetVersions(id),
   });
 
   let resolutionResult: ResolutionResult;
