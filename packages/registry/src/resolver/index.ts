@@ -203,6 +203,7 @@ export class DependencyResolver {
   private async selectCompatibleVersions(
     assetIds: readonly string[],
     defaultMode: InstallationMode,
+    exactRootVersions: ReadonlyMap<string, string> = new Map(),
   ): Promise<Map<string, string>> {
     interface Requirement {
       readonly id: string;
@@ -349,8 +350,12 @@ export class DependencyResolver {
 
     const roots = assetIds.map((id, index) => ({
       id,
-      ...(index === 0 && this.options.rootVersion
-        ? { exactVersion: this.options.rootVersion }
+      ...((exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined))
+        ? {
+            exactVersion:
+              exactRootVersions.get(id) ??
+              (index === 0 ? this.options.rootVersion : undefined),
+          }
         : {}),
     }));
     const result = await search(roots, new Map(), new Set());
@@ -465,17 +470,18 @@ export class DependencyResolver {
   }
 
   async resolveAssetGraph(assetId: string, version: string): Promise<DependencyGraph> {
+    const defaultMode = this.options.defaultMode ?? 'source';
+    const selectedVersions = await this.selectCompatibleVersions(
+      [assetId],
+      defaultMode,
+      new Map([[assetId, version]]),
+    );
     const nodes: GraphNode[] = [];
     const edges: GraphEdge[] = [];
-    const visited = new Map<string, AssetManifest>();
+    const visited = new Set<string>();
     const visiting = new Set<string>();
 
-    const visit = async (
-      id: string,
-      versionConstraint?: string,
-      from?: string,
-      exactVersion?: string,
-    ): Promise<void> => {
+    const visit = async (id: string, from?: string, versionConstraint?: string): Promise<void> => {
       if (from) {
         edges.push({
           from,
@@ -483,41 +489,29 @@ export class DependencyResolver {
           versionConstraint: versionConstraint ?? '*',
         });
       }
-      const existing = visited.get(id);
-      if (existing) {
-        if (versionConstraint) {
-          const parsed = parseRange(versionConstraint);
-          const actual = parseVersion(existing.version);
-          if (!parsed || !actual || !satisfies(actual, parsed)) {
-            throw new ResolutionError(
-              'VERSION_CONFLICT',
-              `Resolved version "${existing.version}" of "${id}" does not satisfy "${versionConstraint}".`,
-              {
-                dependencyId: id,
-                resolvedVersion: existing.version,
-                constraint: versionConstraint,
-              },
-            );
-          }
-        }
-        return;
-      }
-      if (visiting.has(id)) return;
+      if (visited.has(id) || visiting.has(id)) return;
 
       visiting.add(id);
       try {
-        const manifest = await this.loadResolvedAsset(id, versionConstraint, exactVersion);
-        visited.set(id, manifest);
+        const selectedVersion = selectedVersions.get(id);
+        const manifest = await this.loadResolvedAsset(id, versionConstraint, selectedVersion);
         nodes.push({ id, version: manifest.version });
-        for (const dependency of manifest.dependencies?.registry ?? []) {
-          await visit(dependency.id, dependency.version, id);
+
+        const mode = selectInstallationMode(manifest, defaultMode);
+        const dependencies = [
+          ...(manifest.dependencies?.registry ?? []),
+          ...(mode.dependencies?.registry ?? []),
+        ];
+        for (const dependency of dependencies) {
+          await visit(id === dependency.id ? dependency.id : dependency.id, id, dependency.version);
         }
+        visited.add(id);
       } finally {
         visiting.delete(id);
       }
     };
 
-    await visit(assetId, undefined, undefined, version);
+    await visit(assetId);
     return { nodes, edges };
   }
 
