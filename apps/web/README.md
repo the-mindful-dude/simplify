@@ -25,7 +25,14 @@ The authenticated AppShell must not wrap public pages globally.
 
 ## Current implementation
 
-The current Next.js route tree is still minimal and does not yet provide the complete public landing/discovery route set or authenticated Studio. The current root page renders the registry browser backed by a local repository adapter. This is a development implementation, not the target production experience.
+- `/` is a standalone public product homepage. It is not wrapped in the authenticated AppShell and does not read from the local registry adapter.
+- `/explore` reads the anonymous public catalog from the registry API. Search, category and publisher filters are server-rendered; pagination uses the API's opaque keyset cursor.
+- `/assets/{publisher}/{assetId}` renders the latest explicitly public immutable asset manifest, compatibility targets, implementation declarations, dependencies, documentation references and release integrity metadata.
+- The authenticated AppShell is scoped to `/studio`; sign-in remains a separate public route.
+- The catalog and detail pages use `REGISTRY_API_URL` to reach the registry API. The default local development URL is `http://127.0.0.1:3002`.
+- The public asset detail page does not claim that remote installation is available. The CLI remote client, copyable install workflow and preview execution are separate implementation work.
+
+The older filesystem registry adapter remains isolated in the registry domain's server-only compatibility path and is not used by the public homepage, Explore page or public asset detail route.
 
 ## Tracking
 
