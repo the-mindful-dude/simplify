@@ -510,27 +510,35 @@ export class DependencyResolver {
         candidates = [undefined];
       }
 
-      let lastError: unknown;
+      let lastLoadError: unknown;
+      let lastSearchError: unknown;
       let loadedCandidate = false;
       for (const candidate of candidates) {
         attempts += 1;
+        let manifest: AssetManifest;
         try {
-          const manifest = await this.loadResolvedAsset(
+          manifest = await this.loadResolvedAsset(
             requirement.id,
             requirement.constraint,
             candidate,
           );
-          loadedCandidate = true;
-          const nextAssignments = new Map(assignments).set(requirement.id, manifest);
-          const mode = selectInstallationMode(manifest, defaultMode);
-          const dependencies = [
-            ...(manifest.dependencies?.registry ?? []),
-            ...(mode.dependencies?.registry ?? []),
-          ].map((dependency) => ({
-            id: dependency.id,
-            constraint: dependency.version,
-          }));
-          const nextExpanded = new Set(expanded).add(requirement.id);
+        } catch (error) {
+          lastLoadError = error;
+          continue;
+        }
+
+        loadedCandidate = true;
+        const nextAssignments = new Map(assignments).set(requirement.id, manifest);
+        const mode = selectInstallationMode(manifest, defaultMode);
+        const dependencies = [
+          ...(manifest.dependencies?.registry ?? []),
+          ...(mode.dependencies?.registry ?? []),
+        ].map((dependency) => ({
+          id: dependency.id,
+          constraint: dependency.version,
+        }));
+        const nextExpanded = new Set(expanded).add(requirement.id);
+        try {
           const result = await search(
             [...remaining, ...dependencies],
             nextAssignments,
@@ -538,11 +546,12 @@ export class DependencyResolver {
           );
           if (result) return result;
         } catch (error) {
-          lastError = error;
+          lastSearchError = error;
         }
       }
 
-      if (!loadedCandidate && lastError instanceof Error) throw lastError;
+      if (lastSearchError instanceof Error) throw lastSearchError;
+      if (!loadedCandidate && lastLoadError instanceof Error) throw lastLoadError;
       return null;
     };
 
