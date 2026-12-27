@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Button, InputField, Select } from '@simplify-dev/ui';
 import type { Metadata } from 'next';
 
 import {
@@ -118,38 +119,57 @@ export default async function ExplorePage({
         </div>
 
         <form className={styles.filters} action="/explore" method="get">
-          <label className={styles.searchField}>
-            <span>Search</span>
-            <input
-              type="search"
-              name="q"
-              placeholder="Search by name, publisher or capability"
-              defaultValue={query}
-              maxLength={100}
-            />
-          </label>
-          <label className={styles.categoryField}>
-            <span>Category</span>
-            <select name="category" defaultValue={category ?? ''}>
-              {categories.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.publisherField}>
-            <span>Publisher</span>
-            <input
-              name="publisher"
-              placeholder="Any publisher"
-              defaultValue={publisher}
-              maxLength={256}
-            />
-          </label>
-          <button type="submit">
-            Search <span aria-hidden="true">↗</span>
-          </button>
+          <InputField
+            label="Search"
+            type="search"
+            name="q"
+            placeholder="Search by name, publisher or capability"
+            defaultValue={query}
+            maxLength={100}
+            size="md"
+            slots={{
+              root: styles.searchField,
+              label: styles.filterLabel,
+              control: styles.formControl,
+              input: styles.formInput,
+            }}
+          />
+          <div className={styles.categoryField}>
+            <span id="category-filter-label">Category</span>
+            <Select name="category" defaultValue={category ?? 'all'}>
+              <Select.Trigger
+                aria-labelledby="category-filter-label"
+                className={styles.categoryTrigger}
+              >
+                <Select.Value placeholder="All categories" />
+                <Select.Icon />
+              </Select.Trigger>
+              <Select.Content>
+                {categories.map((item) => (
+                  <Select.Item key={item.value || 'all'} value={item.value || 'all'}>
+                    {item.label}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select>
+          </div>
+          <InputField
+            label="Publisher"
+            name="publisher"
+            placeholder="Any publisher"
+            defaultValue={publisher}
+            maxLength={256}
+            size="md"
+            slots={{
+              root: styles.publisherField,
+              label: styles.filterLabel,
+              control: styles.formControl,
+              input: styles.formInput,
+            }}
+          />
+          <Button type="submit" variant="primary" size="md" trailing="↗">
+            Search
+          </Button>
         </form>
 
         {errorMessage ? (
