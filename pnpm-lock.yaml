@@ -248,6 +248,9 @@ importers:
 
   packages/registry:
     dependencies:
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       '@simplify-dev/schemas':
         specifier: workspace:*
         version: link:../../schemas
