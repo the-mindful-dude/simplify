@@ -1532,8 +1532,12 @@
   .page {
     scroll-behavior: auto;
   }
+  .trustStrip,
+  .introGrid,
   .stepCard,
+  .categoryHeading,
   .categoryCard,
+  .recipeCopy,
   .recipeDiagram,
   .sourcePanel,
   .finalCta {
