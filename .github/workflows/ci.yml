@@ -38,6 +38,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Temporary public site formatter diagnostics (1)
+        run: |
+          pnpm exec prettier --write apps/registry-api/src/app.ts apps/web/app/assets/[publisher]/[...assetId]/page.tsx apps/web/app/explore/page.tsx apps/web/app/layout.tsx apps/web/app/page.tsx
+          git diff -- apps/registry-api/src/app.ts apps/web/app/assets/[publisher]/[...assetId]/page.tsx apps/web/app/explore/page.tsx apps/web/app/layout.tsx apps/web/app/page.tsx
+
       - name: Check formatting
         run: pnpm format:check
 
