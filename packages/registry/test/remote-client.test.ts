@@ -282,9 +282,11 @@ describe('RemoteRegistryClient', () => {
   it('rejects a repeated version-history cursor instead of looping indefinitely', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        jsonResponse({ versions: [{ version: '1.0.0' }], nextCursor: 'repeat' }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ versions: [{ version: '1.0.0' }], nextCursor: 'repeat' }),
+        ),
     );
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
