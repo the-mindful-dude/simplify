@@ -455,7 +455,6 @@ describe('DependencyResolver', () => {
         versionConstraint: '^1.0.0',
       });
     });
-  });
 
     it('uses the root version only for the root and each nested range for its own dependency', async () => {
       const root = createAssetManifest({
