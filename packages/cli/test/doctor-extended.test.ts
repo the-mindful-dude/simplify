@@ -88,13 +88,6 @@ function writeLock(
 beforeEach(() => {
   mockSearchAssets.mockReset();
   mockSearchAssets.mockResolvedValue([]);
-  /* removed legacy registry index fixture */
-  const unusedRegistryFixture = { 
-    schemaVersion: 1,
-    generatedAt: '',
-    assets: [],
-    libraries: [],
-  });
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
