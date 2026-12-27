@@ -25,7 +25,7 @@ describe('public homepage', () => {
 
     expect(menu).not.toBeNull();
     expect(within(menu as HTMLElement).getByText('Menu')).toBeTruthy();
-    expect(menu?.querySelector('summary')?.getAttribute('aria-label')).toBe('Open navigation');
+    expect(menu?.querySelector('summary')?.getAttribute('aria-label')).toBe('Toggle navigation');
 
     const mobileNavigation = menu?.querySelector('nav');
     expect(mobileNavigation?.getAttribute('aria-label')).toBe('Mobile navigation');
