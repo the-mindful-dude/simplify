@@ -41,6 +41,26 @@ export interface PublicAssetDetail {
   readonly publishedAt: string;
 }
 
+
+export interface PublicAssetVersionFile {
+  readonly path: string;
+  readonly content: string;
+  readonly integrity: string;
+  readonly size: number;
+}
+
+export interface PublicAssetVersion {
+  readonly assetId: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly manifestPath: string;
+  readonly manifest: Readonly<Record<string, unknown>>;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+  readonly files: readonly PublicAssetVersionFile[];
+}
+
 export class PublicRegistryError extends Error {
   constructor(
     message: string,
@@ -134,4 +154,111 @@ export async function getPublicAsset(
     );
   }
   return payload.asset as PublicAssetDetail;
+}
+
+export async function getPublicVersion(
+  publisher: string,
+  assetId: string,
+  version: string,
+): Promise<PublicAssetVersion> {
+  const url = registryApiUrl(
+    `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(assetId)}/versions/${encodeURIComponent(version)}`,
+  );
+  const payload = await readResponse<{ publication?: unknown }>(url);
+  const publication = payload.publication;
+  if (!publication || typeof publication !== 'object' || Array.isArray(publication)) {
+    throw new PublicRegistryError(
+      'The public registry returned an invalid published version.',
+      'invalid_response',
+    );
+  }
+
+  const value = publication as Record<string, unknown>;
+  if (
+    value.assetId !== assetId ||
+    value.publisher !== publisher ||
+    value.version !== version ||
+    typeof value.manifestPath !== 'string' ||
+    !value.manifestPath ||
+    typeof value.manifest !== 'object' ||
+    value.manifest === null ||
+    Array.isArray(value.manifest) ||
+    typeof value.artifactIntegrity !== 'string' ||
+    !/^sha256-[A-Za-z0-9+/]{43}=$/.test(value.artifactIntegrity) ||
+    !Number.isSafeInteger(value.artifactSize) ||
+    (value.artifactSize as number) < 0 ||
+    typeof value.publishedAt !== 'string' ||
+    Number.isNaN(Date.parse(value.publishedAt)) ||
+    !Array.isArray(value.files)
+  ) {
+    throw new PublicRegistryError(
+      'The public registry returned an invalid published version.',
+      'invalid_response',
+    );
+  }
+
+  const files: PublicAssetVersionFile[] = [];
+  const seenPaths = new Set<string>();
+  let totalBytes = 0;
+  for (const candidate of value.files) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      throw new PublicRegistryError(
+        'The public registry returned an invalid published file.',
+        'invalid_response',
+      );
+    }
+    const file = candidate as Record<string, unknown>;
+    if (
+      typeof file.path !== 'string' ||
+      !file.path ||
+      file.path.length > 512 ||
+      file.path.startsWith('/') ||
+      file.path.includes('\\\\') ||
+      file.path.split('/').some((part) => !part || part === '.' || part === '..') ||
+      typeof file.content !== 'string' ||
+      typeof file.integrity !== 'string' ||
+      !/^sha256-[A-Za-z0-9+/]{43}=$/.test(file.integrity) ||
+      !Number.isSafeInteger(file.size) ||
+      (file.size as number) < 0 ||
+      seenPaths.has(file.path)
+    ) {
+      throw new PublicRegistryError(
+        'The public registry returned an invalid published file.',
+        'invalid_response',
+      );
+    }
+    const size = new TextEncoder().encode(file.content).byteLength;
+    if (size !== file.size || size > 2 * 1024 * 1024) {
+      throw new PublicRegistryError(
+        'A published file failed its size validation.',
+        'invalid_response',
+      );
+    }
+    totalBytes += size;
+    if (totalBytes > 10 * 1024 * 1024 || value.files.length > 500) {
+      throw new PublicRegistryError(
+        'The published artifact exceeds the supported response limits.',
+        'invalid_response',
+      );
+    }
+    seenPaths.add(file.path);
+    files.push({
+      path: file.path,
+      content: file.content,
+      integrity: file.integrity,
+      size: size,
+    });
+  }
+
+  return {
+    assetId,
+    publisher,
+    version,
+    manifestPath: value.manifestPath,
+    manifest: value.manifest as Readonly<Record<string, unknown>>,
+    artifactIntegrity: value.artifactIntegrity,
+    artifactSize: value.artifactSize as number,
+    publishedAt: value.publishedAt,
+    files,
+  };
 }
