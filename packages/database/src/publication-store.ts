@@ -601,7 +601,7 @@ export function createPostgresPublicationStore(database: Database): PublicationS
       if (publisher) conditions.push(eq(latestPublicAssets.publisher, publisher));
       if (query) {
         const escapedQuery = query.replace(/[\\%_]/g, (character) => String.fromCharCode(92) + character);
-        const pattern = \`%\${escapedQuery}%\`;
+        const pattern = `%${escapedQuery}%`;
         conditions.push(
           or(
             ilike(latestPublicAssets.assetId, pattern),
