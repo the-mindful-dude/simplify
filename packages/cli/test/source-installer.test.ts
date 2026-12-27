@@ -384,6 +384,30 @@ describe('SourceInstaller', () => {
     expect(content).toContain('from "react"');
   });
 
+  it('maps configured paths for publisher-qualified asset references', async () => {
+    const root = createProject();
+    writeTsconfig(root, { '@/*': ['./src/*'] });
+    mockGetAssetFile.mockResolvedValue(Buffer.from('export const Chat = 1;'));
+
+    const result = await install(
+      root,
+      [
+        change('chat.tsx', 'blocks/Chat.tsx', {
+          assetId: '@trusted/blocks/chat',
+        }),
+      ],
+      { assetId: '@trusted/blocks/chat' },
+    );
+
+    expect(result.filesWritten).toBe(1);
+    expect(existsSync(join(root, 'src/components/blocks/Chat.tsx'))).toBe(true);
+    expect(mockGetAssetFile).toHaveBeenCalledWith(
+      '@trusted/blocks/chat',
+      '1.0.0',
+      'chat.tsx',
+    );
+  });
+
   it('throws ALIAS_RESOLUTION_FAILED for malformed TypeScript configuration', async () => {
     const root = createProject();
     writeFileSync(join(root, 'tsconfig.json'), '{ not valid json');
