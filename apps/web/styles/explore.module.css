@@ -247,7 +247,10 @@
   font: inherit;
   font-size: 0.78rem;
   text-align: start;
-  transition: border-color 160ms var(--sd-motion-ease-standard), box-shadow 160ms var(--sd-motion-ease-standard), background 160ms var(--sd-motion-ease-standard);
+  transition:
+    border-color 160ms var(--sd-motion-ease-standard),
+    box-shadow 160ms var(--sd-motion-ease-standard),
+    background 160ms var(--sd-motion-ease-standard);
 }
 
 .categoryTrigger:focus-visible,
