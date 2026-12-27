@@ -161,7 +161,10 @@ describe('DependencyResolver', () => {
       };
       const resolver = new DependencyResolver(
         async (id) => assets[id],
-        { listVersions: async () => ['2.0.0', '1.8.0', '1.0.0'] },
+        {
+          listVersions: async (id) =>
+            id === 'logic/utils' ? ['2.0.0', '1.8.0', '1.0.0'] : ['1.0.0'],
+        },
       );
 
       await expect(resolver.resolve(['recipes/root'], projectConfiguration)).rejects.toMatchObject({
