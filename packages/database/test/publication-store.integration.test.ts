@@ -62,8 +62,14 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         manifest: {
           schemaVersion: 1,
           id: 'components/button',
+          category: 'ui',
+          name: 'Button',
+          description: 'An accessible button primitive.',
           version: '1.0.0',
           publisher: 'acme',
+          status: 'community',
+          license: 'MIT',
+          targets: [{ language: 'typescript', framework: 'react' }],
         },
         files: [
           {
@@ -245,6 +251,71 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       const publicAsset = await store.getPublicAsset('acme', 'components/button');
       expect(publicAsset?.version).toBe('1.2.0');
       expect(publicAsset?.manifestPath).toBe('assets/button/asset.json');
+
+      const menuContent = 'export function Menu() { return null; }\\n';
+      const menuPublication = await store.publish({
+        ...candidate,
+        id: 'publication_menu_1',
+        assetId: 'blocks/menu',
+        version: '1.0.0',
+        manifestPath: 'assets/menu/asset.json',
+        manifest: {
+          ...candidate.manifest,
+          id: 'blocks/menu',
+          category: 'blocks',
+          name: 'Menu',
+          description: 'A composable navigation menu block.',
+          version: '1.0.0',
+        },
+        source: { ...candidate.source, commitSha: 'f'.repeat(40) },
+        files: [
+          {
+            path: 'assets/menu/src/index.ts',
+            content: menuContent,
+            integrity: digest(menuContent),
+            size: Buffer.byteLength(menuContent),
+          },
+        ],
+        publishedAt: '2026-12-24T14:00:00.000Z',
+      });
+      expect(menuPublication.status).toBe('created');
+      await store.setVisibility({
+        organizationId,
+        assetId: 'blocks/menu',
+        publisher: 'acme',
+        visibility: 'public',
+        actorUserId: 'organization-owner',
+      });
+
+      const catalogFirstPage = await store.listPublicAssets({ limit: 1 });
+      expect(catalogFirstPage.items).toMatchObject([
+        {
+          id: 'blocks/menu',
+          category: 'blocks',
+          name: 'Menu',
+          publisher: 'acme',
+          license: 'MIT',
+          targets: [{ language: 'typescript', framework: 'react' }],
+        },
+      ]);
+      expect(catalogFirstPage.nextCursor).toBeDefined();
+      const catalogSecondPage = await store.listPublicAssets({
+        limit: 1,
+        cursor: catalogFirstPage.nextCursor,
+      });
+      expect(catalogSecondPage.items.map((item) => item.id)).toEqual(['components/button']);
+      expect(catalogSecondPage.nextCursor).toBeUndefined();
+
+      const filteredCatalog = await store.listPublicAssets({
+        query: 'button',
+        category: 'ui',
+        publisher: 'acme',
+      });
+      expect(filteredCatalog.items.map((item) => item.id)).toEqual(['components/button']);
+      expect(
+        await store.listPublicAssets({ query: 'does-not-exist', limit: 10 }),
+      ).toMatchObject({ items: [], nextCursor: undefined });
+
       const publicHistory = await store.listPublicVersions('acme', 'components/button', {
         limit: 2,
       });
@@ -293,13 +364,14 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         .select()
         .from(assetVisibility)
         .where(eq(assetVisibility.organizationId, organizationId));
-      expect(visibilityRows).toHaveLength(2);
+      expect(visibilityRows).toHaveLength(3);
       expect(visibilityRows.find((row) => row.assetId === 'components/button')?.visibility).toBe(
         'private',
       );
       expect(visibilityRows.find((row) => row.assetId === 'components/race')?.visibility).toBe(
         'private',
       );
+      expect(visibilityRows.find((row) => row.assetId === 'blocks/menu')?.visibility).toBe('public');
       const visibilityEvents = await database.db
         .select()
         .from(assetVisibilityEvents)
