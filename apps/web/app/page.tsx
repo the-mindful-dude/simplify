@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { DropdownMenu } from '@simplify-dev/ui';
+
 import styles from '../styles/home.module.css';
 
 const categories = [
@@ -60,21 +62,36 @@ export default function HomePage() {
             <Link href="#how-it-works">How it works</Link>
             <Link href="#asset-types">Asset types</Link>
           </nav>
-          <details className={styles.mobileMenu}>
-            <summary aria-label="Toggle navigation">
-              <span>Menu</span>
+          <DropdownMenu>
+            <DropdownMenu.Trigger
+              aria-label="Toggle navigation"
+              className={styles.mobileMenuTrigger}
+            >
+              <span className={styles.mobileMenuLabel}>Menu</span>
               <span className={styles.menuGlyph} aria-hidden="true">
                 <i />
                 <i />
               </span>
-            </summary>
-            <nav className={styles.mobileMenuPanel} aria-label="Mobile navigation">
-              <Link href="/explore">Explore the registry</Link>
-              <Link href="#how-it-works">How it works</Link>
-              <Link href="#asset-types">Asset types</Link>
-              <Link href="/sign-in">Studio sign in</Link>
-            </nav>
-          </details>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content
+              align="end"
+              sideOffset={8}
+              className={styles.mobileMenuContent}
+            >
+              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                <Link href="/explore">Explore the registry</Link>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                <Link href="#how-it-works">How it works</Link>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                <Link href="#asset-types">Asset types</Link>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                <Link href="/sign-in">Studio sign in</Link>
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>
               Sign in
