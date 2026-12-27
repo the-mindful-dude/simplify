@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DependencyResolver,
+  createDependencyResolver,
   ResolutionError,
   type AssetManifestLoader,
   type Conflict,
@@ -166,6 +167,62 @@ describe('DependencyResolver', () => {
 
       await expect(resolver.resolve(['recipes/root'], projectConfiguration)).rejects.toMatchObject({
         code: 'VERSION_CONFLICT',
+      });
+    });
+
+    it('backtracks to a lower version when dependency constraints overlap', async () => {
+      const root = createAssetManifest({
+        id: 'recipes/root',
+        category: 'recipes',
+        dependencies: {
+          registry: [
+            { id: 'blocks/first', version: '^1.0.0' },
+            { id: 'blocks/second', version: '^1.0.0' },
+          ],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const first = createAssetManifest({
+        id: 'blocks/first',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^1.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const second = createAssetManifest({
+        id: 'blocks/second',
+        category: 'blocks',
+        dependencies: {
+          registry: [{ id: 'logic/utils', version: '>=1.0.0 <1.7.0' }],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = createDependencyResolver(
+        async (id, version) => {
+          if (id === 'recipes/root') return root;
+          if (id === 'blocks/first') return first;
+          if (id === 'blocks/second') return second;
+          if (id === 'logic/utils' && version) {
+            return createAssetManifest({
+              id: 'logic/utils',
+              category: 'logic',
+              version,
+              installation: { modes: [{ mode: 'source' }] },
+            });
+          }
+          return undefined;
+        },
+        {
+          listVersions: async (id) =>
+            id === 'logic/utils' ? ['1.8.0', '1.6.0', '1.0.0'] : ['1.0.0'],
+        },
+      );
+
+      const result = await resolver.resolve(['recipes/root'], projectConfiguration);
+
+      expect(result.assets).toContainEqual({
+        id: 'logic/utils',
+        version: '1.6.0',
+        category: 'logic',
       });
     });
 
