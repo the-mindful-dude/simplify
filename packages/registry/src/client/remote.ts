@@ -4,6 +4,9 @@ import { validateAssetManifest } from '../validation.js';
 import { RegistryClient, RegistryClientError, type RegistryClientOptions } from './index.js';
 
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
+const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_FILES = 500;
 const MAX_CACHED_PUBLICATIONS = 24;
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -84,6 +87,12 @@ function canonicalJson(value: unknown): string {
 function verifyArtifactIntegrity(
   publication: NonNullable<PublicVersionResponse['publication']>,
 ): void {
+  if (publication.files.length === 0 || publication.files.length > MAX_FILES) {
+    throw new RegistryClientError('Published artifact contains an invalid number of files.', 'REGISTRY_INVALID_RESPONSE');
+  }
+  if (publication.artifactSize > MAX_ARTIFACT_BYTES) {
+    throw new RegistryClientError('Published artifact exceeds the 10 MiB storage limit.', 'ARTIFACT_SIZE_MISMATCH');
+  }
   const files = [...publication.files]
     .sort((left, right) => left.path.localeCompare(right.path))
     .map(({ path, integrity, size }) => ({ path, integrity, size }));
@@ -117,6 +126,12 @@ function verifyFileIntegrity(file: PublishedFile): Uint8Array {
     throw new RegistryClientError(
       `Published file "${file.path}" failed SHA-256 integrity verification.`,
       'ARTIFACT_INTEGRITY_FAILED',
+    );
+  }
+  if (content.byteLength > MAX_FILE_BYTES) {
+    throw new RegistryClientError(
+      `Published file "${file.path}" exceeds the 2 MiB per-file limit.`,
+      'ARTIFACT_SIZE_MISMATCH',
     );
   }
   if (content.byteLength !== file.size) {
@@ -272,6 +287,11 @@ export class RemoteRegistryClient extends RegistryClient {
       for (const file of publication.files) {
         if (
           typeof file.path !== 'string' ||
+          file.path.length === 0 ||
+          file.path.startsWith('/') ||
+          file.path.includes('\\\\') ||
+          /^[A-Za-z]:/.test(file.path) ||
+          file.path.split('/').some((segment) => segment.length === 0 || segment === '.' || segment === '..') ||
           typeof file.content !== 'string' ||
           typeof file.integrity !== 'string' ||
           !Number.isSafeInteger(file.size) ||
@@ -303,10 +323,17 @@ export class RemoteRegistryClient extends RegistryClient {
       try {
         const publication = await this.loadPublication(publisher, reference.assetId, version);
         const validation = validateAssetManifest(publication.manifest);
-        if (!validation.valid) {
+        if (!validation.valid || !validation.value) {
           throw new RegistryClientError('Published asset manifest failed schema validation.', 'REGISTRY_INVALID_MANIFEST');
         }
-        return publication.manifest as AssetManifest;
+        if (
+          validation.value.id !== reference.assetId ||
+          validation.value.publisher !== publisher ||
+          validation.value.version !== version
+        ) {
+          throw new RegistryClientError('Published manifest identity does not match its immutable version reference.', 'REGISTRY_INVALID_MANIFEST');
+        }
+        return validation.value;
       } catch (error) {
         if (error instanceof RegistryClientError && error.code === 'ASSET_NOT_FOUND') return null;
         throw error;
@@ -321,10 +348,17 @@ export class RemoteRegistryClient extends RegistryClient {
       throw new RegistryClientError('Registry returned an invalid public asset projection.', 'REGISTRY_INVALID_RESPONSE');
     }
     const validation = validateAssetManifest(asset.manifest);
-    if (!validation.valid) {
+    if (!validation.valid || !validation.value) {
       throw new RegistryClientError('Published asset manifest failed schema validation.', 'REGISTRY_INVALID_MANIFEST');
     }
-    return asset.manifest as AssetManifest;
+    if (
+      validation.value.id !== reference.assetId ||
+      validation.value.publisher !== publisher ||
+      validation.value.version !== asset.latestVersion
+    ) {
+      throw new RegistryClientError('Published manifest identity does not match its public asset projection.', 'REGISTRY_INVALID_MANIFEST');
+    }
+    return validation.value;
   }
 
   override async getAssetFile(assetReference: string, version: string, sourcePath: string): Promise<Uint8Array> {
