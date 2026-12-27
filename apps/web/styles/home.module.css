@@ -3,6 +3,7 @@
   isolation: isolate;
   overflow: clip;
   min-height: 100vh;
+  scroll-behavior: smooth;
   background:
     radial-gradient(
       ellipse at 78% 9%,
@@ -225,6 +226,20 @@
 .signIn:hover,
 .footerLinks a:hover {
   color: var(--sd-color-foreground);
+}
+
+.nav a:focus-visible,
+.signIn:focus-visible,
+.headerCta:focus-visible,
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.mobileMenu > summary:focus-visible,
+.mobileMenuPanel a:focus-visible,
+.textLink:focus-visible,
+.categoryCard:focus-visible,
+.footerLinks a:focus-visible {
+  outline: 2px solid var(--sd-color-accent);
+  outline-offset: 4px;
 }
 
 .headerActions {
@@ -1578,6 +1593,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page {
+    scroll-behavior: auto;
+  }
+  .mobileMenuPanel {
+    animation: none;
+  }
   .heroCopy,
   .heroVisual,
   .floatNote {
