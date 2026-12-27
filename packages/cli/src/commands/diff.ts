@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { Command } from './index.js';
 import { info, CliError } from '../cli.js';
 import { InstallationPlanError, planInstallation } from '../installation/index.js';
@@ -291,7 +291,7 @@ export const diffCommand: Command = {
     }
 
     const registryRoot = project.config.registry?.url;
-    const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     const result = await buildDiff(record, plan, project.cwd, client);
 
     if (json) {
