@@ -213,7 +213,7 @@ export async function getPublicVersion(
       !file.path ||
       file.path.length > 512 ||
       file.path.startsWith('/') ||
-      file.path.includes('\\\\') ||
+      file.path.includes('\\') ||
       file.path.split('/').some((part) => !part || part === '.' || part === '..') ||
       typeof file.content !== 'string' ||
       typeof file.integrity !== 'string' ||
