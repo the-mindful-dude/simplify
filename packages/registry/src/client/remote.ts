@@ -284,12 +284,13 @@ export class RemoteRegistryClient extends RegistryClient {
       ) {
         throw new RegistryClientError('Registry returned a publication that does not match the requested identity.', 'REGISTRY_INVALID_RESPONSE');
       }
+      const seenPaths = new Set<string>();
       for (const file of publication.files) {
         if (
           typeof file.path !== 'string' ||
           file.path.length === 0 ||
           file.path.startsWith('/') ||
-          file.path.includes('\\\\') ||
+          file.path.includes('\\') ||
           /^[A-Za-z]:/.test(file.path) ||
           file.path.split('/').some((segment) => segment.length === 0 || segment === '.' || segment === '..') ||
           typeof file.content !== 'string' ||
@@ -299,6 +300,10 @@ export class RemoteRegistryClient extends RegistryClient {
         ) {
           throw new RegistryClientError('Registry returned an invalid artifact file record.', 'REGISTRY_INVALID_RESPONSE');
         }
+        if (seenPaths.has(file.path)) {
+          throw new RegistryClientError('Registry returned duplicate artifact file paths.', 'REGISTRY_INVALID_RESPONSE');
+        }
+        seenPaths.add(file.path);
         verifyFileIntegrity(file);
       }
       verifyArtifactIntegrity(publication);
