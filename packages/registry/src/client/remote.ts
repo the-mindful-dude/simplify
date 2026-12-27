@@ -420,7 +420,7 @@ export class RemoteRegistryClient extends RegistryClient {
         );
       }
       for (const entry of page.versions) {
-        if (!entry || typeof entry.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(entry.version)) {
+        if (!entry || typeof entry.version !== 'string' || !/^\d+\\.\d+\\.\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(entry.version)) {
           throw new RegistryClientError(
             'Registry returned an invalid published version.',
             'REGISTRY_INVALID_RESPONSE',
