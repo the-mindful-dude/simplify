@@ -399,7 +399,7 @@ export class RemoteRegistryClient extends RegistryClient {
   }
 
   /** Return every published version, newest first, following the registry cursor contract. */
-  async listAssetVersions(assetReference: string): Promise<string[]> {
+  override async listAssetVersions(assetReference: string): Promise<string[]> {
     const reference = parseAssetReference(assetReference);
     const publisher = await this.resolvePublisher(reference);
     this.publishers.set(reference.assetId, publisher);
