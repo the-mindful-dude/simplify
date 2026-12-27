@@ -1,0 +1,26 @@
+.page {
+  display: grid;
+  min-height: calc(100vh - var(--sd-spacing-16));
+  align-items: center;
+  padding-block: var(--sd-spacing-12);
+}
+
+.card {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: var(--sd-spacing-8);
+}
+
+.mark {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--sd-color-border-strong);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-color-surface-raised);
+  color: var(--sd-color-accent);
+  font-size: var(--sd-font-size-2xl);
+  font-weight: var(--sd-font-weight-semibold);
+}

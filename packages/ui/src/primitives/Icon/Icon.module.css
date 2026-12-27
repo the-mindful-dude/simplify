@@ -1,0 +1,20 @@
+.root {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.sm {
+  width: var(--sd-icon-size-16);
+  height: var(--sd-icon-size-16);
+}
+
+.md {
+  width: var(--sd-icon-size-20);
+  height: var(--sd-icon-size-20);
+}
+
+.lg {
+  width: var(--sd-icon-size-24);
+  height: var(--sd-icon-size-24);
+}

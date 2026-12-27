@@ -11,10 +11,15 @@ import styles from './Tooltip.module.css';
 
 export type TooltipProviderProps = ComponentPropsWithoutRef<typeof TooltipPrimitive.Provider>;
 
+// 200ms avoids accidental pointer flicker while keeping tooltips responsive; 300ms
+// allows moving across adjacent triggers without replaying the open delay.
+const TOOLTIP_DELAY_DURATION_MS = 200;
+const TOOLTIP_SKIP_DELAY_DURATION_MS = 300;
+
 /** Shared tooltip timing provider for consumers that want one global setting. */
 export function TooltipProvider({
-  delayDuration = 200,
-  skipDelayDuration = 300,
+  delayDuration = TOOLTIP_DELAY_DURATION_MS,
+  skipDelayDuration = TOOLTIP_SKIP_DELAY_DURATION_MS,
   ...rest
 }: TooltipProviderProps) {
   return (
@@ -39,8 +44,8 @@ export interface TooltipRootProps
  */
 function TooltipRoot({
   children,
-  delayDuration = 200,
-  skipDelayDuration = 300,
+  delayDuration = TOOLTIP_DELAY_DURATION_MS,
+  skipDelayDuration = TOOLTIP_SKIP_DELAY_DURATION_MS,
   hiddenBelow,
   hiddenAbove,
   collapsedBelow,

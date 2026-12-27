@@ -1,0 +1,2 @@
+DROP INDEX "github_account_connections_installation_unique";--> statement-breakpoint
+CREATE INDEX "github_account_connections_installation_idx" ON "github_account_connections" USING btree ("installation_id");

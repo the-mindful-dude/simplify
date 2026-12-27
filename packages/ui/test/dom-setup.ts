@@ -34,3 +34,13 @@ if (typeof window.PointerEvent === 'undefined') {
 }
 
 export {};
+
+if (typeof window.ResizeObserver === 'undefined') {
+  class ResizeObserverShim {
+    observe(_target: Element): void {}
+    unobserve(_target: Element): void {}
+    disconnect(): void {}
+  }
+
+  window.ResizeObserver = ResizeObserverShim as unknown as typeof ResizeObserver;
+}

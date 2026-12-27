@@ -100,6 +100,24 @@ describe('Button', () => {
     expect(link).toHaveTextContent('Docs');
   });
 
+  it('prevents activation when disabled asChild', () => {
+    const onClick = vi.fn();
+
+    render(
+      <Button asChild disabled onClick={onClick}>
+        <a href="#target">Go</a>
+      </Button>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Go' });
+    fireEvent.click(link);
+
+    expect(onClick).not.toHaveBeenCalled();
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('data-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+  });
+
   it('exposes responsive visibility flags as data attributes', () => {
     render(
       <Button hiddenBelow="md" hiddenAbove="2xl" collapsedBelow="sm">
@@ -111,5 +129,29 @@ describe('Button', () => {
     expect(button).toHaveAttribute('data-sd-hidden-below', 'md');
     expect(button).toHaveAttribute('data-sd-hidden-above', '2xl');
     expect(button).toHaveAttribute('data-sd-collapsed-below', 'sm');
+  });
+
+  it('renders every variant and size as token-backed data attributes', () => {
+    render(
+      <Button variant="link" size="cta">
+        Read the guide
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Read the guide' });
+    expect(button).toHaveAttribute('data-variant', 'link');
+    expect(button).toHaveAttribute('data-size', 'cta');
+  });
+
+  it('requires and forwards an accessible name for the icon variant', () => {
+    render(
+      <Button variant="icon" label="Search">
+        <span aria-hidden="true">S</span>
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Search' });
+    expect(button).toHaveAttribute('data-variant', 'icon');
+    expect(button).toHaveAttribute('data-size', 'md');
   });
 });

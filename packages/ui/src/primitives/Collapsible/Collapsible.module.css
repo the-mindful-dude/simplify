@@ -1,0 +1,75 @@
+.root {
+  display: block;
+  box-sizing: border-box;
+  font-family: var(--sd-font-family-sans);
+}
+
+.trigger {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sd-spacing-2);
+  padding-inline: var(--sd-spacing-3);
+  padding-block: var(--sd-spacing-2);
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-color-foreground);
+  font-family: inherit;
+  font-size: var(--sd-font-size-sm);
+  font-weight: var(--sd-font-weight-medium);
+  line-height: var(--sd-font-leading-tight);
+  text-align: start;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--sd-color-surface-hover);
+}
+
+.trigger:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+.content {
+  overflow: hidden;
+  color: var(--sd-color-foreground-muted);
+  font-size: var(--sd-font-size-sm);
+  line-height: var(--sd-font-leading-normal);
+}
+
+.content[data-state='open'] {
+  animation: sd-collapsible-open var(--sd-motion-duration-normal) var(--sd-motion-ease-out);
+}
+
+.content[data-state='closed'] {
+  animation: sd-collapsible-close var(--sd-motion-duration-fast) var(--sd-motion-ease-standard);
+}
+
+@keyframes sd-collapsible-open {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+
+@keyframes sd-collapsible-close {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content[data-state='open'],
+  .content[data-state='closed'] {
+    animation: none;
+  }
+}

@@ -38,8 +38,8 @@
 }
 
 .trigger:focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: -2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: calc(var(--sd-focus-offset) * -1);
 }
 
 .content {
@@ -52,8 +52,8 @@
 }
 
 .content:focus-visible {
-  outline: 2px solid var(--sd-color-border-focus);
-  outline-offset: 2px;
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {

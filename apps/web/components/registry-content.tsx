@@ -26,11 +26,11 @@ export async function RegistryContent() {
         libraryCount={snapshot.libraries.length}
         schemaVersion={snapshot.schemaVersion}
       />
-      <main id="main">
+      <div>
         <Hero snapshot={snapshot} />
         <StatusSection views={buildStatusViews(snapshot)} />
         <RegistryBrowser snapshot={snapshot} />
-      </main>
+      </div>
       <SiteFooter snapshot={snapshot} />
     </>
   );

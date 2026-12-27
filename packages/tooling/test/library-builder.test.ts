@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, beforeEach } from 'vitest';
 import { mkdtemp, rm, writeFile, readFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -9,6 +9,17 @@ async function writeFileRecursive(filePath: string, content: string): Promise<vo
   await mkdir(dirname(filePath), { recursive: true });
   await writeFile(filePath, content);
 }
+
+const githubEnvironmentKeys = [
+  'GITHUB_ACTIONS',
+  'GITHUB_REPOSITORY',
+  'GITHUB_SHA',
+  'GITHUB_ACTOR',
+] as const;
+
+const originalGithubEnvironment = new Map(
+  githubEnvironmentKeys.map((key) => [key, process.env[key]]),
+);
 
 const VALID_SHA = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
@@ -83,10 +94,24 @@ async function createFixture(extra: Record<string, string> = {}): Promise<string
 describe('buildLibrary', () => {
   let root: string | null = null;
 
+  beforeEach(() => {
+    for (const key of githubEnvironmentKeys) {
+      delete process.env[key];
+    }
+  });
+
   afterEach(async () => {
     if (root) {
       await rm(root, { recursive: true, force: true });
       root = null;
+    }
+    for (const key of githubEnvironmentKeys) {
+      const value = originalGithubEnvironment.get(key);
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
   });
 

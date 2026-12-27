@@ -1,0 +1,113 @@
+.trigger {
+  display: block;
+  border-radius: var(--sd-radius-md);
+}
+
+.trigger:focus-visible {
+  outline: var(--sd-focus-width) solid var(--sd-color-border-focus);
+  outline-offset: var(--sd-focus-offset);
+}
+
+.content {
+  z-index: var(--sd-z-index-dropdown);
+  box-sizing: border-box;
+  min-inline-size: 12rem;
+  padding: var(--sd-spacing-1);
+  border: 1px solid var(--sd-color-border-strong);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-surface-overlay);
+  box-shadow: 0 12px 32px var(--sd-color-overlay);
+  color: var(--sd-color-foreground);
+  font-family: var(--sd-font-family-sans);
+  animation: sd-context-menu-in var(--sd-motion-duration-fast) var(--sd-motion-ease-out);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--sd-spacing-2);
+  padding-inline: var(--sd-spacing-3);
+  padding-block: var(--sd-spacing-2);
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-color-foreground);
+  font-size: var(--sd-font-size-sm);
+  line-height: var(--sd-font-leading-tight);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.item[data-highlighted],
+.item[data-state='open'] {
+  background: var(--sd-color-accent-muted);
+}
+
+.item[data-disabled] {
+  opacity: var(--sd-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.label {
+  padding-inline: var(--sd-spacing-3);
+  padding-block: var(--sd-spacing-2);
+  color: var(--sd-color-foreground-muted);
+  font-size: var(--sd-font-size-xs);
+  font-weight: var(--sd-font-weight-semibold);
+}
+
+.separator {
+  block-size: 1px;
+  margin-block: var(--sd-spacing-1);
+  background: var(--sd-color-border);
+}
+
+.group {
+  display: block;
+}
+
+.checkable {
+  padding-inline-start: var(--sd-spacing-8);
+}
+
+.indicatorSlot {
+  position: absolute;
+  inset-inline-start: var(--sd-spacing-3);
+  display: inline-flex;
+  align-items: center;
+  color: var(--sd-color-accent);
+}
+
+.subTrigger {
+  padding-inline-end: var(--sd-spacing-2);
+}
+
+.subIcon {
+  margin-inline-start: auto;
+  color: var(--sd-color-foreground-muted);
+}
+
+.shortcut {
+  margin-inline-start: auto;
+  color: var(--sd-color-foreground-subtle);
+  font-family: var(--sd-font-family-mono);
+  font-size: var(--sd-font-size-xs);
+}
+
+@keyframes sd-context-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}
