@@ -520,7 +520,20 @@ export class DependencyResolver {
             candidate,
           );
           const nextAssignments = new Map(assignments).set(requirement.id, manifest);
-          const result = await search(remaining, nextAssignments, expanded);
+          const mode = selectInstallationMode(manifest, defaultMode);
+          const dependencies = [
+            ...(manifest.dependencies?.registry ?? []),
+            ...(mode.dependencies?.registry ?? []),
+          ].map((dependency) => ({
+            id: dependency.id,
+            constraint: dependency.version,
+          }));
+          const nextExpanded = new Set(expanded).add(requirement.id);
+          const result = await search(
+            [...remaining, ...dependencies],
+            nextAssignments,
+            nextExpanded,
+          );
           if (result) return result;
         } catch (error) {
           lastError = error;
