@@ -59,13 +59,6 @@ const buttonManifest = {
   ],
 };
 
-const registryIndex = {
-  schemaVersion: 1,
-  generatedAt: '2026-01-01T00:00:00.000Z',
-  assets: [],
-  libraries: [],
-};
-
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
 
