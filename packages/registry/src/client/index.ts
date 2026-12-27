@@ -200,23 +200,31 @@ export class RegistryClient {
     }
   }
 
-  async searchAssets(options: {
-    readonly query?: string;
-    readonly category?: AssetCategory;
-    readonly publisher?: string;
-    readonly limit?: number;
-  } = {}): Promise<RegistryAssetSummary[]> {
+  async searchAssets(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+    } = {},
+  ): Promise<RegistryAssetSummary[]> {
     const index = await this.getRegistryIndex();
     const query = options.query?.trim().toLocaleLowerCase();
     return index.assets
       .filter((asset) => {
         if (options.category && asset.category !== options.category) return false;
-        if (options.publisher && asset.publisher.toLocaleLowerCase() !== options.publisher.toLocaleLowerCase()) return false;
+        if (
+          options.publisher &&
+          asset.publisher.toLocaleLowerCase() !== options.publisher.toLocaleLowerCase()
+        )
+          return false;
         if (
           query &&
-          ![asset.id, asset.name, asset.description, asset.publisher]
-            .some((value) => value.toLocaleLowerCase().includes(query))
-        ) return false;
+          ![asset.id, asset.name, asset.description, asset.publisher].some((value) =>
+            value.toLocaleLowerCase().includes(query),
+          )
+        )
+          return false;
         return true;
       })
       .slice(0, Math.max(1, Math.min(options.limit ?? 24, 50)));

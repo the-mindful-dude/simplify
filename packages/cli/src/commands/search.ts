@@ -24,15 +24,24 @@ export const searchCommand: Command = {
   handler: async (context) => {
     const query = context.args.join(' ').trim();
     if (!query) {
-      throw new CliError('Provide a search query. Usage: simplify search <query> [options]', 'MISSING_ARGUMENT');
+      throw new CliError(
+        'Provide a search query. Usage: simplify search <query> [options]',
+        'MISSING_ARGUMENT',
+      );
     }
 
     const categoryValue = parseOptionalString(context.options.category);
     if (categoryValue && !CATEGORIES.includes(categoryValue as AssetCategory)) {
-      throw new CliError(`Invalid category "${categoryValue}". Expected: ${CATEGORIES.join(', ')}.`, 'INVALID_CATEGORY');
+      throw new CliError(
+        `Invalid category "${categoryValue}". Expected: ${CATEGORIES.join(', ')}.`,
+        'INVALID_CATEGORY',
+      );
     }
     const publisher = parseOptionalString(context.options.publisher);
-    if (publisher && (!/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(publisher) || publisher.includes('..'))) {
+    if (
+      publisher &&
+      (!/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(publisher) || publisher.includes('..'))
+    ) {
       throw new CliError('Publisher must be a lowercase publisher slug.', 'INVALID_PUBLISHER');
     }
     const rawLimit = parseOptionalString(context.options.limit) ?? '20';

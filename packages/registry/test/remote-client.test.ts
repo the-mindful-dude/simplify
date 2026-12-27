@@ -48,20 +48,26 @@ function canonicalJson(value: unknown): string {
   }
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   const record = value as Record<string, unknown>;
-  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+    .join(',')}}`;
 }
 
 function publicationFixture(source: string) {
   const manifestPath = 'simplify/blocks/agent-chat.json';
   const files = [fileRecord('src/index.tsx', source)];
   const artifactSize =
-    Buffer.byteLength(canonicalJson(manifest), 'utf8') + files.reduce((sum, file) => sum + file.size, 0);
+    Buffer.byteLength(canonicalJson(manifest), 'utf8') +
+    files.reduce((sum, file) => sum + file.size, 0);
   const artifactIntegrity = `sha256-${createHash('sha256')
-    .update(canonicalJson({
-      manifestPath,
-      manifest,
-      files: files.map(({ path, integrity, size }) => ({ path, integrity, size })),
-    }))
+    .update(
+      canonicalJson({
+        manifestPath,
+        manifest,
+        files: files.map(({ path, integrity, size }) => ({ path, integrity, size })),
+      }),
+    )
     .digest('base64')}`;
   return {
     assetId: 'blocks/agent-chat',
@@ -137,7 +143,11 @@ describe('RemoteRegistryClient', () => {
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test/' });
     const asset = await client.getAsset('@mindful/blocks/agent-chat');
 
-    expect(asset).toMatchObject({ id: 'blocks/agent-chat', publisher: 'mindful', version: '1.2.0' });
+    expect(asset).toMatchObject({
+      id: 'blocks/agent-chat',
+      publisher: 'mindful',
+      version: '1.2.0',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       'https://registry.example.test/v1/public/assets/mindful/blocks%2Fagent-chat',
@@ -146,9 +156,9 @@ describe('RemoteRegistryClient', () => {
 
   it('loads immutable version files and verifies SHA-256 integrity before returning bytes', async () => {
     const source = 'export const AgentChat = () => null;\n';
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ publication: publicationFixture(source) }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ publication: publicationFixture(source) }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
@@ -195,7 +205,10 @@ describe('RemoteRegistryClient', () => {
   });
 
   it('returns null for an absent unqualified public asset', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ assets: [], nextCursor: null })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ assets: [], nextCursor: null })),
+    );
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
     await expect(client.getAsset('blocks/missing')).resolves.toBeNull();
@@ -223,7 +236,10 @@ describe('RemoteRegistryClient', () => {
   });
 
   it('does not fall back to local files when the hosted registry returns not found', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'publication_not_found' }, 404)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ error: 'publication_not_found' }, 404)),
+    );
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
     await expect(client.getAsset('@mindful/blocks/agent-chat')).rejects.toMatchObject({

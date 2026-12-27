@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import type { AssetManifest, AssetCategory, AssetStatus, RegistryAssetSummary } from '@simplify-dev/schemas';
+import type {
+  AssetManifest,
+  AssetCategory,
+  AssetStatus,
+  RegistryAssetSummary,
+} from '@simplify-dev/schemas';
 import { validateAssetManifest } from '../validation.js';
 import { RegistryClient, RegistryClientError, type RegistryClientOptions } from './index.js';
 
@@ -56,8 +61,15 @@ function parseAssetReference(value: string): ParsedAssetReference {
       'INVALID_ASSET_REFERENCE',
     );
   }
-  if (qualified && (!/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(qualified[1]!) || qualified[1]!.includes('..'))) {
-    throw new RegistryClientError('Invalid publisher in asset reference.', 'INVALID_ASSET_REFERENCE');
+  if (
+    qualified &&
+    (!/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(qualified[1]!) ||
+      qualified[1]!.includes('..'))
+  ) {
+    throw new RegistryClientError(
+      'Invalid publisher in asset reference.',
+      'INVALID_ASSET_REFERENCE',
+    );
   }
   return { ...(qualified ? { publisher: qualified[1]! } : {}), assetId };
 }
@@ -72,7 +84,10 @@ function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
     if (encoded === undefined) {
-      throw new RegistryClientError('Publication metadata is not JSON serializable.', 'REGISTRY_INVALID_RESPONSE');
+      throw new RegistryClientError(
+        'Publication metadata is not JSON serializable.',
+        'REGISTRY_INVALID_RESPONSE',
+      );
     }
     return encoded;
   }
@@ -88,17 +103,22 @@ function verifyArtifactIntegrity(
   publication: NonNullable<PublicVersionResponse['publication']>,
 ): void {
   if (publication.files.length === 0 || publication.files.length > MAX_FILES) {
-    throw new RegistryClientError('Published artifact contains an invalid number of files.', 'REGISTRY_INVALID_RESPONSE');
+    throw new RegistryClientError(
+      'Published artifact contains an invalid number of files.',
+      'REGISTRY_INVALID_RESPONSE',
+    );
   }
   if (publication.artifactSize > MAX_ARTIFACT_BYTES) {
-    throw new RegistryClientError('Published artifact exceeds the 10 MiB storage limit.', 'ARTIFACT_SIZE_MISMATCH');
+    throw new RegistryClientError(
+      'Published artifact exceeds the 10 MiB storage limit.',
+      'ARTIFACT_SIZE_MISMATCH',
+    );
   }
   const files = [...publication.files]
     .sort((left, right) => left.path.localeCompare(right.path))
     .map(({ path, integrity, size }) => ({ path, integrity, size }));
   const sourceBytes = publication.files.reduce((total, file) => total + file.size, 0);
-  const expectedSize =
-    Buffer.byteLength(canonicalJson(publication.manifest), 'utf8') + sourceBytes;
+  const expectedSize = Buffer.byteLength(canonicalJson(publication.manifest), 'utf8') + sourceBytes;
   if (expectedSize !== publication.artifactSize) {
     throw new RegistryClientError(
       'Published artifact size does not match its manifest and source files.',
@@ -151,7 +171,10 @@ export class RemoteRegistryClient extends RegistryClient {
   private readonly baseUrl: URL;
   private readonly token: string | undefined;
   private readonly publishers = new Map<string, string>();
-  private readonly publications = new Map<string, Promise<NonNullable<PublicVersionResponse['publication']>>>();
+  private readonly publications = new Map<
+    string,
+    Promise<NonNullable<PublicVersionResponse['publication']>>
+  >();
 
   constructor(options: RegistryClientOptions & { readonly token?: string } = {}) {
     super({ registryRoot: process.cwd() });
@@ -166,13 +189,22 @@ export class RemoteRegistryClient extends RegistryClient {
     try {
       url = new URL(configured);
     } catch {
-      throw new RegistryClientError('The registry URL must be an absolute HTTP(S) URL.', 'INVALID_REGISTRY_URL');
+      throw new RegistryClientError(
+        'The registry URL must be an absolute HTTP(S) URL.',
+        'INVALID_REGISTRY_URL',
+      );
     }
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-      throw new RegistryClientError('The registry URL must use HTTP or HTTPS.', 'INVALID_REGISTRY_URL');
+      throw new RegistryClientError(
+        'The registry URL must use HTTP or HTTPS.',
+        'INVALID_REGISTRY_URL',
+      );
     }
     if (url.username || url.password || url.search || url.hash) {
-      throw new RegistryClientError('The registry URL must not contain credentials, query parameters or fragments.', 'INVALID_REGISTRY_URL');
+      throw new RegistryClientError(
+        'The registry URL must not contain credentials, query parameters or fragments.',
+        'INVALID_REGISTRY_URL',
+      );
     }
     url.pathname = `${url.pathname.replace(/\/+$/, '')}/`;
     this.baseUrl = url;
@@ -202,16 +234,26 @@ export class RemoteRegistryClient extends RegistryClient {
 
     const raw = await response.text();
     if (Buffer.byteLength(raw, 'utf8') > MAX_RESPONSE_BYTES) {
-      throw new RegistryClientError('Registry response exceeds the 12 MiB safety limit.', 'REGISTRY_RESPONSE_TOO_LARGE');
+      throw new RegistryClientError(
+        'Registry response exceeds the 12 MiB safety limit.',
+        'REGISTRY_RESPONSE_TOO_LARGE',
+      );
     }
     let payload: unknown;
     try {
       payload = JSON.parse(raw);
     } catch (error) {
-      throw new RegistryClientError('Registry returned an invalid JSON response.', 'REGISTRY_INVALID_RESPONSE', error);
+      throw new RegistryClientError(
+        'Registry returned an invalid JSON response.',
+        'REGISTRY_INVALID_RESPONSE',
+        error,
+      );
     }
     if (!response.ok) {
-      const code = isRecord(payload) && typeof payload.error === 'string' ? payload.error : 'registry_request_failed';
+      const code =
+        isRecord(payload) && typeof payload.error === 'string'
+          ? payload.error
+          : 'registry_request_failed';
       throw new RegistryClientError(
         response.status === 404
           ? 'The requested public asset or version was not found.'
@@ -220,26 +262,37 @@ export class RemoteRegistryClient extends RegistryClient {
             : response.status >= 500
               ? 'The registry is temporarily unavailable.'
               : `Registry request failed (${response.status}): ${code}.`,
-        response.status === 404 ? 'ASSET_NOT_FOUND' : response.status === 429 ? 'RATE_LIMITED' : 'REGISTRY_REQUEST_FAILED',
+        response.status === 404
+          ? 'ASSET_NOT_FOUND'
+          : response.status === 429
+            ? 'RATE_LIMITED'
+            : 'REGISTRY_REQUEST_FAILED',
       );
     }
     return payload as T;
   }
 
-  override async searchAssets(options: {
-    readonly query?: string;
-    readonly category?: AssetCategory;
-    readonly publisher?: string;
-    readonly limit?: number;
-  } = {}): Promise<RegistryAssetSummary[]> {
+  override async searchAssets(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+    } = {},
+  ): Promise<RegistryAssetSummary[]> {
     const query = new URLSearchParams();
     if (options.query) query.set('q', options.query);
     if (options.category) query.set('category', options.category);
     if (options.publisher) query.set('publisher', options.publisher);
     query.set('limit', String(options.limit ?? 24));
-    const result = await this.request<PublicCatalogResponse>(`/v1/public/assets?${query.toString()}`);
+    const result = await this.request<PublicCatalogResponse>(
+      `/v1/public/assets?${query.toString()}`,
+    );
     if (!Array.isArray(result.assets)) {
-      throw new RegistryClientError('Registry catalog response is missing its assets collection.', 'REGISTRY_INVALID_RESPONSE');
+      throw new RegistryClientError(
+        'Registry catalog response is missing its assets collection.',
+        'REGISTRY_INVALID_RESPONSE',
+      );
     }
     return result.assets;
   }
@@ -251,7 +304,10 @@ export class RemoteRegistryClient extends RegistryClient {
     const matches = await this.searchAssets({ query: reference.assetId, limit: 50 });
     const exact = matches.filter((asset) => asset.id === reference.assetId);
     if (exact.length === 0) {
-      throw new RegistryClientError(`Asset "${reference.assetId}" was not found in the public registry.`, 'ASSET_NOT_FOUND');
+      throw new RegistryClientError(
+        `Asset "${reference.assetId}" was not found in the public registry.`,
+        'ASSET_NOT_FOUND',
+      );
     }
     if (exact.length > 1) {
       throw new RegistryClientError(
@@ -274,50 +330,65 @@ export class RemoteRegistryClient extends RegistryClient {
     if (existing) return existing;
     const pending = this.request<PublicVersionResponse>(
       `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(assetId)}/versions/${encodeURIComponent(version)}`,
-    ).then((result) => {
-      const publication = result.publication;
-      if (
-        !publication ||
-        publication.publisher !== publisher ||
-        publication.assetId !== assetId ||
-        publication.version !== version ||
-        typeof publication.manifestPath !== 'string' ||
-        !Array.isArray(publication.files)
-      ) {
-        throw new RegistryClientError('Registry returned a publication that does not match the requested identity.', 'REGISTRY_INVALID_RESPONSE');
-      }
-      const seenPaths = new Set<string>();
-      for (const file of publication.files) {
+    )
+      .then((result) => {
+        const publication = result.publication;
         if (
-          typeof file.path !== 'string' ||
-          file.path.length === 0 ||
-          file.path.startsWith('/') ||
-          file.path.includes('\\') ||
-          /^[A-Za-z]:/.test(file.path) ||
-          file.path.split('/').some((segment: string) => segment.length === 0 || segment === '.' || segment === '..') ||
-          typeof file.content !== 'string' ||
-          typeof file.integrity !== 'string' ||
-          !Number.isSafeInteger(file.size) ||
-          file.size < 0
+          !publication ||
+          publication.publisher !== publisher ||
+          publication.assetId !== assetId ||
+          publication.version !== version ||
+          typeof publication.manifestPath !== 'string' ||
+          !Array.isArray(publication.files)
         ) {
-          throw new RegistryClientError('Registry returned an invalid artifact file record.', 'REGISTRY_INVALID_RESPONSE');
+          throw new RegistryClientError(
+            'Registry returned a publication that does not match the requested identity.',
+            'REGISTRY_INVALID_RESPONSE',
+          );
         }
-        if (seenPaths.has(file.path)) {
-          throw new RegistryClientError('Registry returned duplicate artifact file paths.', 'REGISTRY_INVALID_RESPONSE');
+        const seenPaths = new Set<string>();
+        for (const file of publication.files) {
+          if (
+            typeof file.path !== 'string' ||
+            file.path.length === 0 ||
+            file.path.startsWith('/') ||
+            file.path.includes('\\') ||
+            /^[A-Za-z]:/.test(file.path) ||
+            file.path
+              .split('/')
+              .some(
+                (segment: string) => segment.length === 0 || segment === '.' || segment === '..',
+              ) ||
+            typeof file.content !== 'string' ||
+            typeof file.integrity !== 'string' ||
+            !Number.isSafeInteger(file.size) ||
+            file.size < 0
+          ) {
+            throw new RegistryClientError(
+              'Registry returned an invalid artifact file record.',
+              'REGISTRY_INVALID_RESPONSE',
+            );
+          }
+          if (seenPaths.has(file.path)) {
+            throw new RegistryClientError(
+              'Registry returned duplicate artifact file paths.',
+              'REGISTRY_INVALID_RESPONSE',
+            );
+          }
+          seenPaths.add(file.path);
+          verifyFileIntegrity(file);
         }
-        seenPaths.add(file.path);
-        verifyFileIntegrity(file);
-      }
-      verifyArtifactIntegrity(publication);
-      if (this.publications.size >= MAX_CACHED_PUBLICATIONS) {
-        const oldest = this.publications.keys().next().value;
-        if (oldest !== undefined) this.publications.delete(oldest);
-      }
-      return publication;
-    }).catch((error: unknown) => {
-      this.publications.delete(key);
-      throw error;
-    });
+        verifyArtifactIntegrity(publication);
+        if (this.publications.size >= MAX_CACHED_PUBLICATIONS) {
+          const oldest = this.publications.keys().next().value;
+          if (oldest !== undefined) this.publications.delete(oldest);
+        }
+        return publication;
+      })
+      .catch((error: unknown) => {
+        this.publications.delete(key);
+        throw error;
+      });
     this.publications.set(key, pending);
     return pending;
   }
@@ -337,14 +408,20 @@ export class RemoteRegistryClient extends RegistryClient {
         const publication = await this.loadPublication(publisher, reference.assetId, version);
         const validation = validateAssetManifest(publication.manifest);
         if (!validation.valid || !validation.value) {
-          throw new RegistryClientError('Published asset manifest failed schema validation.', 'REGISTRY_INVALID_MANIFEST');
+          throw new RegistryClientError(
+            'Published asset manifest failed schema validation.',
+            'REGISTRY_INVALID_MANIFEST',
+          );
         }
         if (
           validation.value.id !== reference.assetId ||
           validation.value.publisher !== publisher ||
           validation.value.version !== version
         ) {
-          throw new RegistryClientError('Published manifest identity does not match its immutable version reference.', 'REGISTRY_INVALID_MANIFEST');
+          throw new RegistryClientError(
+            'Published manifest identity does not match its immutable version reference.',
+            'REGISTRY_INVALID_MANIFEST',
+          );
         }
         return validation.value;
       } catch (error) {
@@ -363,24 +440,42 @@ export class RemoteRegistryClient extends RegistryClient {
       throw error;
     }
     const asset = result.asset;
-    if (!asset || asset.publisher !== publisher || asset.assetId !== reference.assetId || !isRecord(asset.manifest)) {
-      throw new RegistryClientError('Registry returned an invalid public asset projection.', 'REGISTRY_INVALID_RESPONSE');
+    if (
+      !asset ||
+      asset.publisher !== publisher ||
+      asset.assetId !== reference.assetId ||
+      !isRecord(asset.manifest)
+    ) {
+      throw new RegistryClientError(
+        'Registry returned an invalid public asset projection.',
+        'REGISTRY_INVALID_RESPONSE',
+      );
     }
     const validation = validateAssetManifest(asset.manifest);
     if (!validation.valid || !validation.value) {
-      throw new RegistryClientError('Published asset manifest failed schema validation.', 'REGISTRY_INVALID_MANIFEST');
+      throw new RegistryClientError(
+        'Published asset manifest failed schema validation.',
+        'REGISTRY_INVALID_MANIFEST',
+      );
     }
     if (
       validation.value.id !== reference.assetId ||
       validation.value.publisher !== publisher ||
       validation.value.version !== asset.latestVersion
     ) {
-      throw new RegistryClientError('Published manifest identity does not match its public asset projection.', 'REGISTRY_INVALID_MANIFEST');
+      throw new RegistryClientError(
+        'Published manifest identity does not match its public asset projection.',
+        'REGISTRY_INVALID_MANIFEST',
+      );
     }
     return validation.value;
   }
 
-  override async getAssetFile(assetReference: string, version: string, sourcePath: string): Promise<Uint8Array> {
+  override async getAssetFile(
+    assetReference: string,
+    version: string,
+    sourcePath: string,
+  ): Promise<Uint8Array> {
     const reference = parseAssetReference(assetReference);
     const publisher = await this.resolvePublisher(reference);
     this.publishers.set(reference.assetId, publisher);
@@ -395,7 +490,10 @@ export class RemoteRegistryClient extends RegistryClient {
     return verifyFileIntegrity(file);
   }
 
-  override async listAssets(category?: AssetCategory, status?: AssetStatus): Promise<RegistryAssetSummary[]> {
+  override async listAssets(
+    category?: AssetCategory,
+    status?: AssetStatus,
+  ): Promise<RegistryAssetSummary[]> {
     const assets = await this.searchAssets({ ...(category ? { category } : {}), limit: 50 });
     return status ? assets.filter((asset) => asset.status === status) : assets;
   }
