@@ -65,6 +65,32 @@ describe('asset manifest validation', () => {
     expect(result.issues).toHaveLength(0);
   });
 
+  it('accepts publisher-qualified registry dependency references', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      dependencies: {
+        registry: [{ id: '@trusted/logic/shared', version: '^1.2.0' }],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.issues).toHaveLength(0);
+  });
+
+  it('rejects malformed publishers in registry dependency references', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      dependencies: {
+        registry: [{ id: '@trusted..invalid/logic/shared', version: '^1.2.0' }],
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ instancePath: '/dependencies/registry/0/id' }),
+    );
+  });
+
   it('rejects an asset whose ID category does not match its category', () => {
     const result = validateAssetManifest({ ...validAsset, category: 'blocks' });
     expect(result.valid).toBe(false);
