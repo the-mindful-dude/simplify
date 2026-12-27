@@ -268,17 +268,29 @@ export async function buildInstalledRecord(
   for (const change of plan.fileChanges) {
     const absolute = resolve(cwd, change.target);
     if (!existsSync(absolute)) {
-      continue;
+      throw new CliError(
+        `Cannot record installation: expected file "${change.target}" is missing after installation.`,
+        'INSTALLED_FILE_MISSING',
+      );
     }
     const localContent = readFileSync(absolute);
     const localHash = hashContent(localContent);
     const assetVersion = versions.get(change.assetId) ?? plan.version;
-    let sourceHash = localHash;
+    let sourceHash: string;
     try {
       const sourceContent = await client.getAssetFile(change.assetId, assetVersion, change.source);
       sourceHash = hashContent(sourceContent);
-    } catch {
-      sourceHash = localHash;
+    } catch (error) {
+      throw new CliError(
+        `Cannot verify registry source "${change.assetId}@${assetVersion}/${change.source}": ${error instanceof Error ? error.message : String(error)}`,
+        'REGISTRY_ARTIFACT_UNVERIFIED',
+      );
+    }
+    if (localHash !== sourceHash) {
+      throw new CliError(
+        `Installed file "${change.target}" does not match the immutable registry artifact for "${change.assetId}@${assetVersion}". The lockfile was not updated.`,
+        'INSTALLED_FILE_INTEGRITY_MISMATCH',
+      );
     }
     files.push({
       path: change.target,
