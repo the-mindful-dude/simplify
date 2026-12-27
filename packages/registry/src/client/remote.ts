@@ -322,7 +322,13 @@ export class RemoteRegistryClient extends RegistryClient {
 
   override async getAsset(assetReference: string, version?: string): Promise<AssetManifest | null> {
     const reference = parseAssetReference(assetReference);
-    const publisher = await this.resolvePublisher(reference);
+    let publisher: string;
+    try {
+      publisher = await this.resolvePublisher(reference);
+    } catch (error) {
+      if (error instanceof RegistryClientError && error.code === 'ASSET_NOT_FOUND') return null;
+      throw error;
+    }
     this.publishers.set(reference.assetId, publisher);
     if (version) {
       try {
@@ -345,9 +351,15 @@ export class RemoteRegistryClient extends RegistryClient {
       }
     }
 
-    const result = await this.request<PublicAssetResponse>(
-      `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(reference.assetId)}`,
-    );
+    let result: PublicAssetResponse;
+    try {
+      result = await this.request<PublicAssetResponse>(
+        `/v1/public/assets/${encodeURIComponent(publisher)}/${encodeURIComponent(reference.assetId)}`,
+      );
+    } catch (error) {
+      if (error instanceof RegistryClientError && error.code === 'ASSET_NOT_FOUND') return null;
+      throw error;
+    }
     const asset = result.asset;
     if (!asset || asset.publisher !== publisher || asset.assetId !== reference.assetId || !isRecord(asset.manifest)) {
       throw new RegistryClientError('Registry returned an invalid public asset projection.', 'REGISTRY_INVALID_RESPONSE');
