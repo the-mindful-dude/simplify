@@ -24,6 +24,7 @@ import { libraryBuildCommand } from './library-build.js';
 import { libraryInitCommand } from './library-init.js';
 import { listCommand } from './list.js';
 import { removeCommand } from './remove.js';
+import { searchCommand } from './search.js';
 import { updateCommand } from './update.js';
 
 export {
@@ -38,6 +39,7 @@ export {
   libraryInitCommand,
   listCommand,
   removeCommand,
+  searchCommand,
   updateCommand,
 };
 
@@ -47,6 +49,7 @@ export const commands: readonly Command[] = [
   addCommand,
   updateCommand,
   removeCommand,
+  searchCommand,
   diffCommand,
   assetCreateCommand,
   infoCommand,
