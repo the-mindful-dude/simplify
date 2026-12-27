@@ -75,6 +75,7 @@ describe('DependencyResolver', () => {
         id: 'logic/utils',
         category: 'logic',
         version: '1.8.0',
+        publisher: 'publisher',
         installation: {
           modes: [
             { mode: 'source', files: [{ source: 'src/utils.ts', target: 'src/lib/utils.ts' }] },
@@ -106,6 +107,36 @@ describe('DependencyResolver', () => {
       expect(
         result.fileMappings.some((mapping) => mapping.assetId === '@publisher/logic/utils'),
       ).toBe(true);
+    });
+
+    it('rejects a manifest returned for a different publisher-qualified identity', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: {
+          registry: [{ id: '@trusted/logic/shared', version: '^1.0.0' }],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const wrongPublisher = createAssetManifest({
+        id: 'logic/shared',
+        category: 'logic',
+        publisher: 'untrusted',
+        version: '1.2.0',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id) => (id === 'blocks/root' ? root : wrongPublisher),
+        { listVersions: async () => ['1.2.0'] },
+      );
+
+      await expect(resolver.resolve(['blocks/root'], projectConfiguration)).rejects.toMatchObject({
+        code: 'ASSET_IDENTITY_MISMATCH',
+        details: {
+          requestedReference: '@trusted/logic/shared',
+          actualPublisher: 'untrusted',
+        },
+      });
     });
 
     it('supports SemVer disjunctions and selects the highest matching branch', async () => {
