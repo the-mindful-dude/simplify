@@ -108,6 +108,112 @@ describe('DependencyResolver', () => {
       ).toBe(true);
     });
 
+
+    it('supports SemVer disjunctions and selects the highest matching branch', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^1.0.0 || ^2.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          if (id === 'blocks/root') return root;
+          if (id === 'logic/utils' && version) {
+            return createAssetManifest({ id, category: 'logic', version });
+          }
+          return undefined;
+        },
+        { listVersions: async (id) => id === 'logic/utils' ? ['3.0.0', '2.4.1', '1.9.0'] : [] },
+      );
+
+      const result = await resolver.resolve(['blocks/root'], projectConfiguration);
+
+      expect(result.assets).toContainEqual({
+        id: 'logic/utils',
+        version: '2.4.1',
+        category: 'logic',
+      });
+    });
+
+    it('supports wildcard and hyphen version ranges', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '1.2.0 - 1.3.x' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          if (id === 'blocks/root') return root;
+          if (id === 'logic/utils' && version) {
+            return createAssetManifest({ id, category: 'logic', version });
+          }
+          return undefined;
+        },
+        { listVersions: async (id) => id === 'logic/utils' ? ['1.4.0', '1.3.8', '1.2.9', '1.1.9'] : [] },
+      );
+
+      const result = await resolver.resolve(['blocks/root'], projectConfiguration);
+
+      expect(result.assets).toContainEqual({
+        id: 'logic/utils',
+        version: '1.3.8',
+        category: 'logic',
+      });
+    });
+
+    it('handles prerelease constraints without treating prereleases as stable releases', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: {
+          registry: [{ id: 'logic/utils', version: '>=2.0.0-beta.1 <2.0.0' }],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          if (id === 'blocks/root') return root;
+          if (id === 'logic/utils' && version) {
+            return createAssetManifest({ id, category: 'logic', version });
+          }
+          return undefined;
+        },
+        {
+          listVersions: async (id) =>
+            id === 'logic/utils' ? ['2.0.0', '2.0.0-beta.3', '2.0.0-beta.2', '1.9.9'] : [],
+        },
+      );
+
+      const result = await resolver.resolve(['blocks/root'], projectConfiguration);
+
+      expect(result.assets).toContainEqual({
+        id: 'logic/utils',
+        version: '2.0.0-beta.3',
+        category: 'logic',
+      });
+    });
+
+    it('rejects contradictory exact and comparator constraints', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: {
+          registry: [{ id: 'logic/utils', version: '1.0.0 >=2.0.0' }],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id) => id === 'blocks/root' ? root : undefined,
+        { listVersions: async () => ['3.0.0', '2.0.0', '1.0.0'] },
+      );
+
+      await expect(resolver.resolve(['blocks/root'], projectConfiguration)).rejects.toMatchObject({
+        code: 'VERSION_NOT_FOUND',
+      });
+    });
+
     it('rejects a dependency when no published version satisfies its range', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
