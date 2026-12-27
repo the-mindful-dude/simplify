@@ -60,6 +60,21 @@ export default function HomePage() {
             <Link href="#how-it-works">How it works</Link>
             <Link href="#asset-types">Asset types</Link>
           </nav>
+          <details className={styles.mobileMenu}>
+            <summary aria-label="Open navigation">
+              <span>Menu</span>
+              <span className={styles.menuGlyph} aria-hidden="true">
+                <i />
+                <i />
+              </span>
+            </summary>
+            <nav className={styles.mobileMenuPanel} aria-label="Mobile navigation">
+              <Link href="/explore">Explore the registry</Link>
+              <Link href="#how-it-works">How it works</Link>
+              <Link href="#asset-types">Asset types</Link>
+              <Link href="/sign-in">Studio sign in</Link>
+            </nav>
+          </details>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>
               Sign in
@@ -118,13 +133,6 @@ export default function HomePage() {
               </span>
             </div>
             <div className={styles.visualBody}>
-              <div className={styles.visualRail} aria-hidden="true">
-                <span className={styles.railBrand}>s</span>
-                <span className={styles.railLineActive} />
-                <span className={styles.railLine} />
-                <span className={styles.railLine} />
-                <span className={styles.railLineShort} />
-              </div>
               <div className={styles.assetPanel}>
                 <div className={styles.assetCrumb}>
                   BLOCKS <span>/</span> AGENT CHAT
