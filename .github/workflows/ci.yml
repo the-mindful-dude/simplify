@@ -38,20 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Temporary public UI formatter diagnostic
-        run: |
-          pnpm exec prettier --write apps/web/app/page.tsx apps/web/styles/home.module.css apps/web/styles/explore.module.css apps/web/test/home-page.test.tsx
-          git diff --binary -- apps/web/app/page.tsx apps/web/styles/home.module.css apps/web/styles/explore.module.css apps/web/test/home-page.test.tsx > /tmp/public-ui.patch
-          cat /tmp/public-ui.patch
-
-      - name: Upload public UI formatter patch
-        uses: actions/upload-artifact@v4
-        with:
-          name: public-ui-prettier-patch
-          path: /tmp/public-ui.patch
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Check formatting
         run: pnpm format:check
 
