@@ -18,7 +18,7 @@ import { assetCreateCommand } from './asset-create.js';
 import { assetValidateCommand } from './asset-validate.js';
 import { diffCommand } from './diff.js';
 import { doctorCommand } from './doctor.js';
-import { infoCommand } from './info.js';
+import { infoCommand, viewCommand } from './info.js';
 import { initCommand } from './init.js';
 import { libraryBuildCommand } from './library-build.js';
 import { libraryInitCommand } from './library-init.js';
@@ -34,6 +34,7 @@ export {
   diffCommand,
   doctorCommand,
   infoCommand,
+  viewCommand,
   initCommand,
   libraryBuildCommand,
   libraryInitCommand,
@@ -53,6 +54,7 @@ export const commands: readonly Command[] = [
   diffCommand,
   assetCreateCommand,
   infoCommand,
+  viewCommand,
   listCommand,
   doctorCommand,
   assetValidateCommand,
