@@ -40,7 +40,7 @@ jobs:
 
       - name: Temporary format capture for registry client tests
         run: |
-          pnpm exec prettier --write packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/cli/test/installation-planner.test.ts
+          pnpm exec prettier --write packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/cli/test/installation-planner.test.ts packages/cli/test/phase9-operations.test.ts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts
