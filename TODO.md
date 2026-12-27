@@ -173,8 +173,9 @@ Tracking: [#19 — Implement the public registry API and GitHub-backed distribut
 Tracking: [#20 — Connect the Simplify CLI to the remote registry and provide copy-paste installation](https://github.com/the-mindful-dude/simplify/issues/20)
 
 - [x] Preserve the existing project detection, installation planning and safe file operation foundation. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
-- [ ] Implement the remote registry client used by both the website and CLI contract. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
-- [ ] Implement publisher-qualified search, view and add commands. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [x] Implement the hosted HTTP registry client for public catalog search, publisher-qualified asset lookup, immutable version retrieval and integrity-verified source-file reads; retain local source-v1 access only as an explicit authoring/fixture transport. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [x] Implement public `simplify search` and publisher-qualified `simplify info` / `simplify add` entry points over the configured hosted registry. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
+- [ ] Implement complete publisher-qualified dependency identity and version-range resolution across the dependency graph. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
 - [ ] Generate copyable commands on every installable asset and recipe page. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
 - [ ] Support anonymous installation of public assets and scoped authorization for private assets. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
 - [ ] Resolve asset and recipe dependency graphs from the remote registry. ([#20](https://github.com/the-mindful-dude/simplify/issues/20))
