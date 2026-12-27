@@ -20,7 +20,7 @@
   line-height: 1.6;
 }
 
-.command button {
+.command .copyButton {
   flex: none;
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--sd-color-border-strong);
@@ -36,13 +36,13 @@
     transform 160ms var(--sd-motion-ease-standard);
 }
 
-.command button:hover {
+.command .copyButton:hover {
   transform: translateY(-1px);
   border-color: var(--sd-color-accent);
   background: var(--sd-color-accent-muted);
 }
 
-.command button:focus-visible {
+.command .copyButton:focus-visible {
   outline: 2px solid var(--sd-color-focus-ring);
   outline-offset: 2px;
 }
