@@ -130,6 +130,7 @@ export async function planInstallation(
     dryRun = false,
     targetPath,
     cwd,
+    client: injectedClient,
   } = options;
   const projectRoot = cwd ?? process.cwd();
 
@@ -152,7 +153,8 @@ export async function planInstallation(
   }
 
   const registryRoot = projectConfig.registry?.url;
-  const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+  const client =
+    injectedClient ?? createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
   const asset = await client.getAsset(assetId, requestedVersion);
   if (asset === null) {
     throw new InstallationPlanError(
