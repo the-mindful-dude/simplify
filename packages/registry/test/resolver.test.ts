@@ -63,6 +63,99 @@ function createLoader(assets: Record<string, AssetManifest>): AssetManifestLoade
 
 describe('DependencyResolver', () => {
   describe('resolve', () => {
+    it('selects the newest published version satisfying a dependency range', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: { registry: [{ id: '@publisher/logic/utils', version: '^1.2.0' }] },
+      });
+      const selected = createAssetManifest({
+        id: 'logic/utils',
+        category: 'logic',
+        version: '1.8.0',
+      });
+      const loaded: string[] = [];
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          loaded.push(`${id}@${version ?? 'latest'}`);
+          if (id === 'blocks/root') return root;
+          if (id === '@publisher/logic/utils' && version === '1.8.0') return selected;
+          return undefined;
+        },
+        {
+          listVersions: async (id) =>
+            id === '@publisher/logic/utils' ? ['2.0.0', '1.8.0', '1.2.0', '1.1.9'] : [],
+        },
+      );
+
+      const result = await resolver.resolve(['blocks/root'], projectConfiguration);
+
+      expect(loaded).toContain('@publisher/logic/utils@1.8.0');
+      expect(result.assets).toContainEqual({
+        id: '@publisher/logic/utils',
+        version: '1.8.0',
+        category: 'logic',
+      });
+      expect(result.fileMappings[0]?.assetId).toBe('@publisher/logic/utils');
+    });
+
+    it('rejects a dependency when no published version satisfies its range', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^3.0.0' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id) => (id === 'blocks/root' ? root : undefined),
+        { listVersions: async () => ['2.1.0', '2.0.0', '1.9.0'] },
+      );
+
+      await expect(resolver.resolve(['blocks/root'], projectConfiguration)).rejects.toMatchObject({
+        code: 'VERSION_NOT_FOUND',
+      });
+    });
+
+    it('rejects incompatible constraints on an already selected dependency', async () => {
+      const shared = createAssetManifest({
+        id: 'logic/utils',
+        category: 'logic',
+        version: '1.8.0',
+      });
+      const first = createAssetManifest({
+        id: 'blocks/first',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^1.0.0' }] },
+      });
+      const second = createAssetManifest({
+        id: 'blocks/second',
+        category: 'blocks',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^2.0.0' }] },
+      });
+      const root = createAssetManifest({
+        id: 'recipes/root',
+        category: 'recipes',
+        dependencies: {
+          registry: [
+            { id: 'blocks/first', version: '^1.0.0' },
+            { id: 'blocks/second', version: '^1.0.0' },
+          ],
+        },
+      });
+      const assets: Record<string, AssetManifest> = {
+        'recipes/root': root,
+        'blocks/first': first,
+        'blocks/second': second,
+        'logic/utils': shared,
+      };
+      const resolver = new DependencyResolver(
+        async (id) => assets[id],
+        { listVersions: async () => ['2.0.0', '1.8.0', '1.0.0'] },
+      );
+
+      await expect(resolver.resolve(['recipes/root'], projectConfiguration)).rejects.toMatchObject({
+        code: 'VERSION_CONFLICT',
+      });
+    });
     it('resolves a single asset without dependencies', async () => {
       const button = createAssetManifest({
         id: 'ui/button',
