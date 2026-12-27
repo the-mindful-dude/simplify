@@ -1,6 +1,6 @@
 import {
   createRegistryClient,
-  createDependencyResolver,
+  DependencyResolver,
   type ResolutionResult,
   type InstallationMode,
   type RegistryClient,
@@ -179,7 +179,7 @@ export async function planInstallation(
 
   const loadAsset = async (id: string, version?: string) =>
     (await client.getAsset(id, version)) ?? undefined;
-  const resolver = createDependencyResolver(loadAsset, {
+  const resolver = new DependencyResolver(loadAsset, {
     defaultMode: installationMode,
     rootVersion: asset.version,
     listVersions: (id) => client.listAssetVersions(id),
