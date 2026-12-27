@@ -5,7 +5,10 @@ import { Button } from '@simplify-dev/ui';
 
 import styles from '../styles/copy-command.module.css';
 
-export function CopyCommand({ value, label = 'Copy command' }: {
+export function CopyCommand({
+  value,
+  label = 'Copy command',
+}: {
   readonly value: string;
   readonly label?: string;
 }) {
@@ -23,11 +26,22 @@ export function CopyCommand({ value, label = 'Copy command' }: {
   return (
     <div className={styles.command}>
       <code>{value}</code>
-      <Button type="button" onClick={copy} aria-label={label} variant="secondary" size="sm" className={styles.copyButton}>
+      <Button
+        type="button"
+        onClick={copy}
+        aria-label={label}
+        variant="secondary"
+        size="sm"
+        className={styles.copyButton}
+      >
         {status === 'copied' ? 'Copied' : status === 'failed' ? 'Unavailable' : 'Copy'}
       </Button>
       <span className={styles.srOnly} role="status" aria-live="polite">
-        {status === 'copied' ? 'Command copied.' : status === 'failed' ? 'Clipboard access is unavailable.' : ''}
+        {status === 'copied'
+          ? 'Command copied.'
+          : status === 'failed'
+            ? 'Clipboard access is unavailable.'
+            : ''}
       </span>
     </div>
   );
