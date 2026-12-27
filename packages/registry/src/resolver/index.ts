@@ -61,6 +61,8 @@ export interface Conflict {
 
 export interface ResolverOptions {
   readonly defaultMode?: InstallationMode;
+  readonly rootVersion?: string;
+  readonly listVersions?: (id: string) => Promise<readonly string[]>;
 }
 
 export type AssetManifestLoader = (
@@ -344,6 +346,68 @@ export class DependencyResolver {
     this.options = options;
   }
 
+  private async loadResolvedAsset(
+    id: string,
+    constraint?: string,
+    exactVersion?: string,
+  ): Promise<AssetManifest> {
+    let selectedVersion = exactVersion;
+    if (!selectedVersion && constraint && this.options.listVersions) {
+      const parsed = parseRange(constraint);
+      if (!parsed) {
+        throw new ResolutionError(
+          'UNSUPPORTED_VERSION_CONSTRAINT',
+          `Dependency "${id}" uses unsupported version constraint "${constraint}".`,
+          { dependencyId: id, constraint },
+        );
+      }
+      const available = await this.options.listVersions(id);
+      const candidates = available
+        .map((version) => ({ version, parsed: parseVersion(version) }))
+        .filter(
+          (entry): entry is { version: string; parsed: SemVer } =>
+            entry.parsed !== null && satisfies(entry.parsed, parsed),
+        )
+        .sort((left, right) => compare(right.parsed, left.parsed));
+      selectedVersion = candidates[0]?.version;
+      if (!selectedVersion) {
+        throw new ResolutionError(
+          'VERSION_NOT_FOUND',
+          `No published version of "${id}" satisfies "${constraint}".`,
+          { dependencyId: id, constraint, availableVersions: available },
+        );
+      }
+    }
+
+    const manifest = await this.loadAsset(id, selectedVersion);
+    if (!manifest) {
+      throw new ResolutionError(
+        'MISSING_ASSET',
+        `Registry asset "${id}"${selectedVersion ? `@${selectedVersion}` : ''} was not found.`,
+        { assetId: id, version: selectedVersion },
+      );
+    }
+    if (constraint) {
+      const parsed = parseRange(constraint);
+      const actual = parseVersion(manifest.version);
+      if (!parsed || !actual || !satisfies(actual, parsed)) {
+        throw new ResolutionError(
+          'VERSION_CONSTRAINT_UNSATISFIED',
+          `Resolved version "${manifest.version}" of "${id}" does not satisfy "${constraint}".`,
+          { dependencyId: id, resolvedVersion: manifest.version, constraint },
+        );
+      }
+    }
+    if (selectedVersion && manifest.version !== selectedVersion) {
+      throw new ResolutionError(
+        'REGISTRY_VERSION_MISMATCH',
+        `Registry returned "${id}@${manifest.version}" for requested version "${selectedVersion}".`,
+        { dependencyId: id, requestedVersion: selectedVersion, actualVersion: manifest.version },
+      );
+    }
+    return manifest;
+  }
+
   async resolve(
     assetIds: string[],
     projectConfig: ProjectConfiguration,
@@ -351,8 +415,6 @@ export class DependencyResolver {
     const defaultMode = this.options.defaultMode ?? projectConfig.installation.defaultMode;
     const visited = new Map<string, AssetManifest>();
     const visiting = new Set<string>();
-    const nodes: GraphNode[] = [];
-    const edges: GraphEdge[] = [];
     const registryDependencies: RegistryDependency[] = [];
     const packageDependencies: PackageDependency[] = [];
     const installationModes: InstallationModeAssignment[] = [];
@@ -361,8 +423,20 @@ export class DependencyResolver {
     const configurationChanges: ConfigurationChange[] = [];
     const seenFileTargets = new Set<string>();
 
-    const visit = async (id: string): Promise<void> => {
-      if (visited.has(id)) {
+    const visit = async (id: string, constraint?: string, root = false): Promise<void> => {
+      const existing = visited.get(id);
+      if (existing) {
+        if (constraint) {
+          const parsed = parseRange(constraint);
+          const actual = parseVersion(existing.version);
+          if (!parsed || !actual || !satisfies(actual, parsed)) {
+            throw new ResolutionError(
+              'VERSION_CONFLICT',
+              `Selected version "${existing.version}" of "${id}" does not satisfy every dependency constraint; the new requirement is "${constraint}".`,
+              { dependencyId: id, selectedVersion: existing.version, constraint },
+            );
+          }
+        }
         return;
       }
       if (visiting.has(id)) {
@@ -374,45 +448,25 @@ export class DependencyResolver {
       }
       visiting.add(id);
       try {
-        const manifest = await this.loadAsset(id);
-        if (!manifest) {
-          throw new ResolutionError('MISSING_ASSET', `Registry asset "${id}" was not found.`, {
-            assetId: id,
-          });
-        }
-
+        const manifest = await this.loadResolvedAsset(
+          id,
+          constraint,
+          root ? this.options.rootVersion : undefined,
+        );
         const registryDeps = [...(manifest.dependencies?.registry ?? [])];
         const packageDeps = [...(manifest.dependencies?.packages ?? [])];
 
         for (const dependency of registryDeps) {
           registryDependencies.push(dependency);
-          edges.push({
-            from: manifest.id,
-            to: dependency.id,
-            versionConstraint: dependency.version,
-          });
-          await visit(dependency.id);
+          await visit(dependency.id, dependency.version);
         }
-
-        for (const dependency of packageDeps) {
-          packageDependencies.push(dependency);
-        }
-
-        visiting.delete(id);
-        visited.set(manifest.id, manifest);
-        nodes.push({ id: manifest.id, version: manifest.version });
+        for (const dependency of packageDeps) packageDependencies.push(dependency);
 
         const mode = selectInstallationMode(manifest, defaultMode);
-        installationModes.push({ assetId: manifest.id, mode: mode.mode });
-
+        installationModes.push({ assetId: id, mode: mode.mode });
         for (const dependency of mode.dependencies?.registry ?? []) {
           registryDependencies.push(dependency);
-          edges.push({
-            from: manifest.id,
-            to: dependency.id,
-            versionConstraint: dependency.version,
-          });
-          await visit(dependency.id);
+          await visit(dependency.id, dependency.version);
         }
         for (const dependency of mode.dependencies?.packages ?? []) {
           packageDependencies.push(dependency);
@@ -423,34 +477,28 @@ export class DependencyResolver {
             throw new ResolutionError(
               'DUPLICATE_FILE_TARGET',
               `Duplicate file target "${file.target}".`,
-              { target: file.target, assetId: manifest.id },
+              { target: file.target, assetId: id },
             );
           }
           seenFileTargets.add(file.target);
-          fileMappings.push({
-            source: file.source,
-            target: file.target,
-            assetId: manifest.id,
-          });
+          fileMappings.push({ source: file.source, target: file.target, assetId: id });
         }
-        for (const variable of mode.environment ?? []) {
-          environmentVariables.push(variable);
-        }
-        for (const change of mode.configuration ?? []) {
-          configurationChanges.push(change);
-        }
+        for (const variable of mode.environment ?? []) environmentVariables.push(variable);
+        for (const change of mode.configuration ?? []) configurationChanges.push(change);
+
+        visited.set(id, manifest);
       } finally {
         visiting.delete(id);
       }
     };
 
-    for (const assetId of assetIds) {
-      await visit(assetId);
+    for (let index = 0; index < assetIds.length; index += 1) {
+      await visit(assetIds[index]!, undefined, index === 0);
     }
 
     return {
-      assets: [...visited.values()].map((manifest) => ({
-        id: manifest.id,
+      assets: [...visited.entries()].map(([id, manifest]) => ({
+        id,
         version: manifest.version,
         category: manifest.category,
       })),
