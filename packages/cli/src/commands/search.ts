@@ -1,5 +1,5 @@
 import type { AssetCategory } from '@simplify-dev/schemas';
-import { createRegistryClient } from '@simplify-dev/registry';
+import { createConfiguredRegistryClient } from './project-context.js';
 import type { Command } from './index.js';
 import { CliError, info } from '../cli.js';
 import { parseOptionalString } from './project-context.js';
@@ -40,7 +40,7 @@ export const searchCommand: Command = {
       throw new CliError('Limit must be an integer between 1 and 50.', 'INVALID_LIMIT');
     }
 
-    const client = createRegistryClient();
+    const client = createConfiguredRegistryClient();
     const results = await client.searchAssets({
       query,
       ...(categoryValue ? { category: categoryValue as AssetCategory } : {}),
