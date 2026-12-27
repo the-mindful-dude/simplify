@@ -383,7 +383,7 @@ describe('RemoteRegistryClient', () => {
   it('rejects a repeated version-history cursor instead of looping indefinitely', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(() =>
         jsonResponse({
           versions: [{ assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.0.0' }],
           nextCursor: 'repeat',
