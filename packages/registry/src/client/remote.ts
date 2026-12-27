@@ -56,7 +56,7 @@ function parseAssetReference(value: string): ParsedAssetReference {
       'INVALID_ASSET_REFERENCE',
     );
   }
-  if (qualified && !/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(qualified[1]!) || qualified[1]!.includes('..')) {
+  if (qualified && (!/^[a-z0-9](?:[a-z0-9.-]{0,254}[a-z0-9])?$/.test(qualified[1]!) || qualified[1]!.includes('..'))) {
     throw new RegistryClientError('Invalid publisher in asset reference.', 'INVALID_ASSET_REFERENCE');
   }
   return { ...(qualified ? { publisher: qualified[1]! } : {}), assetId };
