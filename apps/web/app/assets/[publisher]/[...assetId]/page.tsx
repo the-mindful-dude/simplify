@@ -415,7 +415,10 @@ export default async function AssetDetailPage({
               Remote project installation is not available yet. You can retrieve the immutable
               release payload and inspect its manifest and declared files from your terminal.
             </p>
-            <p>Set <code>SIMPLIFY_REGISTRY_URL</code> to the registry API base URL before running the command.</p>
+            <p>
+              Set <code>SIMPLIFY_REGISTRY_URL</code> to the registry API base URL before running the
+              command.
+            </p>
             <CopyCommand
               label="Copy immutable release inspection command"
               value={`curl -fsS "$SIMPLIFY_REGISTRY_URL/v1/public/assets/${encodeURIComponent(asset.publisher)}/${encodeURIComponent(asset.assetId)}/versions/${encodeURIComponent(selectedVersion)}" | jq '.publication'`}
