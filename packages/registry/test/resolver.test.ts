@@ -457,6 +457,53 @@ describe('DependencyResolver', () => {
     });
   });
 
+    it('uses the root version only for the root and each nested range for its own dependency', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        version: '2.4.0',
+        dependencies: { registry: [{ id: 'logic/utils', version: '^1.3.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const dependency = createAssetManifest({
+        id: 'logic/utils',
+        category: 'logic',
+        version: '1.7.0',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const loaded: Array<{ id: string; version?: string }> = [];
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          loaded.push({ id, version });
+          if (id === 'blocks/root' && version === '2.4.0') return root;
+          if (id === 'logic/utils' && version === '1.7.0') return dependency;
+          return undefined;
+        },
+        {
+          rootVersion: '2.4.0',
+          listVersions: async (id) =>
+            id === 'logic/utils' ? ['2.0.0', '1.7.0', '1.3.0'] : [],
+        },
+      );
+
+      const graph = await resolver.resolveAssetGraph('blocks/root', '2.4.0');
+
+      expect(loaded).toEqual([
+        { id: 'blocks/root', version: '2.4.0' },
+        { id: 'logic/utils', version: '1.7.0' },
+      ]);
+      expect(graph.nodes).toEqual([
+        { id: 'blocks/root', version: '2.4.0' },
+        { id: 'logic/utils', version: '1.7.0' },
+      ]);
+      expect(graph.edges).toContainEqual({
+        from: 'blocks/root',
+        to: 'logic/utils',
+        versionConstraint: '^1.3.0',
+      });
+    });
+  });
+
   describe('detectCycles', () => {
     it('returns true for a circular dependency A -> B -> A', () => {
       const graph: DependencyGraph = {
