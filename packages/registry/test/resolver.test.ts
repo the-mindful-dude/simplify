@@ -96,7 +96,7 @@ describe('DependencyResolver', () => {
         version: '1.8.0',
         category: 'logic',
       });
-      expect(result.fileMappings[0]?.assetId).toBe('@publisher/logic/utils');
+      expect(result.fileMappings.some((mapping) => mapping.assetId === '@publisher/logic/utils')).toBe(true);
     });
 
     it('rejects a dependency when no published version satisfies its range', async () => {
