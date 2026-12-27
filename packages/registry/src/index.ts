@@ -13,3 +13,4 @@ export type {
   RegistryArtifactResolverErrorCode,
   RegistryArtifactResolverOptions,
 } from './artifact-resolver.js';
+export { RemoteRegistryClient, createRegistryClient } from './client/remote.js';
