@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 import type {
   AssetCategory,
   AssetManifest,
@@ -86,8 +88,6 @@ export class ResolutionError extends Error {
 // SemVer range support
 // ---------------------------------------------------------------------------
 
-import { createRequire } from 'node:module';
-
 interface SemVerApi {
   valid(version: string): string | null;
   validRange(range: string): string | null;
@@ -111,7 +111,7 @@ function compare(left: SemVer, right: SemVer): number {
 }
 
 function parseRange(range: string): string | null {
-  return semver.validRange(range);
+  return range.trim() === '' || range.trim() === '*' ? '*' : semver.validRange(range);
 }
 
 function satisfies(version: SemVer, range: string): boolean {
