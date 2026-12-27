@@ -24,7 +24,7 @@ export class InstallationPlanError extends Error {
 }
 
 const ASSET_ID_PATTERN =
-  /^(?:@([a-z0-9][a-z0-9-]*)\/)?(ui|blocks|logic|integrations|recipes|templates)\/[a-z0-9][a-z0-9-]*$/;
+  /^(?:@(?![^/]*\.\.)[a-z0-9](?:[a-z0-9.-]{0,253}[a-z0-9])?\/)?(ui|blocks|logic|integrations|recipes|templates)\/[a-z0-9][a-z0-9-]*$/;
 
 function isSafeRelativePath(value: string): boolean {
   if (isAbsolute(value)) {
