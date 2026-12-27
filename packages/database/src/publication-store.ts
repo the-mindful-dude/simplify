@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, lt, or, sql } from 'drizzle-orm';
 
 import type { Database } from './client.js';
 import {
@@ -112,6 +112,56 @@ export interface PublicationVersionPage {
   readonly nextCursor?: PublicationVersionCursor;
 }
 
+export type PublicAssetCategory =
+  | 'ui'
+  | 'blocks'
+  | 'logic'
+  | 'integrations'
+  | 'recipes'
+  | 'templates';
+
+export type PublicAssetStatus =
+  | 'official'
+  | 'community'
+  | 'verified'
+  | 'deprecated'
+  | 'compromised';
+
+export interface PublicAssetTarget {
+  readonly language: string;
+  readonly framework?: string;
+  readonly runtime?: 'browser' | 'server' | 'node' | 'edge';
+  readonly platform?: string;
+}
+
+export interface PublicAssetSummary {
+  readonly id: string;
+  readonly category: PublicAssetCategory;
+  readonly name: string;
+  readonly description: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly status: PublicAssetStatus;
+  readonly targets: readonly PublicAssetTarget[];
+  readonly license: string;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+}
+
+export interface PublicAssetQuery {
+  readonly query?: string;
+  readonly category?: PublicAssetCategory;
+  readonly publisher?: string;
+  readonly limit?: number;
+  readonly cursor?: PublicationVersionCursor;
+}
+
+export interface PublicAssetPage {
+  readonly items: readonly PublicAssetSummary[];
+  readonly nextCursor?: PublicationVersionCursor;
+}
+
 export type AssetVisibilityValue = 'private' | 'public';
 
 export interface AssetVisibility {
@@ -146,6 +196,7 @@ export interface PublicationStore {
     readonly actorUserId: string;
   }): Promise<AssetVisibility | undefined>;
   getPublicAsset(publisher: string, assetId: string): Promise<PublicAssetDetail | undefined>;
+  listPublicAssets(options?: PublicAssetQuery): Promise<PublicAssetPage>;
   getPublicVersion(
     publisher: string,
     assetId: string,
