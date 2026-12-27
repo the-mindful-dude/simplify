@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { AssetManifest, InstallationMode } from '@simplify-dev/schemas';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient } from '@simplify-dev/registry';
 import type { Command } from './index.js';
 import { info, warning, success, CliError } from '../cli.js';
 import {
@@ -247,7 +247,7 @@ export async function buildInstalledRecord(
   cwd: string,
   registryRoot: string | undefined,
 ): Promise<InstalledAssetRecord> {
-  const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+  const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
   const versions = new Map(
     plan.resolvedAssets.map((resolved) => [resolved.id, resolved.version] as const),
   );
