@@ -514,41 +514,53 @@ export class DependencyResolver {
   async resolveAssetGraph(assetId: string, version: string): Promise<DependencyGraph> {
     const nodes: GraphNode[] = [];
     const edges: GraphEdge[] = [];
-    const visited = new Set<string>();
+    const visited = new Map<string, AssetManifest>();
     const visiting = new Set<string>();
 
-    const visit = async (id: string, versionConstraint?: string, from?: string): Promise<void> => {
-      if (visited.has(id)) {
+    const visit = async (
+      id: string,
+      versionConstraint?: string,
+      from?: string,
+      exactVersion?: string,
+    ): Promise<void> => {
+      if (from) {
+        edges.push({
+          from,
+          to: id,
+          versionConstraint: versionConstraint ?? '*',
+        });
+      }
+      const existing = visited.get(id);
+      if (existing) {
+        if (versionConstraint) {
+          const parsed = parseRange(versionConstraint);
+          const actual = parseVersion(existing.version);
+          if (!parsed || !actual || !satisfies(actual, parsed)) {
+            throw new ResolutionError(
+              'VERSION_CONFLICT',
+              `Resolved version "${existing.version}" of "${id}" does not satisfy "${versionConstraint}".`,
+              { dependencyId: id, resolvedVersion: existing.version, constraint: versionConstraint },
+            );
+          }
+        }
         return;
       }
-      if (visiting.has(id)) {
-        return;
-      }
+      if (visiting.has(id)) return;
+
       visiting.add(id);
       try {
-        const manifest = await this.loadAsset(id, version);
-        if (!manifest) {
-          return;
-        }
-        visiting.delete(id);
-        visited.add(id);
-        nodes.push({ id: manifest.id, version: manifest.version });
-        if (from) {
-          edges.push({
-            from,
-            to: manifest.id,
-            versionConstraint: versionConstraint ?? manifest.version,
-          });
-        }
+        const manifest = await this.loadResolvedAsset(id, versionConstraint, exactVersion);
+        visited.set(id, manifest);
+        nodes.push({ id, version: manifest.version });
         for (const dependency of manifest.dependencies?.registry ?? []) {
-          await visit(dependency.id, dependency.version, manifest.id);
+          await visit(dependency.id, dependency.version, id);
         }
       } finally {
         visiting.delete(id);
       }
     };
 
-    await visit(assetId, undefined, undefined);
+    await visit(assetId, undefined, undefined, version);
     return { nodes, edges };
   }
 
