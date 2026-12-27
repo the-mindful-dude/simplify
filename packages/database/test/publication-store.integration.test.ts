@@ -298,10 +298,11 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
           targets: [{ language: 'typescript', framework: 'react' }],
         },
       ]);
-      expect(catalogFirstPage.nextCursor).toBeDefined();
+      const catalogCursor = catalogFirstPage.nextCursor;
+      if (!catalogCursor) throw new Error('Expected a public catalog continuation cursor.');
       const catalogSecondPage = await store.listPublicAssets({
         limit: 1,
-        cursor: catalogFirstPage.nextCursor,
+        cursor: catalogCursor,
       });
       expect(catalogSecondPage.items.map((item) => item.id)).toEqual(['components/button']);
       expect(catalogSecondPage.nextCursor).toBeUndefined();
