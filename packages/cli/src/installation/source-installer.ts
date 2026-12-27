@@ -548,7 +548,8 @@ function mapTargetPath(rawTarget: string, assetId: string, context: AliasContext
 
   let target = rawTarget;
   const targetNormalized = target.replace(/\\/g, '/');
-  const category = assetId.split('/')[0] ?? '';
+  const segments = assetId.split('/');
+  const category = segments[0]?.startsWith('@') ? (segments[1] ?? '') : (segments[0] ?? '');
   const configuredPaths = context.configuredPaths;
 
   if (configuredPaths !== null) {
