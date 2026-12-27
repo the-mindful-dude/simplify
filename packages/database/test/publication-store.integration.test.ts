@@ -313,9 +313,10 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
         publisher: 'acme',
       });
       expect(filteredCatalog.items.map((item) => item.id)).toEqual(['components/button']);
-      expect(
-        await store.listPublicAssets({ query: 'does-not-exist', limit: 10 }),
-      ).toMatchObject({ items: [], nextCursor: undefined });
+      expect(await store.listPublicAssets({ query: 'does-not-exist', limit: 10 })).toMatchObject({
+        items: [],
+        nextCursor: undefined,
+      });
 
       const publicHistory = await store.listPublicVersions('acme', 'components/button', {
         limit: 2,
@@ -372,7 +373,9 @@ describe.skipIf(!databaseUrl)('PostgreSQL immutable asset publications', () => {
       expect(visibilityRows.find((row) => row.assetId === 'components/race')?.visibility).toBe(
         'private',
       );
-      expect(visibilityRows.find((row) => row.assetId === 'blocks/menu')?.visibility).toBe('public');
+      expect(visibilityRows.find((row) => row.assetId === 'blocks/menu')?.visibility).toBe(
+        'public',
+      );
       const visibilityEvents = await database.db
         .select()
         .from(assetVisibilityEvents)
