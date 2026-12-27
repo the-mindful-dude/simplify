@@ -66,6 +66,34 @@ Rules:
 - Integration IDs may include a parent asset when the integration is specific to it, for
   example `integrations/agent-chat/vercel-ai`.
 
+### Publisher-qualified references
+
+An asset's manifest `id` remains publisher-neutral. A registry reference identifies both
+the publisher and the stable asset ID:
+
+```
+@<publisher>/<category>/<name>
+```
+
+Examples:
+
+```
+@mindful/blocks/agent-chat
+@acme/logic/chat-controller
+```
+
+Rules:
+
+- Use publisher-qualified references in dependency declarations and CLI operations whenever
+  the publisher is known.
+- The publisher prefix is a reference qualifier, not part of the asset manifest's `id`.
+- A dependency may use the unqualified `<category>/<name>` form for compatibility when the
+  registry can resolve it unambiguously.
+- An unqualified reference matching multiple publishers must fail with an ambiguity error;
+  clients must not select an arbitrary publisher.
+- Resolution, version history, artifact retrieval and lockfile entries must preserve the
+  qualified reference so two publishers can publish the same stable asset ID independently.
+
 ## 5. Library Identifiers
 
 - Library IDs use lowercase kebab-case, for example `agent-chat`.
