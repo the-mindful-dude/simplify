@@ -1,6 +1,11 @@
 import Link from 'next/link';
 
-import { DropdownMenu } from '@simplify-dev/ui';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@simplify-dev/ui';
 
 import styles from '../styles/home.module.css';
 
@@ -64,7 +69,7 @@ export default function HomePage() {
           </nav>
           <div className={styles.mobileMenu}>
             <DropdownMenu>
-              <DropdownMenu.Trigger
+              <DropdownMenuTrigger
                 aria-label="Toggle navigation"
                 className={styles.mobileMenuTrigger}
               >
@@ -73,11 +78,11 @@ export default function HomePage() {
                   <i />
                   <i />
                 </span>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Content align="end" sideOffset={8} className={styles.mobileMenuContent}>
-                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className={styles.mobileMenuContent}>
+                <DropdownMenuItem asChild className={styles.mobileMenuItem}>
                   <Link href="/explore">Explore the registry</Link>
-                </DropdownMenu.Item>
+                </DropdownMenuItem>
                 <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
                   <Link href="#how-it-works">How it works</Link>
                 </DropdownMenu.Item>
@@ -87,7 +92,7 @@ export default function HomePage() {
                 <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
                   <Link href="/sign-in">Studio sign in</Link>
                 </DropdownMenu.Item>
-              </DropdownMenu.Content>
+              </DropdownMenuContent>
             </DropdownMenu>
           </div>
           <div className={styles.headerActions}>
