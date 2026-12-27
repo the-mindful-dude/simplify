@@ -118,8 +118,8 @@ function satisfies(version: SemVer, range: string): boolean {
   return semver.satisfies(version, range);
 }
 
-function rangeString(range: string): string {
-  return range;
+function rangeString(range: string | null): string {
+  return range ?? '*';
 }
 
 function rangeIntersects(left: string, right: string): boolean {
@@ -589,12 +589,12 @@ export class DependencyResolver {
             conflicts.push({
               type: 'version',
               message: `Incompatible version constraints for "${targetId}": ${rangeString(
-                left ?? { lower: null, upper: null, exact: null },
-              )} vs ${rangeString(right ?? { lower: null, upper: null, exact: null })}.`,
+                left,
+              )} vs ${rangeString(right)}.`,
               details: {
                 dependencyId: targetId,
-                left: rangeString(left ?? { lower: null, upper: null, exact: null }),
-                right: rangeString(right ?? { lower: null, upper: null, exact: null }),
+                left: rangeString(left),
+                right: rangeString(right),
               },
             });
           }
