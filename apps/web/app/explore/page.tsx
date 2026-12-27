@@ -128,10 +128,10 @@ export default async function ExplorePage({
             maxLength={100}
             size="md"
             slots={{
-              root: styles.searchField,
-              label: styles.filterLabel,
-              control: styles.formControl,
-              input: styles.formInput,
+              root: styles.searchField!,
+              label: styles.filterLabel!,
+              control: styles.formControl!,
+              input: styles.formInput!,
             }}
           />
           <div className={styles.categoryField}>
@@ -139,7 +139,7 @@ export default async function ExplorePage({
             <Select name="category" defaultValue={category ?? 'all'}>
               <Select.Trigger
                 aria-labelledby="category-filter-label"
-                className={styles.categoryTrigger}
+                className={styles.categoryTrigger!}
               >
                 <Select.Value placeholder="All categories" />
                 <Select.Icon />
@@ -161,7 +161,7 @@ export default async function ExplorePage({
             maxLength={256}
             size="md"
             slots={{
-              root: styles.publisherField,
+              root: styles.publisherField!,
               label: styles.filterLabel,
               control: styles.formControl,
               input: styles.formInput,
