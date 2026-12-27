@@ -349,8 +349,7 @@ export class DependencyResolver {
     };
 
     const roots = assetIds.map((id, index) => {
-      const exactVersion =
-        exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined);
+      const exactVersion = exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined);
       return exactVersion === undefined ? { id } : { id, exactVersion };
     });
     const result = await search(roots, new Map(), new Set());
