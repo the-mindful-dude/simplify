@@ -226,7 +226,7 @@ export class RemoteRegistryClient extends RegistryClient {
     return payload as T;
   }
 
-  async searchAssets(options: {
+  override async searchAssets(options: {
     readonly query?: string;
     readonly category?: AssetCategory;
     readonly publisher?: string;
@@ -294,7 +294,7 @@ export class RemoteRegistryClient extends RegistryClient {
           file.path.startsWith('/') ||
           file.path.includes('\\') ||
           /^[A-Za-z]:/.test(file.path) ||
-          file.path.split('/').some((segment) => segment.length === 0 || segment === '.' || segment === '..') ||
+          file.path.split('/').some((segment: string) => segment.length === 0 || segment === '.' || segment === '..') ||
           typeof file.content !== 'string' ||
           typeof file.integrity !== 'string' ||
           !Number.isSafeInteger(file.size) ||
@@ -406,11 +406,10 @@ export function createRegistryClient(
 ): RegistryClient {
   const registryRoot = options.registryRoot ?? process.env.SIMPLIFY_REGISTRY_URL;
   if (registryRoot && /^https?:\/\//i.test(registryRoot)) {
+    const token = options.token ?? process.env.SIMPLIFY_REGISTRY_TOKEN;
     return new RemoteRegistryClient({
       registryRoot,
-      ...(options.token ?? process.env.SIMPLIFY_REGISTRY_TOKEN
-        ? { token: options.token ?? process.env.SIMPLIFY_REGISTRY_TOKEN }
-        : {}),
+      ...(token ? { token } : {}),
     });
   }
   return new RegistryClient(registryRoot ? { registryRoot } : {});
