@@ -204,6 +204,39 @@ describe('RemoteRegistryClient', () => {
     });
   });
 
+  it('does not let a qualified lookup bypass later unqualified ambiguity checks', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          asset: {
+            assetId: 'blocks/agent-chat',
+            publisher: 'mindful',
+            latestVersion: '1.2.0',
+            manifest,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          assets: [
+            { id: 'blocks/agent-chat', publisher: 'mindful' },
+            { id: 'blocks/agent-chat', publisher: 'another-publisher' },
+          ],
+          nextCursor: null,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.getAsset('@mindful/blocks/agent-chat')).resolves.toMatchObject({
+      publisher: 'mindful',
+    });
+    await expect(client.getAsset('blocks/agent-chat')).rejects.toMatchObject({
+      code: 'AMBIGUOUS_ASSET_REFERENCE',
+    });
+  });
+
   it('returns null for an absent unqualified public asset', async () => {
     vi.stubGlobal(
       'fetch',
