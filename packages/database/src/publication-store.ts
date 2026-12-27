@@ -113,19 +113,10 @@ export interface PublicationVersionPage {
 }
 
 export type PublicAssetCategory =
-  | 'ui'
-  | 'blocks'
-  | 'logic'
-  | 'integrations'
-  | 'recipes'
-  | 'templates';
+  'ui' | 'blocks' | 'logic' | 'integrations' | 'recipes' | 'templates';
 
 export type PublicAssetStatus =
-  | 'official'
-  | 'community'
-  | 'verified'
-  | 'deprecated'
-  | 'compromised';
+  'official' | 'community' | 'verified' | 'deprecated' | 'compromised';
 
 export interface PublicAssetTarget {
   readonly language: string;
@@ -600,7 +591,10 @@ export function createPostgresPublicationStore(database: Database): PublicationS
       if (options.category) conditions.push(eq(latestPublicAssets.category, options.category));
       if (publisher) conditions.push(eq(latestPublicAssets.publisher, publisher));
       if (query) {
-        const escapedQuery = query.replace(/[\\%_]/g, (character) => String.fromCharCode(92) + character);
+        const escapedQuery = query.replace(
+          /[\\%_]/g,
+          (character) => String.fromCharCode(92) + character,
+        );
         const pattern = `%${escapedQuery}%`;
         conditions.push(
           or(
