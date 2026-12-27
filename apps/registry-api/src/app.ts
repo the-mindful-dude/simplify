@@ -274,7 +274,10 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
           'recipes',
           'templates',
         ] as const;
-        if (categoryValue !== undefined && !allowedCategories.some((item) => item === categoryValue)) {
+        if (
+          categoryValue !== undefined &&
+          !allowedCategories.some((item) => item === categoryValue)
+        ) {
           sendJson(response, 400, { error: 'public_catalog_query_invalid' });
           return;
         }
@@ -291,7 +294,9 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
         const page = await publicationStore.listPublicAssets({
           ...(values.q[0] ? { query: values.q[0] } : {}),
-          ...(categoryValue ? { category: categoryValue as (typeof allowedCategories)[number] } : {}),
+          ...(categoryValue
+            ? { category: categoryValue as (typeof allowedCategories)[number] }
+            : {}),
           ...(values.publisher[0] ? { publisher: values.publisher[0] } : {}),
           limit: Number(rawLimit),
           ...(cursor ? { cursor } : {}),
