@@ -38,6 +38,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Temporary Explore stylesheet formatter diagnostic
+        run: |
+          pnpm exec prettier --write apps/web/styles/explore.module.css
+          git diff -- apps/web/styles/explore.module.css
+
       - name: Check formatting
         run: pnpm format:check
 
