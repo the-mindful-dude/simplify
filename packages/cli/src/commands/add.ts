@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { AssetManifest, InstallationMode } from '@simplify-dev/schemas';
-import { createRegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { Command } from './index.js';
 import { info, warning, success, CliError } from '../cli.js';
 import {
@@ -37,6 +37,7 @@ export interface ExecuteInstallationOptions {
   readonly json?: boolean;
   readonly packageManager?: string;
   readonly registryRoot?: string;
+  readonly client?: RegistryClient;
   readonly files?: readonly FileChange[];
   readonly conflictPolicy?: 'reject' | 'overwrite' | 'skip-modified';
 }
@@ -56,6 +57,7 @@ async function applySupplementalChanges(
     readonly dryRun: boolean;
     readonly packageManager?: string;
     readonly registryRoot?: string;
+    readonly client?: RegistryClient;
     readonly includePackages: boolean;
   },
 ): Promise<void> {
@@ -76,6 +78,7 @@ async function applySupplementalChanges(
     dryRun: options.dryRun,
     ...(options.packageManager !== undefined ? { packageManager: options.packageManager } : {}),
     ...(options.registryRoot !== undefined ? { registryRoot: options.registryRoot } : {}),
+    ...(options.client !== undefined ? { client: options.client } : {}),
   });
 
   for (const step of result.manualSteps) {
@@ -121,7 +124,7 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
 
   if (plan.installationMode === 'source') {
     if (selected.length > 0) {
-      const installer = new SourceInstaller({ cwd, dryRun, verbose });
+      const installer = new SourceInstaller({ cwd, dryRun, verbose, client: options.client });
       const result = await installer.install({
         assetId: plan.assetId,
         version: plan.version,
@@ -132,6 +135,7 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
         verbose,
         versions,
         ...(options.registryRoot !== undefined ? { registryRoot: options.registryRoot } : {}),
+        ...(options.client !== undefined ? { client: options.client } : {}),
       });
       for (const message of result.warnings ?? []) {
         warning(message, false);
@@ -156,6 +160,7 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
       conflictPolicy: 'overwrite',
       ...(options.packageManager !== undefined ? { packageManager: options.packageManager } : {}),
       ...(options.registryRoot !== undefined ? { registryRoot: options.registryRoot } : {}),
+      ...(options.client !== undefined ? { client: options.client } : {}),
     });
     for (const step of result.manualSteps) {
       warning(`Manual step: ${step}`, false);
@@ -246,8 +251,8 @@ export async function buildInstalledRecord(
   plan: InstallationPlan,
   cwd: string,
   registryRoot: string | undefined,
+  client: RegistryClient = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {}),
 ): Promise<InstalledAssetRecord> {
-  const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
   const versions = new Map(
     plan.resolvedAssets.map((resolved) => [resolved.id, resolved.version] as const),
   );
@@ -361,6 +366,9 @@ export const addCommand: Command = {
       );
     }
 
+    const registryRoot = project.config.registry?.url;
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+
     let plan: InstallationPlan;
     try {
       plan = await planInstallation(
@@ -371,6 +379,7 @@ export const addCommand: Command = {
           ...(targetPath !== undefined ? { targetPath } : {}),
           dryRun,
           cwd: project.cwd,
+          client,
         },
         project.config,
         project.detection,
@@ -384,8 +393,6 @@ export const addCommand: Command = {
 
     plan = applyTargetPathOverride(plan, targetPath);
 
-    const registryRoot = project.config.registry?.url;
-    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     let asset: AssetManifest | null;
     try {
       asset = await client.getAsset(plan.assetId, plan.version);
@@ -417,6 +424,7 @@ export const addCommand: Command = {
           ? { packageManager: project.config.packageManager }
           : {}),
         ...(registryRoot !== undefined ? { registryRoot } : {}),
+        client,
         conflictPolicy: 'reject',
       });
     } catch (error) {
@@ -425,7 +433,7 @@ export const addCommand: Command = {
 
     let record: InstalledAssetRecord;
     try {
-      record = await buildInstalledRecord(plan, project.cwd, registryRoot);
+      record = await buildInstalledRecord(plan, project.cwd, registryRoot, client);
     } catch (error) {
       throw toCliError(error, 'LOCK_RECORD_FAILED');
     }
