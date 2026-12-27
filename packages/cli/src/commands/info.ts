@@ -48,3 +48,9 @@ export const infoCommand: Command = {
     info(`Targets: ${targets.join(', ')}`, json);
   },
 };
+
+export const viewCommand: Command = {
+  ...infoCommand,
+  name: 'view',
+  description: 'View the complete metadata for a public registry asset.',
+};
