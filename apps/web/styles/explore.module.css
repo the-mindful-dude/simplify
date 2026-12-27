@@ -175,20 +175,56 @@
   gap: 0.45rem;
 }
 
-.searchField > span,
-.categoryField > span,
-.publisherField > span {
+.filterLabel,
+.categoryField > span {
   padding-inline-start: 0.1rem;
   color: var(--sd-color-foreground-subtle);
   font-size: 0.68rem;
   font-weight: 580;
 }
 
-.searchField input,
-.categoryField select,
-.publisherField input {
+.formControl {
+  display: flex;
+  min-width: 0;
+  min-height: 2.9rem;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--sd-color-border);
+  border-radius: 0.78rem;
+  background: color-mix(in srgb, var(--sd-color-background-subtle) 78%, transparent);
+  transition: border-color 160ms var(--sd-motion-ease-standard), box-shadow 160ms var(--sd-motion-ease-standard), background 160ms var(--sd-motion-ease-standard);
+}
+
+.formControl:focus-within {
+  border-color: var(--sd-color-border-focus);
+  background: var(--sd-color-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sd-color-accent) 12%, transparent);
+}
+
+.formInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.9rem;
+  padding: 0 0.9rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--sd-color-foreground);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.formInput::placeholder {
+  color: var(--sd-color-foreground-subtle);
+}
+
+.categoryTrigger {
+  display: flex;
   width: 100%;
   min-height: 2.9rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
   padding: 0 0.9rem;
   border: 1px solid var(--sd-color-border);
   border-radius: 0.78rem;
@@ -197,45 +233,25 @@
   color: var(--sd-color-foreground);
   font: inherit;
   font-size: 0.78rem;
+  text-align: start;
   transition: border-color 160ms var(--sd-motion-ease-standard), box-shadow 160ms var(--sd-motion-ease-standard), background 160ms var(--sd-motion-ease-standard);
 }
 
-.searchField input::placeholder,
-.publisherField input::placeholder {
-  color: var(--sd-color-foreground-subtle);
-}
-
-.searchField input:focus,
-.categoryField select:focus,
-.publisherField input:focus {
+.categoryTrigger:focus-visible,
+.categoryTrigger[data-state='open'] {
   border-color: var(--sd-color-border-focus);
   background: var(--sd-color-surface);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sd-color-accent) 12%, transparent);
 }
 
-.filters button {
+.filters > button {
   display: inline-flex;
   min-height: 2.9rem;
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
   padding-inline: 1.15rem;
-  border: 1px solid color-mix(in srgb, var(--sd-color-accent) 70%, transparent);
   border-radius: 0.82rem;
-  background: var(--sd-color-accent);
-  color: var(--sd-color-foreground-on-accent);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 680;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 20%, transparent);
-  transition: transform 160ms var(--sd-motion-ease-out), box-shadow 160ms var(--sd-motion-ease-standard), filter 160ms;
-}
-
-.filters button:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.04);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--sd-color-accent) 18%, transparent);
 }
 
 .assetGrid {
