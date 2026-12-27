@@ -18,7 +18,8 @@ describe('published Markdown documentation', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: 'Setup' })).toBeTruthy();
     expect(screen.getByText('the package').tagName).toBe('STRONG');
-    expect(screen.getByRole('listitem', { name: 'Configure the provider' })).toBeTruthy();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Configure the provider')).toBeTruthy();
     expect(screen.getByText('const ready = true;')).toBeTruthy();
   });
 
