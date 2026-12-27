@@ -61,7 +61,7 @@ export default function HomePage() {
             <Link href="#asset-types">Asset types</Link>
           </nav>
           <details className={styles.mobileMenu}>
-            <summary aria-label="Open navigation">
+            <summary aria-label="Toggle navigation">
               <span>Menu</span>
               <span className={styles.menuGlyph} aria-hidden="true">
                 <i />
