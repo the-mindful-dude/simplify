@@ -36,7 +36,8 @@ export async function generateMetadata({
     const manifest = record(asset.manifest);
     return {
       title: valueText(manifest?.name) ?? asset.assetId,
-      description: valueText(manifest?.description) ?? 'Public immutable asset in the Simplify registry.',
+      description:
+        valueText(manifest?.description) ?? 'Public immutable asset in the Simplify registry.',
     };
   } catch {
     return { title: 'Asset' };
@@ -58,14 +59,22 @@ export default async function AssetDetailPage({
       <main className={styles.page}>
         <header className={styles.header}>
           <div className={styles.headerInner}>
-            <Link href="/" className={styles.brand}><span className={styles.brandMark}>s</span> simplify<span className={styles.brandDot}>.dev</span></Link>
-            <Link href="/explore" className={styles.backLink}>Back to explore ↗</Link>
+            <Link href="/" className={styles.brand}>
+              <span className={styles.brandMark}>s</span> simplify
+              <span className={styles.brandDot}>.dev</span>
+            </Link>
+            <Link href="/explore" className={styles.backLink}>
+              Back to explore ↗
+            </Link>
           </div>
         </header>
         <section className={styles.unavailable} role="alert">
           <span className={styles.warningMark}>!</span>
           <h1>Asset details are unavailable.</h1>
-          <p>The registry could not return this public asset. Check the registry connection and try again.</p>
+          <p>
+            The registry could not return this public asset. Check the registry connection and try
+            again.
+          </p>
           <Link href="/explore">Return to the registry</Link>
         </section>
       </main>
@@ -76,7 +85,9 @@ export default async function AssetDetailPage({
   if (!manifest) notFound();
 
   const name = valueText(manifest.name) ?? asset.assetId;
-  const description = valueText(manifest.description) ?? 'A reusable software asset published to the Simplify registry.';
+  const description =
+    valueText(manifest.description) ??
+    'A reusable software asset published to the Simplify registry.';
   const category = valueText(manifest.category) ?? 'asset';
   const status = valueText(manifest.status) ?? 'community';
   const license = valueText(manifest.license) ?? 'Not specified';
@@ -97,27 +108,40 @@ export default async function AssetDetailPage({
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand} aria-label="Simplify home">
-            <span className={styles.brandMark}>s</span><span>simplify<span className={styles.brandDot}>.dev</span></span>
+            <span className={styles.brandMark}>s</span>
+            <span>
+              simplify<span className={styles.brandDot}>.dev</span>
+            </span>
           </Link>
           <nav className={styles.nav} aria-label="Main navigation">
             <Link href="/explore">Explore</Link>
             <Link href="/#how-it-works">How it works</Link>
           </nav>
-          <Link href="/sign-in" className={styles.signIn}>Studio sign in ↗</Link>
+          <Link href="/sign-in" className={styles.signIn}>
+            Studio sign in ↗
+          </Link>
         </div>
       </header>
 
       <div className={styles.breadcrumbs}>
-        <Link href="/explore">Registry</Link><span>/</span><span>{publisher}</span><span>/</span><span>{asset.assetId}</span>
+        <Link href="/explore">Registry</Link>
+        <span>/</span>
+        <span>{publisher}</span>
+        <span>/</span>
+        <span>{asset.assetId}</span>
       </div>
 
       <section className={styles.hero}>
         <div className={styles.identity}>
-          <div className={styles.kicker}>PUBLIC ASSET <span>·</span> {titleCase(category)}</div>
+          <div className={styles.kicker}>
+            PUBLIC ASSET <span>·</span> {titleCase(category)}
+          </div>
           <h1>{name}</h1>
           <p>{description}</p>
           <div className={styles.identityMeta}>
-            <span className={styles.publisher}>Published by <b>{asset.publisher}</b></span>
+            <span className={styles.publisher}>
+              Published by <b>{asset.publisher}</b>
+            </span>
             <span className={styles.status}>{titleCase(status)}</span>
             <span className={styles.version}>v{asset.latestVersion}</span>
           </div>
@@ -125,12 +149,28 @@ export default async function AssetDetailPage({
         <aside className={styles.releaseCard} aria-label="Latest published version">
           <div className={styles.releaseKicker}>LATEST RELEASE</div>
           <div className={styles.releaseVersion}>v{asset.latestVersion}</div>
-          <div className={styles.releaseDate}>{new Date(asset.publishedAt).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</div>
+          <div className={styles.releaseDate}>
+            {new Date(asset.publishedAt).toLocaleDateString('en', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+              timeZone: 'UTC',
+            })}
+          </div>
           <div className={styles.releaseDivider} />
           <dl>
-            <div><dt>License</dt><dd>{license}</dd></div>
-            <div><dt>Integrity</dt><dd title={asset.artifactIntegrity}>{asset.artifactIntegrity.slice(0, 22)}…</dd></div>
-            <div><dt>Artifact size</dt><dd>{(asset.artifactSize / 1024).toFixed(1)} KB</dd></div>
+            <div>
+              <dt>License</dt>
+              <dd>{license}</dd>
+            </div>
+            <div>
+              <dt>Integrity</dt>
+              <dd title={asset.artifactIntegrity}>{asset.artifactIntegrity.slice(0, 22)}…</dd>
+            </div>
+            <div>
+              <dt>Artifact size</dt>
+              <dd>{(asset.artifactSize / 1024).toFixed(1)} KB</dd>
+            </div>
           </dl>
         </aside>
       </section>
@@ -139,7 +179,10 @@ export default async function AssetDetailPage({
         <div className={styles.mainColumn}>
           <section className={styles.panel}>
             <div className={styles.panelHeading}>
-              <div><div className={styles.kicker}>COMPATIBILITY</div><h2>Supported targets</h2></div>
+              <div>
+                <div className={styles.kicker}>COMPATIBILITY</div>
+                <h2>Supported targets</h2>
+              </div>
               <span>{targets.length} declared</span>
             </div>
             {targets.length > 0 ? (
@@ -154,17 +197,28 @@ export default async function AssetDetailPage({
                   return (
                     <div className={styles.targetCard} key={index}>
                       <span className={styles.targetIcon}>⌘</span>
-                      <div><b>{titleCase(language)}</b><small>{[framework, runtime, platform].filter(Boolean).join(' · ') || 'General target'}</small></div>
+                      <div>
+                        <b>{titleCase(language)}</b>
+                        <small>
+                          {[framework, runtime, platform].filter(Boolean).join(' · ') ||
+                            'General target'}
+                        </small>
+                      </div>
                     </div>
                   );
                 })}
               </div>
-            ) : <p className={styles.muted}>No targets were declared in the manifest.</p>}
+            ) : (
+              <p className={styles.muted}>No targets were declared in the manifest.</p>
+            )}
           </section>
 
           <section className={styles.panel}>
             <div className={styles.panelHeading}>
-              <div><div className={styles.kicker}>IMPLEMENTATION</div><h2>Available implementations</h2></div>
+              <div>
+                <div className={styles.kicker}>IMPLEMENTATION</div>
+                <h2>Available implementations</h2>
+              </div>
               <span>{implementations.length} declared</span>
             </div>
             {implementations.length > 0 ? (
@@ -175,7 +229,12 @@ export default async function AssetDetailPage({
                   const mode = valueText(implementation?.mode) ?? 'source';
                   const entry = valueText(implementation?.entry);
                   const target = record(implementation?.target);
-                  const targetLabel = [target?.language, target?.framework, target?.runtime, target?.platform]
+                  const targetLabel = [
+                    target?.language,
+                    target?.framework,
+                    target?.runtime,
+                    target?.platform,
+                  ]
                     .filter((part): part is string => typeof part === 'string')
                     .join(' · ');
                   return (
@@ -191,12 +250,17 @@ export default async function AssetDetailPage({
                   );
                 })}
               </div>
-            ) : <p className={styles.muted}>No implementation details were declared.</p>}
+            ) : (
+              <p className={styles.muted}>No implementation details were declared.</p>
+            )}
           </section>
 
           <section className={styles.panel}>
             <div className={styles.panelHeading}>
-              <div><div className={styles.kicker}>DEPENDENCIES</div><h2>What it connects to</h2></div>
+              <div>
+                <div className={styles.kicker}>DEPENDENCIES</div>
+                <h2>What it connects to</h2>
+              </div>
             </div>
             {registryDependencies.length === 0 && packageDependencies.length === 0 ? (
               <p className={styles.muted}>This asset does not declare any dependencies.</p>
