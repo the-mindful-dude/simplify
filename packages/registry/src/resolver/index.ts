@@ -92,7 +92,6 @@ interface SemVerApi {
   valid(version: string): string | null;
   validRange(range: string): string | null;
   compare(left: string, right: string): number;
-  rcompare(left: string, right: string): number;
   satisfies(version: string, range: string): boolean;
   intersects(left: string, right: string): boolean;
 }
