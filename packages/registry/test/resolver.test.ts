@@ -68,11 +68,17 @@ describe('DependencyResolver', () => {
         id: 'blocks/root',
         category: 'blocks',
         dependencies: { registry: [{ id: '@publisher/logic/utils', version: '^1.2.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
       });
       const selected = createAssetManifest({
         id: 'logic/utils',
         category: 'logic',
         version: '1.8.0',
+        installation: {
+          modes: [
+            { mode: 'source', files: [{ source: 'src/utils.ts', target: 'src/lib/utils.ts' }] },
+          ],
+        },
       });
       const loaded: string[] = [];
       const resolver = new DependencyResolver(
@@ -96,7 +102,9 @@ describe('DependencyResolver', () => {
         version: '1.8.0',
         category: 'logic',
       });
-      expect(result.fileMappings.some((mapping) => mapping.assetId === '@publisher/logic/utils')).toBe(true);
+      expect(
+        result.fileMappings.some((mapping) => mapping.assetId === '@publisher/logic/utils'),
+      ).toBe(true);
     });
 
     it('rejects a dependency when no published version satisfies its range', async () => {
@@ -120,16 +128,19 @@ describe('DependencyResolver', () => {
         id: 'logic/utils',
         category: 'logic',
         version: '1.8.0',
+        installation: { modes: [{ mode: 'source' }] },
       });
       const first = createAssetManifest({
         id: 'blocks/first',
         category: 'blocks',
         dependencies: { registry: [{ id: 'logic/utils', version: '^1.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
       });
       const second = createAssetManifest({
         id: 'blocks/second',
         category: 'blocks',
         dependencies: { registry: [{ id: 'logic/utils', version: '^2.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
       });
       const root = createAssetManifest({
         id: 'recipes/root',
@@ -140,6 +151,7 @@ describe('DependencyResolver', () => {
             { id: 'blocks/second', version: '^1.0.0' },
           ],
         },
+        installation: { modes: [{ mode: 'source' }] },
       });
       const assets: Record<string, AssetManifest> = {
         'recipes/root': root,
@@ -156,6 +168,7 @@ describe('DependencyResolver', () => {
         code: 'VERSION_CONFLICT',
       });
     });
+
     it('resolves a single asset without dependencies', async () => {
       const button = createAssetManifest({
         id: 'ui/button',
