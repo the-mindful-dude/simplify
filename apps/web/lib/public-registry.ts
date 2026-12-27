@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import 'server-only';
 
 export type PublicAssetCategory =
@@ -41,6 +43,21 @@ export interface PublicAssetDetail {
   readonly publishedAt: string;
 }
 
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined) throw new Error('Value is not JSON serializable.');
+    return encoded;
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
+}
+
+function sha256(value: string | Buffer): string {
+  return `sha256-${createHash('sha256').update(value).digest('base64')}`;
+}
 
 export interface PublicAssetVersionFile {
   readonly path: string;
@@ -180,6 +197,11 @@ export async function getPublicVersion(
     value.version !== version ||
     typeof value.manifestPath !== 'string' ||
     !value.manifestPath ||
+    value.manifestPath.length > 512 ||
+    value.manifestPath.startsWith('/') ||
+    value.manifestPath.includes('\\\\') ||
+    value.manifestPath.split('/').some((part) => !part || part === '.' || part === '..') ||
+    !value.manifestPath.endsWith('.json') ||
     typeof value.manifest !== 'object' ||
     value.manifest === null ||
     Array.isArray(value.manifest) ||
@@ -189,7 +211,10 @@ export async function getPublicVersion(
     (value.artifactSize as number) < 0 ||
     typeof value.publishedAt !== 'string' ||
     Number.isNaN(Date.parse(value.publishedAt)) ||
-    !Array.isArray(value.files)
+    new Date(value.publishedAt).toISOString() !== value.publishedAt ||
+    !Array.isArray(value.files) ||
+    value.files.length === 0 ||
+    value.files.length > 500
   ) {
     throw new PublicRegistryError(
       'The public registry returned an invalid published version.',
@@ -228,7 +253,11 @@ export async function getPublicVersion(
       );
     }
     const size = new TextEncoder().encode(file.content).byteLength;
-    if (size !== file.size || size > 2 * 1024 * 1024) {
+    if (
+      size !== file.size ||
+      size > 2 * 1024 * 1024 ||
+      sha256(Buffer.from(file.content, 'utf8')) !== file.integrity
+    ) {
       throw new PublicRegistryError(
         'A published file failed its size validation.',
         'invalid_response',
@@ -250,12 +279,34 @@ export async function getPublicVersion(
     });
   }
 
+  const manifest = value.manifest as Readonly<Record<string, unknown>>;
+  const manifestBytes = Buffer.byteLength(canonicalJson(manifest), 'utf8');
+  const expectedArtifactSize = manifestBytes + totalBytes;
+  const expectedArtifactIntegrity = sha256(
+    canonicalJson({
+      manifestPath: value.manifestPath,
+      manifest,
+      files: [...files]
+        .sort((left, right) => left.path.localeCompare(right.path))
+        .map(({ path, integrity, size }) => ({ path, integrity, size })),
+    }),
+  );
+  if (
+    expectedArtifactSize !== value.artifactSize ||
+    expectedArtifactIntegrity !== value.artifactIntegrity
+  ) {
+    throw new PublicRegistryError(
+      'The published artifact failed aggregate integrity verification.',
+      'invalid_response',
+    );
+  }
+
   return {
     assetId,
     publisher,
     version,
     manifestPath: value.manifestPath,
-    manifest: value.manifest as Readonly<Record<string, unknown>>,
+    manifest,
     artifactIntegrity: value.artifactIntegrity,
     artifactSize: value.artifactSize as number,
     publishedAt: value.publishedAt,
