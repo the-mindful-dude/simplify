@@ -401,11 +401,7 @@ describe('SourceInstaller', () => {
 
     expect(result.filesWritten).toBe(1);
     expect(existsSync(join(root, 'src/components/blocks/Chat.tsx'))).toBe(true);
-    expect(mockGetAssetFile).toHaveBeenCalledWith(
-      '@trusted/blocks/chat',
-      '1.0.0',
-      'chat.tsx',
-    );
+    expect(mockGetAssetFile).toHaveBeenCalledWith('@trusted/blocks/chat', '1.0.0', 'chat.tsx');
   });
 
   it('throws ALIAS_RESOLUTION_FAILED for malformed TypeScript configuration', async () => {
