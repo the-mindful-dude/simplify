@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import type { ReactNode } from 'react';
 
 import styles from '../styles/markdown-document.module.css';
@@ -26,14 +28,9 @@ function renderInline(source: string, keyPrefix: string): ReactNode[] {
       const href = link?.[2] ?? token.replace(/[.,;:!?]+$/, '');
       const label = link?.[1] ?? href;
       nodes.push(
-        <a
-          key={keyPrefix + tokenIndex}
-          href={href}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
+        <Link key={keyPrefix + tokenIndex} href={href} target="_blank" rel="noreferrer noopener">
           {label}
-        </a>,
+        </Link>,
       );
       if (!link && href.length < token.length) nodes.push(token.slice(href.length));
     }
@@ -47,9 +44,7 @@ function renderInline(source: string, keyPrefix: string): ReactNode[] {
 }
 
 function isBlockStart(line: string): boolean {
-  return (
-    /^\s*(?:#{1,6}\s|>\s?|[-*+]\s+|\d+[.)]\s+|\`\`\`|---+\s*$)/.test(line)
-  );
+  return /^\s*(?:#{1,6}\s|>\s?|[-*+]\s+|\d+[.)]\s+|`{3,}|---+\s*$)/.test(line);
 }
 
 /**
