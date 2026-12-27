@@ -16,7 +16,7 @@ The current command handlers include:
 
 The registry client now supports both the existing local source-v1 fixture/authoring transport and the hosted public HTTP API. Configure `registry.url` in `simplify.config.json` or set `SIMPLIFY_REGISTRY_URL` to the registry API base URL to use remote distribution. Remote requests have bounded timeouts and response sizes, reject redirects, validate returned manifests, and verify each immutable source file's SHA-256 integrity before the installer receives its bytes.
 
-The hosted client currently supports public catalog search, publisher-qualified asset references, latest public asset metadata, immutable version retrieval, and source-file retrieval. The CLI exposes `simplify search`, `simplify info`, and publisher-qualified `simplify add`. Private-asset token exchange, full dependency-version constraint selection, publishing, and the remaining update/remove workflows are not yet complete. Local filesystem transport remains available for explicit authoring and fixture workflows; it is not used as a fallback after a hosted request fails.
+The hosted client currently supports public catalog search, publisher-qualified asset references, latest public asset metadata, immutable version retrieval, and source-file retrieval. The CLI exposes `simplify search`, `simplify info` / `simplify view`, and publisher-qualified `simplify add`. Private-asset token exchange, full dependency-version constraint selection, publishing, and the remaining update/remove workflows are not yet complete. Local filesystem transport remains available for explicit authoring and fixture workflows; it is not used as a fallback after a hosted request fails.
 
 ## Hosted registry configuration
 
@@ -36,7 +36,7 @@ Examples:
 
 ```bash
 simplify search "agent chat" --category blocks
-simplify info @publisher/blocks/agent-chat
+simplify view @publisher/blocks/agent-chat
 simplify add @publisher/blocks/agent-chat --dry-run
 ```
 
