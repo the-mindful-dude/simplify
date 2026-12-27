@@ -348,16 +348,11 @@ export class DependencyResolver {
       return null;
     };
 
-    const roots = assetIds.map((id, index) => ({
-      id,
-      ...((exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined))
-        ? {
-            exactVersion:
-              exactRootVersions.get(id) ??
-              (index === 0 ? this.options.rootVersion : undefined),
-          }
-        : {}),
-    }));
+    const roots = assetIds.map((id, index) => {
+      const exactVersion =
+        exactRootVersions.get(id) ?? (index === 0 ? this.options.rootVersion : undefined);
+      return exactVersion === undefined ? { id } : { id, exactVersion };
+    });
     const result = await search(roots, new Map(), new Set());
     if (!result) {
       throw new ResolutionError(
