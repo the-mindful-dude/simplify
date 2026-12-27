@@ -83,254 +83,47 @@ export class ResolutionError extends Error {
 }
 
 // ---------------------------------------------------------------------------
-// Semver range support
+// SemVer range support
 // ---------------------------------------------------------------------------
 
-interface SemVer {
-  readonly major: number;
-  readonly minor: number;
-  readonly patch: number;
+import { createRequire } from 'node:module';
+
+interface SemVerApi {
+  valid(version: string): string | null;
+  validRange(range: string): string | null;
+  compare(left: string, right: string): number;
+  rcompare(left: string, right: string): number;
+  satisfies(version: string, range: string): boolean;
+  intersects(left: string, right: string): boolean;
 }
+
+const require = createRequire(import.meta.url);
+const semver = require('semver') as SemVerApi;
+
+type SemVer = string;
 
 function parseVersion(version: string): SemVer | null {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
-  if (!match) {
-    return null;
-  }
-  return {
-    major: Number(match[1] ?? '0'),
-    minor: Number(match[2] ?? '0'),
-    patch: Number(match[3] ?? '0'),
-  };
+  return semver.valid(version);
 }
 
-function compare(a: SemVer, b: SemVer): number {
-  if (a.major !== b.major) {
-    return a.major < b.major ? -1 : 1;
-  }
-  if (a.minor !== b.minor) {
-    return a.minor < b.minor ? -1 : 1;
-  }
-  if (a.patch !== b.patch) {
-    return a.patch < b.patch ? -1 : 1;
-  }
-  return 0;
+function compare(left: SemVer, right: SemVer): number {
+  return semver.compare(left, right);
 }
 
-function sameVersion(a: SemVer, b: SemVer): boolean {
-  return a.major === b.major && a.minor === b.minor && a.patch === b.patch;
+function parseRange(range: string): string | null {
+  return semver.validRange(range);
 }
 
-interface Bound {
-  readonly version: SemVer;
-  readonly inclusive: boolean;
+function satisfies(version: SemVer, range: string): boolean {
+  return semver.satisfies(version, range);
 }
 
-interface ParsedRange {
-  readonly lower: Bound | null;
-  readonly upper: Bound | null;
-  readonly exact: SemVer | null;
+function rangeString(range: string): string {
+  return range;
 }
 
-function nextBreaking(version: SemVer): SemVer {
-  if (version.major === 0 && version.minor === 0) {
-    return { major: 0, minor: 0, patch: version.patch + 1 };
-  }
-  if (version.major === 0) {
-    return { major: 0, minor: version.minor + 1, patch: 0 };
-  }
-  return { major: version.major + 1, minor: 0, patch: 0 };
-}
-
-function mergeLower(current: Bound | null, next: Bound): Bound {
-  if (!current) {
-    return next;
-  }
-  const ordering = compare(current.version, next.version);
-  if (ordering < 0) {
-    return next;
-  }
-  if (ordering > 0) {
-    return current;
-  }
-  return {
-    version: current.version,
-    inclusive: current.inclusive && next.inclusive,
-  };
-}
-
-function mergeUpper(current: Bound | null, next: Bound): Bound {
-  if (!current) {
-    return next;
-  }
-  const ordering = compare(current.version, next.version);
-  if (ordering > 0) {
-    return next;
-  }
-  if (ordering < 0) {
-    return current;
-  }
-  return {
-    version: current.version,
-    inclusive: current.inclusive && next.inclusive,
-  };
-}
-
-function parseRange(range: string): ParsedRange | null {
-  const trimmed = range.trim();
-  if (trimmed === '' || trimmed === '*') {
-    return { lower: null, upper: null, exact: null };
-  }
-  if (trimmed.includes('||')) {
-    return null;
-  }
-
-  let lower: Bound | null = null;
-  let upper: Bound | null = null;
-  let exact: SemVer | null = null;
-
-  const parts = trimmed.split(/\s+/);
-  for (const part of parts) {
-    if (part === '') {
-      continue;
-    }
-    const match = /^(>=|<=|\^|~|>|<|=)?(\d+)\.(\d+)\.(\d+)$/.exec(part);
-    if (!match) {
-      return null;
-    }
-    const version: SemVer = {
-      major: Number(match[2] ?? '0'),
-      minor: Number(match[3] ?? '0'),
-      patch: Number(match[4] ?? '0'),
-    };
-    const operator = (match[1] ?? '') as '>=' | '<=' | '^' | '~' | '>' | '<' | '=' | '';
-
-    switch (operator) {
-      case '^': {
-        const ceiling = nextBreaking(version);
-        lower = mergeLower(lower, { version, inclusive: true });
-        upper = mergeUpper(upper, { version: ceiling, inclusive: false });
-        break;
-      }
-      case '~': {
-        const ceiling = {
-          major: version.major,
-          minor: version.minor + 1,
-          patch: 0,
-        };
-        lower = mergeLower(lower, { version, inclusive: true });
-        upper = mergeUpper(upper, { version: ceiling, inclusive: false });
-        break;
-      }
-      case '>=':
-        lower = mergeLower(lower, { version, inclusive: true });
-        break;
-      case '>':
-        lower = mergeLower(lower, { version, inclusive: false });
-        break;
-      case '<=':
-        upper = mergeUpper(upper, { version, inclusive: true });
-        break;
-      case '<':
-        upper = mergeUpper(upper, { version, inclusive: false });
-        break;
-      case '=':
-      case '': {
-        if (exact !== null && !sameVersion(exact, version)) {
-          return null;
-        }
-        exact = version;
-        break;
-      }
-    }
-  }
-
-  return { lower, upper, exact };
-}
-
-function satisfies(version: SemVer, range: ParsedRange): boolean {
-  if (range.exact) {
-    return sameVersion(version, range.exact);
-  }
-  if (range.lower) {
-    const ordering = compare(version, range.lower.version);
-    if (ordering < 0) {
-      return false;
-    }
-    if (ordering === 0 && !range.lower.inclusive) {
-      return false;
-    }
-  }
-  if (range.upper) {
-    const ordering = compare(version, range.upper.version);
-    if (ordering > 0) {
-      return false;
-    }
-    if (ordering === 0 && !range.upper.inclusive) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function rangeString(range: ParsedRange): string {
-  const parts: string[] = [];
-  if (range.exact) {
-    parts.push(`=${range.exact.major}.${range.exact.minor}.${range.exact.patch}`);
-  }
-  if (range.lower) {
-    parts.push(
-      `${range.lower.inclusive ? '>=' : '>'}${range.lower.version.major}.${range.lower.version.minor}.${range.lower.version.patch}`,
-    );
-  }
-  if (range.upper) {
-    parts.push(
-      `${range.upper.inclusive ? '<=' : '<'}${range.upper.version.major}.${range.upper.version.minor}.${range.upper.version.patch}`,
-    );
-  }
-  return parts.length > 0 ? parts.join(' ') : '*';
-}
-
-function rangeIntersects(a: ParsedRange, b: ParsedRange): boolean {
-  if (a.exact && b.exact) {
-    return sameVersion(a.exact, b.exact);
-  }
-  if (a.exact) {
-    return satisfies(a.exact, b);
-  }
-  if (b.exact) {
-    return satisfies(b.exact, a);
-  }
-
-  let lower: Bound | null = null;
-  if (a.lower && b.lower) {
-    lower = compare(a.lower.version, b.lower.version) >= 0 ? a.lower : b.lower;
-  } else if (a.lower) {
-    lower = a.lower;
-  } else if (b.lower) {
-    lower = b.lower;
-  }
-
-  let upper: Bound | null = null;
-  if (a.upper && b.upper) {
-    upper = compare(a.upper.version, b.upper.version) <= 0 ? a.upper : b.upper;
-  } else if (a.upper) {
-    upper = a.upper;
-  } else if (b.upper) {
-    upper = b.upper;
-  }
-
-  if (lower && upper) {
-    const ordering = compare(lower.version, upper.version);
-    if (ordering < 0) {
-      return true;
-    }
-    if (ordering === 0) {
-      return lower.inclusive && upper.inclusive;
-    }
-    return false;
-  }
-  return true;
+function rangeIntersects(left: string, right: string): boolean {
+  return semver.intersects(left, right);
 }
 
 // ---------------------------------------------------------------------------
