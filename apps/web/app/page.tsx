@@ -130,45 +130,106 @@ export default function HomePage() {
                   BLOCKS <span>/</span> AGENT CHAT
                 </div>
                 <div className={styles.assetHeading}>
-                  <div><div className={styles.assetTitle}>Agent workspace</div><div className={styles.assetSubtitle}>A complete interface, ready to compose.</div></div>
+                  <div>
+                    <div className={styles.assetTitle}>Agent workspace</div>
+                    <div className={styles.assetSubtitle}>
+                      A complete interface, ready to compose.
+                    </div>
+                  </div>
                   <span className={styles.versionPill}>v1.4.0</span>
                 </div>
                 <div className={styles.previewCard}>
                   <div className={styles.previewHead}>
                     <span className={styles.previewAvatar}>A</span>
-                    <span><b>Assistant</b><small>Conversation layer</small></span>
+                    <span>
+                      <b>Assistant</b>
+                      <small>Conversation layer</small>
+                    </span>
                     <span className={styles.previewStatus}>● Ready</span>
                   </div>
                   <div className={styles.chatBubble}>How can I help move this forward?</div>
-                  <div className={styles.chatInput}><span>Write a message…</span><i>↑</i></div>
+                  <div className={styles.chatInput}>
+                    <span>Write a message…</span>
+                    <i>↑</i>
+                  </div>
                 </div>
-                <div className={styles.assetMeta}><span><i /> TYPESCRIPT</span><span><i /> REACT</span><span><i /> SOURCE INSTALL</span></div>
+                <div className={styles.assetMeta}>
+                  <span>
+                    <i /> TYPESCRIPT
+                  </span>
+                  <span>
+                    <i /> REACT
+                  </span>
+                  <span>
+                    <i /> SOURCE INSTALL
+                  </span>
+                </div>
               </div>
             </div>
             <div className={styles.composition}>
               <div className={styles.compositionLabel}>COMPOSED FROM</div>
               <div className={styles.compositionNodes}>
-                <div className={styles.compositionNode}><span className={styles.nodeIcon}>◫</span><span><b>Chat block</b><small>Interface</small></span></div>
+                <div className={styles.compositionNode}>
+                  <span className={styles.nodeIcon}>◫</span>
+                  <span>
+                    <b>Chat block</b>
+                    <small>Interface</small>
+                  </span>
+                </div>
                 <span className={styles.nodeConnector} />
-                <div className={styles.compositionNode}><span className={styles.nodeIcon}>⌘</span><span><b>Agent logic</b><small>Behavior</small></span></div>
+                <div className={styles.compositionNode}>
+                  <span className={styles.nodeIcon}>⌘</span>
+                  <span>
+                    <b>Agent logic</b>
+                    <small>Behavior</small>
+                  </span>
+                </div>
                 <span className={styles.nodeConnector} />
-                <div className={styles.compositionNode}><span className={styles.nodeIcon}>↗</span><span><b>Provider</b><small>Integration</small></span></div>
+                <div className={styles.compositionNode}>
+                  <span className={styles.nodeIcon}>↗</span>
+                  <span>
+                    <b>Provider</b>
+                    <small>Integration</small>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-          <div className={styles.floatNote}><span className={styles.floatIcon}>✓</span><span><b>One install plan</b><small>Independent assets. Connected capabilities.</small></span></div>
+          <div className={styles.floatNote}>
+            <span className={styles.floatIcon}>✓</span>
+            <span>
+              <b>One install plan</b>
+              <small>Independent assets. Connected capabilities.</small>
+            </span>
+          </div>
         </div>
       </section>
 
       <section className={styles.trustStrip} aria-label="Platform principles">
-        <div><span>01</span><b>Inspect before install</b></div><div><span>02</span><b>Compose without duplication</b></div>
-        <div><span>03</span><b>Keep your source in GitHub</b></div><div><span>04</span><b>Install into real projects</b></div>
+        <div>
+          <span>01</span>
+          <b>Inspect before install</b>
+        </div>
+        <div>
+          <span>02</span>
+          <b>Compose without duplication</b>
+        </div>
+        <div>
+          <span>03</span>
+          <b>Keep your source in GitHub</b>
+        </div>
+        <div>
+          <span>04</span>
+          <b>Install into real projects</b>
+        </div>
       </section>
 
       <section className={styles.introSection} id="how-it-works">
         <div className={styles.sectionKicker}>THE SIMPLIFY APPROACH</div>
         <div className={styles.introGrid}>
-          <h2>Reusable software should be <em>understandable</em>, not just downloadable.</h2>
+          <h2>
+            Reusable software should be <em>understandable</em>, not just downloadable.
+          </h2>
           <p>
             Source code alone does not tell you how something fits into your application. Simplify
             makes the important parts explicit: compatibility, dependencies, configuration,
