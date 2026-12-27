@@ -385,7 +385,7 @@ export const addCommand: Command = {
     plan = applyTargetPathOverride(plan, targetPath);
 
     const registryRoot = project.config.registry?.url;
-    const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     let asset: AssetManifest | null;
     try {
       asset = await client.getAsset(plan.assetId, plan.version);
