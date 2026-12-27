@@ -38,11 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Temporary format diagnostics for public asset detail
-        run: |
-          pnpm exec prettier --write apps/web/app/assets/[publisher]/[...assetId]/page.tsx apps/web/components/markdown-document.tsx
-          git diff -- apps/web/app/assets/[publisher]/[...assetId]/page.tsx apps/web/components/markdown-document.tsx
-
       - name: Check formatting
         run: pnpm format:check
 
