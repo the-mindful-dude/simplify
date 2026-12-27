@@ -23,6 +23,7 @@ interface PublicVersionResponse {
     readonly version: string;
     readonly artifactIntegrity: string;
     readonly artifactSize: number;
+    readonly manifestPath: string;
     readonly manifest: unknown;
     readonly files: readonly {
       readonly path: string;
@@ -63,6 +64,51 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 type PublishedFile = NonNullable<PublicVersionResponse['publication']>['files'][number];
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined) {
+      throw new RegistryClientError('Publication metadata is not JSON serializable.', 'REGISTRY_INVALID_RESPONSE');
+    }
+    return encoded;
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+    .join(',')}}`;
+}
+
+function verifyArtifactIntegrity(
+  publication: NonNullable<PublicVersionResponse['publication']>,
+): void {
+  const files = [...publication.files]
+    .sort((left, right) => left.path.localeCompare(right.path))
+    .map(({ path, integrity, size }) => ({ path, integrity, size }));
+  const sourceBytes = publication.files.reduce((total, file) => total + file.size, 0);
+  const expectedSize =
+    Buffer.byteLength(canonicalJson(publication.manifest), 'utf8') + sourceBytes;
+  if (expectedSize !== publication.artifactSize) {
+    throw new RegistryClientError(
+      'Published artifact size does not match its manifest and source files.',
+      'ARTIFACT_SIZE_MISMATCH',
+    );
+  }
+  const canonicalArtifact = canonicalJson({
+    manifestPath: publication.manifestPath,
+    manifest: publication.manifest,
+    files,
+  });
+  const expectedIntegrity = `sha256-${createHash('sha256').update(canonicalArtifact).digest('base64')}`;
+  if (expectedIntegrity !== publication.artifactIntegrity) {
+    throw new RegistryClientError(
+      'Published artifact failed aggregate SHA-256 integrity verification.',
+      'ARTIFACT_INTEGRITY_FAILED',
+    );
+  }
+}
 
 function verifyFileIntegrity(file: PublishedFile): Uint8Array {
   const content = Buffer.from(file.content, 'utf8');
@@ -218,6 +264,7 @@ export class RemoteRegistryClient extends RegistryClient {
         publication.publisher !== publisher ||
         publication.assetId !== assetId ||
         publication.version !== version ||
+        typeof publication.manifestPath !== 'string' ||
         !Array.isArray(publication.files)
       ) {
         throw new RegistryClientError('Registry returned a publication that does not match the requested identity.', 'REGISTRY_INVALID_RESPONSE');
@@ -234,6 +281,7 @@ export class RemoteRegistryClient extends RegistryClient {
         }
         verifyFileIntegrity(file);
       }
+      verifyArtifactIntegrity(publication);
       if (this.publications.size >= MAX_CACHED_PUBLICATIONS) {
         const oldest = this.publications.keys().next().value;
         if (oldest !== undefined) this.publications.delete(oldest);
