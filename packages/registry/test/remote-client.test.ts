@@ -251,6 +251,48 @@ describe('RemoteRegistryClient', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('loads every published version by following cursor pagination', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          versions: [{ version: '2.0.0' }, { version: '1.9.0' }],
+          nextCursor: 'next-page',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          versions: [{ version: '1.8.0' }, { version: '1.0.0' }],
+          nextCursor: null,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    const versions = await client.listAssetVersions('@mindful/blocks/agent-chat');
+
+    expect(versions).toEqual(['2.0.0', '1.9.0', '1.8.0', '1.0.0']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toContain(
+      '/v1/public/assets/mindful/blocks%2Fagent-chat/versions?limit=50',
+    );
+    expect(fetchMock.mock.calls[1]?.[0]?.toString()).toContain('cursor=next-page');
+  });
+
+  it('rejects a repeated version-history cursor instead of looping indefinitely', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ versions: [{ version: '1.0.0' }], nextCursor: 'repeat' }),
+      ),
+    );
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.listAssetVersions('@mindful/blocks/agent-chat')).rejects.toMatchObject({
+      code: 'REGISTRY_INVALID_RESPONSE',
+    });
+  });
+
   it('selects remote transport only for an absolute HTTP(S) registry URL', () => {
     expect(createRegistryClient({ registryRoot: 'https://registry.example.test' })).toBeInstanceOf(
       RemoteRegistryClient,
