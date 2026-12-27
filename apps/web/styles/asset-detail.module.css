@@ -2,7 +2,11 @@
   min-height: 100vh;
   color: var(--sd-color-foreground);
   background:
-    radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--sd-color-accent) 8%, transparent), transparent 30rem),
+    radial-gradient(
+      ellipse at 80% 0%,
+      color-mix(in srgb, var(--sd-color-accent) 8%, transparent),
+      transparent 30rem
+    ),
     var(--sd-color-background);
 }
 
@@ -201,8 +205,14 @@
   padding: 1.3rem;
   border: 1px solid color-mix(in srgb, var(--sd-color-border-strong) 55%, var(--sd-color-border));
   border-radius: 1.35rem;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--sd-color-surface-raised) 88%, transparent), color-mix(in srgb, var(--sd-color-surface) 90%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 5%, transparent), 0 18px 48px color-mix(in srgb, black 16%, transparent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--sd-color-surface-raised) 88%, transparent),
+    color-mix(in srgb, var(--sd-color-surface) 90%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 5%, transparent),
+    0 18px 48px color-mix(in srgb, black 16%, transparent);
 }
 
 .releaseKicker {
@@ -281,15 +291,23 @@
   padding: clamp(1.1rem, 2vw, 1.6rem);
   border: 1px solid var(--sd-color-border);
   border-radius: 1.3rem;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--sd-color-surface-raised) 56%, transparent), color-mix(in srgb, var(--sd-color-surface) 78%, transparent));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--sd-color-surface-raised) 56%, transparent),
+    color-mix(in srgb, var(--sd-color-surface) 78%, transparent)
+  );
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 3%, transparent);
-  transition: border-color 220ms var(--sd-motion-ease-standard), box-shadow 220ms var(--sd-motion-ease-standard);
+  transition:
+    border-color 220ms var(--sd-motion-ease-standard),
+    box-shadow 220ms var(--sd-motion-ease-standard);
 }
 
 .panel:hover,
 .sidePanel:hover {
   border-color: color-mix(in srgb, var(--sd-color-border-strong) 72%, var(--sd-color-border));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 4%, transparent), 0 14px 32px color-mix(in srgb, black 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 4%, transparent),
+    0 14px 32px color-mix(in srgb, black 12%, transparent);
 }
 
 .panelHeading {
@@ -588,11 +606,21 @@
 
 @media (max-width: 900px) {
   .hero,
-  .contentGrid { grid-template-columns: 1fr; }
-  .hero { gap: 2rem; }
-  .releaseCard { max-width: 32rem; }
-  .sideColumn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sideColumn > :last-child { grid-column: 1 / -1; }
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    gap: 2rem;
+  }
+  .releaseCard {
+    max-width: 32rem;
+  }
+  .sideColumn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sideColumn > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -600,21 +628,52 @@
   .breadcrumbs,
   .hero,
   .contentGrid,
-  .footer { width: min(100% - 2rem, 84rem); }
-  .headerInner { min-height: 4.1rem; }
-  .nav { display: none; }
-  .breadcrumbs { flex-wrap: wrap; padding-block-start: 1.4rem; }
-  .hero { padding-block-end: 2.5rem; }
-  .identity h1 { font-size: clamp(2.5rem, 12vw, 3.6rem); }
-  .contentGrid { padding-block-start: 1.3rem; }
-  .sideColumn { grid-template-columns: 1fr; }
-  .sideColumn > :last-child { grid-column: auto; }
-  .dependencyList > div { grid-template-columns: 4.3rem minmax(0, 1fr); }
-  .dependencyList small { grid-column: 2; text-align: start; }
-  .footer { align-items: flex-start; flex-direction: column; justify-content: center; padding-block: 1.3rem; }
+  .footer {
+    width: min(100% - 2rem, 84rem);
+  }
+  .headerInner {
+    min-height: 4.1rem;
+  }
+  .nav {
+    display: none;
+  }
+  .breadcrumbs {
+    flex-wrap: wrap;
+    padding-block-start: 1.4rem;
+  }
+  .hero {
+    padding-block-end: 2.5rem;
+  }
+  .identity h1 {
+    font-size: clamp(2.5rem, 12vw, 3.6rem);
+  }
+  .contentGrid {
+    padding-block-start: 1.3rem;
+  }
+  .sideColumn {
+    grid-template-columns: 1fr;
+  }
+  .sideColumn > :last-child {
+    grid-column: auto;
+  }
+  .dependencyList > div {
+    grid-template-columns: 4.3rem minmax(0, 1fr);
+  }
+  .dependencyList small {
+    grid-column: 2;
+    text-align: start;
+  }
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 1.3rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .sidePanel { transition: none; }
+  .sidePanel {
+    transition: none;
+  }
 }
