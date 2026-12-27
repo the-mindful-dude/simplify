@@ -503,7 +503,7 @@ export class DependencyResolver {
           ...(mode.dependencies?.registry ?? []),
         ];
         for (const dependency of dependencies) {
-          await visit(id === dependency.id ? dependency.id : dependency.id, id, dependency.version);
+          await visit(dependency.id, id, dependency.version);
         }
         visited.add(id);
       } finally {
