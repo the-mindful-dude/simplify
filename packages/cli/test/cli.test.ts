@@ -8,6 +8,8 @@ import { RegistryClient } from '@simplify-dev/registry';
 vi.mock('@simplify-dev/registry', () => {
   const getAsset = vi.fn();
   const getRegistryIndex = vi.fn();
+  const searchAssets = vi.fn();
+  const client = { getAsset, getRegistryIndex, searchAssets };
   const DependencyResolver = vi.fn().mockImplementation(() => ({
     resolve: vi.fn().mockResolvedValue({
       assets: [],
@@ -23,7 +25,8 @@ vi.mock('@simplify-dev/registry', () => {
     detectConflicts: vi.fn().mockReturnValue([]),
   }));
   return {
-    RegistryClient: vi.fn().mockImplementation(() => ({ getAsset, getRegistryIndex })),
+    RegistryClient: vi.fn().mockImplementation(() => client),
+    createRegistryClient: vi.fn().mockReturnValue(client),
     DependencyResolver,
     getRegistryIndex,
   };
@@ -32,6 +35,7 @@ vi.mock('@simplify-dev/registry', () => {
 const sharedClient = new RegistryClient() as unknown as {
   getAsset: ReturnType<typeof vi.fn>;
   getRegistryIndex: ReturnType<typeof vi.fn>;
+  searchAssets: ReturnType<typeof vi.fn>;
 };
 
 const buttonManifest = {
@@ -90,6 +94,7 @@ const TEST_CONFIG = JSON.stringify(
 beforeEach(() => {
   sharedClient.getAsset.mockReset();
   sharedClient.getRegistryIndex.mockReset();
+  sharedClient.searchAssets.mockReset();
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   if (!existsSync(CONFIG_PATH)) {
@@ -263,6 +268,39 @@ describe('run', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining('Missing required argument: <assetId>'),
     );
+  });
+
+  it('searches public assets with category and publisher filters', async () => {
+    sharedClient.searchAssets.mockResolvedValue([
+      {
+        id: 'blocks/agent-chat',
+        category: 'blocks',
+        name: 'Agent Chat',
+        description: 'Reusable conversation interface.',
+        version: '1.2.0',
+        publisher: 'mindful',
+        status: 'community',
+        targets: [{ language: 'typescript', framework: 'react' }],
+      },
+    ]);
+    const code = await run([
+      'search',
+      'agent chat',
+      '--category',
+      'blocks',
+      '--publisher',
+      'mindful',
+      '--limit',
+      '10',
+    ]);
+    expect(code).toBe(0);
+    expect(sharedClient.searchAssets).toHaveBeenCalledWith({
+      query: 'agent chat',
+      category: 'blocks',
+      publisher: 'mindful',
+      limit: 10,
+    });
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('@mindful/blocks/agent-chat'));
   });
 
   it('displays asset info', async () => {
