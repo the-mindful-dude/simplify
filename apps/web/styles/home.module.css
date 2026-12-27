@@ -1327,8 +1327,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "brand actions"
-      "nav nav";
+      'brand actions'
+      'nav nav';
     column-gap: 0.8rem;
     row-gap: 0.6rem;
     width: min(100% - 2rem, 86rem);
