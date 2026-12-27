@@ -149,7 +149,7 @@ describe('RemoteRegistryClient', () => {
       version: '1.2.0',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toBe(
       'https://registry.example.test/v1/public/assets/mindful/blocks%2Fagent-chat',
     );
   });
@@ -241,10 +241,10 @@ describe('RemoteRegistryClient', () => {
   });
 
   it('does not fall back to local files when the hosted registry returns not found', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ error: 'publication_not_found' }, 404)),
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ error: 'publication_not_found' }, 404),
     );
+    vi.stubGlobal('fetch', fetchMock);
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
     await expect(client.getAsset('@mindful/blocks/agent-chat')).resolves.toBeNull();
