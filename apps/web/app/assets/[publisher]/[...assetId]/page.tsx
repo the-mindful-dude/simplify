@@ -268,11 +268,25 @@ export default async function AssetDetailPage({
               <div className={styles.dependencyList}>
                 {registryDependencies.map((item, index) => {
                   const dependency = record(item);
-                  return <div key={index}><span className={styles.dependencyType}>REGISTRY</span><b>{valueText(dependency?.id) ?? 'Asset dependency'}</b><small>{valueText(dependency?.version) ?? 'Version range not specified'}</small></div>;
+                  return (
+                    <div key={index}>
+                      <span className={styles.dependencyType}>REGISTRY</span>
+                      <b>{valueText(dependency?.id) ?? 'Asset dependency'}</b>
+                      <small>
+                        {valueText(dependency?.version) ?? 'Version range not specified'}
+                      </small>
+                    </div>
+                  );
                 })}
                 {packageDependencies.map((item, index) => {
                   const dependency = record(item);
-                  return <div key={index}><span className={styles.dependencyType}>PACKAGE</span><b>{valueText(dependency?.name) ?? 'Package dependency'}</b><small>{valueText(dependency?.version) ?? 'Version not specified'}</small></div>;
+                  return (
+                    <div key={index}>
+                      <span className={styles.dependencyType}>PACKAGE</span>
+                      <b>{valueText(dependency?.name) ?? 'Package dependency'}</b>
+                      <small>{valueText(dependency?.version) ?? 'Version not specified'}</small>
+                    </div>
+                  );
                 })}
               </div>
             )}
@@ -283,18 +297,40 @@ export default async function AssetDetailPage({
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>INSTALLATION</div>
             <h2>Bring it into your project.</h2>
-            <p>The registry preserves this exact published version. Remote CLI installation and dependency resolution are still being completed.</p>
-            <div className={styles.commandPlaceholder}>simplify add {asset.publisher}/{asset.assetId}</div>
+            <p>
+              The registry preserves this exact published version. Remote CLI installation and
+              dependency resolution are still being completed.
+            </p>
+            <div className={styles.commandPlaceholder}>
+              simplify add {asset.publisher}/{asset.assetId}
+            </div>
             <span className={styles.comingSoon}>CLI installation · In progress</span>
           </section>
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>DOCUMENTATION</div>
             <h2>Declared references</h2>
             <div className={styles.referenceList}>
-              {readmePath ? <div><span>README</span><code>{readmePath}</code></div> : null}
-              {changelogPath ? <div><span>CHANGELOG</span><code>{changelogPath}</code></div> : null}
-              {examplePaths.map((path) => <div key={path}><span>EXAMPLE</span><code>{path}</code></div>)}
-              {!readmePath && !changelogPath && examplePaths.length === 0 ? <p className={styles.muted}>No documentation references were declared.</p> : null}
+              {readmePath ? (
+                <div>
+                  <span>README</span>
+                  <code>{readmePath}</code>
+                </div>
+              ) : null}
+              {changelogPath ? (
+                <div>
+                  <span>CHANGELOG</span>
+                  <code>{changelogPath}</code>
+                </div>
+              ) : null}
+              {examplePaths.map((path) => (
+                <div key={path}>
+                  <span>EXAMPLE</span>
+                  <code>{path}</code>
+                </div>
+              ))}
+              {!readmePath && !changelogPath && examplePaths.length === 0 ? (
+                <p className={styles.muted}>No documentation references were declared.</p>
+              ) : null}
             </div>
           </section>
           <section className={styles.sidePanel}>
@@ -302,15 +338,22 @@ export default async function AssetDetailPage({
             <h2>Immutable artifact</h2>
             <p>Published source is retained independently of the repository's current state.</p>
             <div className={styles.provenance}>
-              <span>Manifest</span><code>{asset.manifestPath}</code>
-              <span>Version</span><b>{asset.latestVersion}</b>
+              <span>Manifest</span>
+              <code>{asset.manifestPath}</code>
+              <span>Version</span>
+              <b>{asset.latestVersion}</b>
             </div>
           </section>
         </aside>
       </div>
 
       <footer className={styles.footer}>
-        <Link href="/" className={styles.brand}><span className={styles.brandMark}>s</span><span>simplify<span className={styles.brandDot}>.dev</span></span></Link>
+        <Link href="/" className={styles.brand}>
+          <span className={styles.brandMark}>s</span>
+          <span>
+            simplify<span className={styles.brandDot}>.dev</span>
+          </span>
+        </Link>
         <Link href="/explore">Back to public registry ↑</Link>
       </footer>
     </main>
