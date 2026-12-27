@@ -8,7 +8,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -37,18 +37,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Temporary format capture for hosted registry client
-        run: |
-          pnpm exec prettier --write packages/registry/src/client/remote.ts packages/registry/src/client/index.ts packages/registry/src/index.ts packages/registry/test/remote-client.test.ts packages/registry/test/client.test.ts packages/cli/src/commands/search.ts packages/cli/src/commands/index.ts packages/cli/src/commands/info.ts packages/cli/src/commands/project-context.ts packages/cli/src/installation/planner.ts packages/cli/src/installation/source-installer.ts packages/cli/src/commands/add.ts packages/cli/src/commands/update.ts packages/cli/test/cli.test.ts
-          git diff -- packages/registry/src/client/remote.ts packages/registry/src/client/index.ts packages/registry/src/index.ts packages/registry/test/remote-client.test.ts packages/registry/test/client.test.ts packages/cli/src/commands/search.ts packages/cli/src/commands/index.ts packages/cli/src/commands/info.ts packages/cli/src/commands/project-context.ts packages/cli/src/installation/planner.ts packages/cli/src/installation/source-installer.ts packages/cli/src/commands/add.ts packages/cli/src/commands/update.ts packages/cli/test/cli.test.ts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/registry/src/client/remote.ts packages/registry/src/client/index.ts packages/registry/src/index.ts packages/registry/test/remote-client.test.ts packages/registry/test/client.test.ts packages/cli/src/commands/search.ts packages/cli/src/commands/index.ts packages/cli/src/commands/info.ts packages/cli/src/commands/project-context.ts packages/cli/src/installation/planner.ts packages/cli/src/installation/source-installer.ts packages/cli/src/commands/add.ts packages/cli/src/commands/update.ts packages/cli/test/cli.test.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "style: format hosted registry client implementation"
-            git push origin HEAD:dev
-          fi
 
       - name: Check formatting
         run: pnpm format:check
