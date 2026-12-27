@@ -618,6 +618,162 @@ describe('DependencyResolver', () => {
       });
     });
 
+    it('backtracks to a version satisfying constraints from every dependency path', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: {
+          registry: [
+            { id: 'blocks/left', version: '^1.0.0' },
+            { id: 'blocks/right', version: '^1.0.0' },
+          ],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const left = createAssetManifest({
+        id: 'blocks/left',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: { registry: [{ id: 'logic/shared', version: '<1.8.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const right = createAssetManifest({
+        id: 'blocks/right',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: { registry: [{ id: 'logic/shared', version: '>=1.6.0 <2.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const shared = createAssetManifest({
+        id: 'logic/shared',
+        category: 'logic',
+        version: '1.7.9',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const manifests: Record<string, AssetManifest> = {
+        'blocks/root@1.0.0': root,
+        'blocks/left@1.0.0': left,
+        'blocks/right@1.0.0': right,
+        'logic/shared@1.7.9': shared,
+      };
+      const loaded: string[] = [];
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          loaded.push(`${id}@${version ?? 'latest'}`);
+          return manifests[`${id}@${version ?? 'latest'}`];
+        },
+        {
+          listVersions: async (id) => {
+            if (id === 'logic/shared') return ['1.9.0', '1.7.9', '1.5.0'];
+            return ['1.0.0'];
+          },
+        },
+      );
+
+      const graph = await resolver.resolveAssetGraph('blocks/root', '1.0.0');
+
+      expect(graph.nodes).toContainEqual({ id: 'logic/shared', version: '1.7.9' });
+      expect(graph.edges).toContainEqual({
+        from: 'blocks/left',
+        to: 'logic/shared',
+        versionConstraint: '<1.8.0',
+      });
+      expect(graph.edges).toContainEqual({
+        from: 'blocks/right',
+        to: 'logic/shared',
+        versionConstraint: '>=1.6.0 <2.0.0',
+      });
+      expect(loaded).toContain('logic/shared@1.7.9');
+    });
+
+    it('rejects a graph when dependency paths have no common published version', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: {
+          registry: [
+            { id: 'blocks/left', version: '^1.0.0' },
+            { id: 'blocks/right', version: '^1.0.0' },
+          ],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const left = createAssetManifest({
+        id: 'blocks/left',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: { registry: [{ id: 'logic/shared', version: '^1.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const right = createAssetManifest({
+        id: 'blocks/right',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: { registry: [{ id: 'logic/shared', version: '^2.0.0' }] },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const manifests: Record<string, AssetManifest> = {
+        'blocks/root@1.0.0': root,
+        'blocks/left@1.0.0': left,
+        'blocks/right@1.0.0': right,
+      };
+      const resolver = new DependencyResolver(
+        async (id, version) => manifests[`${id}@${version ?? 'latest'}`],
+        {
+          listVersions: async (id) => {
+            if (id === 'logic/shared') return ['2.0.0', '1.5.0'];
+            return ['1.0.0'];
+          },
+        },
+      );
+
+      await expect(resolver.resolveAssetGraph('blocks/root', '1.0.0')).rejects.toMatchObject({
+        code: 'VERSION_CONFLICT',
+      });
+    });
+
+    it('includes dependencies declared by the selected installation mode', async () => {
+      const root = createAssetManifest({
+        id: 'blocks/root',
+        category: 'blocks',
+        version: '1.0.0',
+        dependencies: { registry: [] },
+        installation: {
+          modes: [
+            {
+              mode: 'source',
+              dependencies: { registry: [{ id: 'logic/source-only', version: '^1.0.0' }] },
+            },
+          ],
+        },
+      });
+      const dependency = createAssetManifest({
+        id: 'logic/source-only',
+        category: 'logic',
+        version: '1.2.0',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        async (id, version) => {
+          if (id === 'blocks/root' && version === '1.0.0') return root;
+          if (id === 'logic/source-only' && version === '1.2.0') return dependency;
+          return undefined;
+        },
+        { listVersions: async (id) => (id === 'logic/source-only' ? ['1.2.0'] : []) },
+      );
+
+      const graph = await resolver.resolveAssetGraph('blocks/root', '1.0.0');
+
+      expect(graph.nodes).toContainEqual({ id: 'logic/source-only', version: '1.2.0' });
+      expect(graph.edges).toContainEqual({
+        from: 'blocks/root',
+        to: 'logic/source-only',
+        versionConstraint: '^1.0.0',
+      });
+    });
+
     it('uses the root version only for the root and each nested range for its own dependency', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
