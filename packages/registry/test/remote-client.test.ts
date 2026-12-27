@@ -194,6 +194,34 @@ describe('RemoteRegistryClient', () => {
     });
   });
 
+  it('returns null for an absent unqualified public asset', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ assets: [], nextCursor: null })));
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.getAsset('blocks/missing')).resolves.toBeNull();
+  });
+
+  it('rejects a publication whose aggregate digest does not match its manifest', async () => {
+    const source = 'export const AgentChat = () => null;\\n';
+    const publication = publicationFixture(source);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          publication: {
+            ...publication,
+            manifest: { ...manifest, description: 'tampered metadata' },
+          },
+        }),
+      ),
+    );
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(
+      client.getAssetFile('@mindful/blocks/agent-chat', '1.2.0', 'src/index.tsx'),
+    ).rejects.toMatchObject({ code: 'ARTIFACT_INTEGRITY_FAILED' });
+  });
+
   it('does not fall back to local files when the hosted registry returns not found', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'publication_not_found' }, 404)));
 
