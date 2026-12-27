@@ -40,6 +40,37 @@ function fileRecord(path: string, content: string) {
   };
 }
 
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
+}
+
+function publicationFixture(source: string) {
+  const manifestPath = 'simplify/blocks/agent-chat.json';
+  const files = [fileRecord('src/index.tsx', source)];
+  const artifactSize =
+    Buffer.byteLength(canonicalJson(manifest), 'utf8') + files.reduce((sum, file) => sum + file.size, 0);
+  const artifactIntegrity = `sha256-${createHash('sha256')
+    .update(canonicalJson({
+      manifestPath,
+      manifest,
+      files: files.map(({ path, integrity, size }) => ({ path, integrity, size })),
+    }))
+    .digest('base64')}`;
+  return {
+    assetId: 'blocks/agent-chat',
+    publisher: 'mindful',
+    version: '1.2.0',
+    manifestPath,
+    artifactIntegrity,
+    artifactSize,
+    manifest,
+    files,
+  };
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -112,17 +143,7 @@ describe('RemoteRegistryClient', () => {
   it('loads immutable version files and verifies SHA-256 integrity before returning bytes', async () => {
     const source = 'export const AgentChat = () => null;\n';
     const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({
-        publication: {
-          assetId: 'blocks/agent-chat',
-          publisher: 'mindful',
-          version: '1.2.0',
-          artifactIntegrity: 'sha256-placeholder',
-          artifactSize: Buffer.byteLength(source),
-          manifest,
-          files: [fileRecord('src/index.tsx', source)],
-        },
-      }),
+      jsonResponse({ publication: publicationFixture(source) }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -138,12 +159,7 @@ describe('RemoteRegistryClient', () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse({
         publication: {
-          assetId: 'blocks/agent-chat',
-          publisher: 'mindful',
-          version: '1.2.0',
-          artifactIntegrity: 'sha256-placeholder',
-          artifactSize: 5,
-          manifest,
+          ...publicationFixture('clean'),
           files: [{ ...fileRecord('src/index.tsx', 'clean'), content: 'evil!' }],
         },
       }),
