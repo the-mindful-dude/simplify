@@ -62,7 +62,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function verifyFileIntegrity(file: PublicVersionResponse['publication']['files'][number]): Uint8Array {
+type PublishedFile = NonNullable<PublicVersionResponse['publication']>['files'][number];
+
+function verifyFileIntegrity(file: PublishedFile): Uint8Array {
   const content = Buffer.from(file.content, 'utf8');
   const expected = /^sha256-([A-Za-z0-9+/]{43}=)$/.exec(file.integrity);
   if (!expected || createHash('sha256').update(content).digest('base64') !== expected[1]) {
@@ -296,4 +298,19 @@ export class RemoteRegistryClient extends RegistryClient {
     const assets = await this.searchAssets({ ...(category ? { category } : {}), limit: 50 });
     return status ? assets.filter((asset) => asset.status === status) : assets;
   }
+}
+
+export function createRegistryClient(
+  options: RegistryClientOptions & { readonly token?: string } = {},
+): RegistryClient {
+  const registryRoot = options.registryRoot ?? process.env.SIMPLIFY_REGISTRY_URL;
+  if (registryRoot && /^https?:\/\//i.test(registryRoot)) {
+    return new RemoteRegistryClient({
+      registryRoot,
+      ...(options.token ?? process.env.SIMPLIFY_REGISTRY_TOKEN
+        ? { token: options.token ?? process.env.SIMPLIFY_REGISTRY_TOKEN }
+        : {}),
+    });
+  }
+  return new RegistryClient(registryRoot ? { registryRoot } : {});
 }
