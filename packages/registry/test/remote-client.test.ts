@@ -289,13 +289,19 @@ describe('RemoteRegistryClient', () => {
       .fn()
       .mockResolvedValueOnce(
         jsonResponse({
-          versions: [{ assetId: 'blocks/agent-chat', publisher: 'mindful', version: '2.0.0' }, { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.9.0' }],
+          versions: [
+            { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '2.0.0' },
+            { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.9.0' },
+          ],
           nextCursor: 'next-page',
         }),
       )
       .mockResolvedValueOnce(
         jsonResponse({
-          versions: [{ assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.8.0' }, { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.0.0' }],
+          versions: [
+            { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.8.0' },
+            { assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.0.0' },
+          ],
           nextCursor: null,
         }),
       );
@@ -341,7 +347,10 @@ describe('RemoteRegistryClient', () => {
       vi
         .fn()
         .mockResolvedValue(
-          jsonResponse({ versions: [{ assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.0.0' }], nextCursor: 'repeat' }),
+          jsonResponse({
+            versions: [{ assetId: 'blocks/agent-chat', publisher: 'mindful', version: '1.0.0' }],
+            nextCursor: 'repeat',
+          }),
         ),
     );
 
