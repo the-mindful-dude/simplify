@@ -60,33 +60,3 @@ export const dependencySetSchema = {
     packages: { type: 'array', items: packageDependencySchema },
   },
 } satisfies JsonSchema;
-,
-    },
-    version: { type: 'string', minLength: 1 },
-    optional: { type: 'boolean' },
-    reason: { type: 'string', minLength: 1 },
-  },
-} satisfies JsonSchema;
-
-export const packageDependencySchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['name', 'version', 'kind'],
-  properties: {
-    name: { type: 'string', minLength: 1 },
-    version: { type: 'string', minLength: 1 },
-    kind: {
-      type: 'string',
-      enum: ['runtime', 'peer', 'optional', 'development'],
-    },
-  },
-} satisfies JsonSchema;
-
-export const dependencySetSchema = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    registry: { type: 'array', items: registryDependencySchema },
-    packages: { type: 'array', items: packageDependencySchema },
-  },
-} satisfies JsonSchema;
