@@ -122,7 +122,7 @@ describe('RemoteRegistryClient', () => {
     });
 
     expect(assets).toHaveLength(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toBe(
       'https://registry.example.test/v1/public/assets?q=agent+chat&category=blocks&publisher=mindful&limit=12',
     );
   });
@@ -166,7 +166,7 @@ describe('RemoteRegistryClient', () => {
 
     expect(new TextDecoder().decode(bytes)).toBe(source);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toContain('/versions/1.2.0');
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toContain('/versions/1.2.0');
   });
 
   it('rejects a tampered immutable file before installation can write it', async () => {
@@ -224,6 +224,11 @@ describe('RemoteRegistryClient', () => {
           publication: {
             ...publication,
             manifest: { ...manifest, description: 'tampered metadata' },
+            artifactSize:
+              Buffer.byteLength(
+                canonicalJson({ ...manifest, description: 'tampered metadata' }),
+                'utf8',
+              ) + publication.files.reduce((sum, file) => sum + file.size, 0),
           },
         }),
       ),
@@ -242,9 +247,8 @@ describe('RemoteRegistryClient', () => {
     );
 
     const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
-    await expect(client.getAsset('@mindful/blocks/agent-chat')).rejects.toMatchObject({
-      code: 'ASSET_NOT_FOUND',
-    });
+    await expect(client.getAsset('@mindful/blocks/agent-chat')).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('selects remote transport only for an absolute HTTP(S) registry URL', () => {
