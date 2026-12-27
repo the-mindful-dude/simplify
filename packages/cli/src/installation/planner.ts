@@ -3,6 +3,7 @@ import {
   DependencyResolver,
   type ResolutionResult,
   type InstallationMode,
+  type RegistryClient,
 } from '@simplify-dev/registry';
 import type { AssetManifest, ProjectConfiguration } from '@simplify-dev/schemas';
 import type { ProjectDetectionResult } from '../detection/types.js';
