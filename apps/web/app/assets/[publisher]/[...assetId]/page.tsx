@@ -102,8 +102,9 @@ export default async function AssetDetailPage({
     typeof query.version === 'string' && query.version.length <= 128 ? query.version : undefined;
   const selectedVersion = requestedVersion ?? asset.latestVersion;
   if (
-    (requestedVersion && versionsUnavailable && requestedVersion !== asset.latestVersion) ||
-    (versions.length > 0 && !versions.some((item) => item.version === selectedVersion))
+    requestedVersion &&
+    !versionsUnavailable &&
+    !versions.some((item) => item.version === selectedVersion)
   ) {
     notFound();
   }
