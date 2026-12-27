@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import HomePage from '../app/page';
@@ -19,18 +19,21 @@ describe('public homepage', () => {
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy();
   });
 
-  it('provides a native, keyboard-operable mobile navigation without a decorative sidebar', () => {
+  it('provides keyboard-operable mobile navigation without a decorative sidebar', async () => {
     const { container } = render(<HomePage />);
-    const menu = container.querySelector('details');
+    const trigger = screen.getByRole('button', { name: 'Toggle navigation' });
 
-    expect(menu).not.toBeNull();
-    expect(within(menu as HTMLElement).getByText('Menu')).toBeTruthy();
-    expect(menu?.querySelector('summary')?.getAttribute('aria-label')).toBe('Toggle navigation');
-
-    const mobileNavigation = menu?.querySelector('nav');
-    expect(mobileNavigation?.getAttribute('aria-label')).toBe('Mobile navigation');
-    expect(mobileNavigation?.querySelectorAll('a')).toHaveLength(4);
+    expect(trigger).toBeTruthy();
+    expect(screen.queryByRole('menu')).toBeNull();
     expect(container.querySelector('.visualRail')).toBeNull();
+
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+
+    expect(await screen.findByRole('menu')).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Explore the registry' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'How it works' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Asset types' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Studio sign in' })).toBeTruthy();
   });
 
   it('keeps all primary content sections addressable from the page navigation', () => {
