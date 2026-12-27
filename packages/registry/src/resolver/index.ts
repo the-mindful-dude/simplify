@@ -117,7 +117,7 @@ function satisfies(version: SemVer, range: string): boolean {
   return semver.satisfies(version, range);
 }
 
-function rangeString(range: string | null): string {
+function rangeString(range: string | null | undefined): string {
   return range ?? '*';
 }
 
