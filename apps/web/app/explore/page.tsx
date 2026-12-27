@@ -77,21 +77,33 @@ export default async function ExplorePage({
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand} aria-label="Simplify home">
-            <span className={styles.brandMark}>s</span><span>simplify<span className={styles.brandDot}>.dev</span></span>
+            <span className={styles.brandMark}>s</span>
+            <span>
+              simplify<span className={styles.brandDot}>.dev</span>
+            </span>
           </Link>
           <nav className={styles.nav} aria-label="Main navigation">
-            <Link href="/explore" aria-current="page">Explore</Link>
+            <Link href="/explore" aria-current="page">
+              Explore
+            </Link>
             <Link href="/#how-it-works">How it works</Link>
             <Link href="/#asset-types">Asset types</Link>
           </nav>
-          <Link href="/sign-in" className={styles.signIn}>Studio sign in ↗</Link>
+          <Link href="/sign-in" className={styles.signIn}>
+            Studio sign in ↗
+          </Link>
         </div>
       </header>
 
       <section className={styles.intro}>
         <div className={styles.kicker}>PUBLIC REGISTRY</div>
-        <h1>Find software worth <em>reusing.</em></h1>
-        <p>Explore independently versioned components, functional blocks, logic, integrations and recipes.</p>
+        <h1>
+          Find software worth <em>reusing.</em>
+        </h1>
+        <p>
+          Explore independently versioned components, functional blocks, logic, integrations and
+          recipes.
+        </p>
       </section>
 
       <section className={styles.catalog} aria-labelledby="catalog-title">
@@ -100,31 +112,53 @@ export default async function ExplorePage({
             <div className={styles.kicker}>THE COLLECTION</div>
             <h2 id="catalog-title">Explore assets</h2>
           </div>
-          {page ? <span className={styles.resultCount}>{page.assets.length} assets on this page</span> : null}
+          {page ? (
+            <span className={styles.resultCount}>{page.assets.length} assets on this page</span>
+          ) : null}
         </div>
 
         <form className={styles.filters} action="/explore" method="get">
           <label className={styles.searchField}>
             <span>Search</span>
-            <input type="search" name="q" placeholder="Search by name, publisher or capability" defaultValue={query} maxLength={100} />
+            <input
+              type="search"
+              name="q"
+              placeholder="Search by name, publisher or capability"
+              defaultValue={query}
+              maxLength={100}
+            />
           </label>
           <label className={styles.categoryField}>
             <span>Category</span>
             <select name="category" defaultValue={category ?? ''}>
-              {categories.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              {categories.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className={styles.publisherField}>
             <span>Publisher</span>
-            <input name="publisher" placeholder="Any publisher" defaultValue={publisher} maxLength={256} />
+            <input
+              name="publisher"
+              placeholder="Any publisher"
+              defaultValue={publisher}
+              maxLength={256}
+            />
           </label>
-          <button type="submit">Search <span aria-hidden="true">↗</span></button>
+          <button type="submit">
+            Search <span aria-hidden="true">↗</span>
+          </button>
         </form>
 
         {errorMessage ? (
           <div className={styles.notice} role="alert">
             <span className={styles.noticeMark}>!</span>
-            <div><b>Catalog unavailable</b><p>{errorMessage}</p></div>
+            <div>
+              <b>Catalog unavailable</b>
+              <p>{errorMessage}</p>
+            </div>
           </div>
         ) : null}
 
@@ -145,13 +179,17 @@ export default async function ExplorePage({
                   <p className={styles.description}>{asset.description}</p>
                   <div className={styles.targetList}>
                     {asset.targets.slice(0, 3).map((target) => (
-                      <span key={`${target.language}-${target.framework ?? ''}-${target.platform ?? ''}`}>
+                      <span
+                        key={`${target.language}-${target.framework ?? ''}-${target.platform ?? ''}`}
+                      >
                         {[target.language, target.framework].filter(Boolean).join(' · ')}
                       </span>
                     ))}
                   </div>
                   <div className={styles.cardFooter}>
-                    <span>by <b>{asset.publisher}</b></span>
+                    <span>
+                      by <b>{asset.publisher}</b>
+                    </span>
                     <span className={styles.inspect}>Inspect asset ↗</span>
                   </div>
                 </Link>
@@ -171,13 +209,20 @@ export default async function ExplorePage({
 
         {page?.nextCursor ? (
           <div className={styles.pagination}>
-            <Link href={nextHref}>Load more assets <span aria-hidden="true">↓</span></Link>
+            <Link href={nextHref}>
+              Load more assets <span aria-hidden="true">↓</span>
+            </Link>
           </div>
         ) : null}
       </section>
 
       <footer className={styles.footer}>
-        <Link href="/" className={styles.brand}><span className={styles.brandMark}>s</span><span>simplify<span className={styles.brandDot}>.dev</span></span></Link>
+        <Link href="/" className={styles.brand}>
+          <span className={styles.brandMark}>s</span>
+          <span>
+            simplify<span className={styles.brandDot}>.dev</span>
+          </span>
+        </Link>
         <span>Public discovery. Organization-owned publishing.</span>
       </footer>
     </main>
