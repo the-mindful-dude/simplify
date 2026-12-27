@@ -24,7 +24,40 @@ export const registryDependencySchema = {
   additionalProperties: false,
   required: ['id', 'version'],
   properties: {
-    id: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$' },
+    id: {
+      type: 'string',
+      pattern:
+        '^(?:@(?![^/]*\\.\\.)[a-z0-9](?:[a-z0-9.-]{0,253}[a-z0-9])?\\/)?(ui|blocks|logic|integrations|recipes|templates)\\/[a-z0-9][a-z0-9-]*
+    version: { type: 'string', minLength: 1 },
+    optional: { type: 'boolean' },
+    reason: { type: 'string', minLength: 1 },
+  },
+} satisfies JsonSchema;
+
+export const packageDependencySchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'version', 'kind'],
+  properties: {
+    name: { type: 'string', minLength: 1 },
+    version: { type: 'string', minLength: 1 },
+    kind: {
+      type: 'string',
+      enum: ['runtime', 'peer', 'optional', 'development'],
+    },
+  },
+} satisfies JsonSchema;
+
+export const dependencySetSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    registry: { type: 'array', items: registryDependencySchema },
+    packages: { type: 'array', items: packageDependencySchema },
+  },
+} satisfies JsonSchema;
+,
+    },
     version: { type: 'string', minLength: 1 },
     optional: { type: 'boolean' },
     reason: { type: 'string', minLength: 1 },
