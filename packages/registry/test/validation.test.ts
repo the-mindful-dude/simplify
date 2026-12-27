@@ -87,7 +87,7 @@ describe('asset manifest validation', () => {
 
     expect(result.valid).toBe(false);
     expect(result.issues).toContainEqual(
-      expect.objectContaining({ instancePath: '/dependencies/registry/0/id' }),
+      expect.objectContaining({ path: '/dependencies/registry/0/id', keyword: 'pattern' }),
     );
   });
 
