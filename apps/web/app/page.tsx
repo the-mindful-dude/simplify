@@ -65,32 +65,32 @@ export default function HomePage() {
           <div className={styles.mobileMenu}>
             <DropdownMenu>
               <DropdownMenu.Trigger
-              aria-label="Toggle navigation"
-              className={styles.mobileMenuTrigger}
-            >
-              <span className={styles.mobileMenuLabel}>Menu</span>
-              <span className={styles.menuGlyph} aria-hidden="true">
-                <i />
-                <i />
-              </span>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Content
-              align="end"
-              sideOffset={8}
-              className={styles.mobileMenuContent}
-            >
-              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                <Link href="/explore">Explore the registry</Link>
-              </DropdownMenu.Item>
-              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                <Link href="#how-it-works">How it works</Link>
-              </DropdownMenu.Item>
-              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                <Link href="#asset-types">Asset types</Link>
-              </DropdownMenu.Item>
-              <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                <Link href="/sign-in">Studio sign in</Link>
-              </DropdownMenu.Item>
+                aria-label="Toggle navigation"
+                className={styles.mobileMenuTrigger}
+              >
+                <span className={styles.mobileMenuLabel}>Menu</span>
+                <span className={styles.menuGlyph} aria-hidden="true">
+                  <i />
+                  <i />
+                </span>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={8}
+                className={styles.mobileMenuContent}
+              >
+                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                  <Link href="/explore">Explore the registry</Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                  <Link href="#how-it-works">How it works</Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                  <Link href="#asset-types">Asset types</Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
+                  <Link href="/sign-in">Studio sign in</Link>
+                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu>
           </div>
