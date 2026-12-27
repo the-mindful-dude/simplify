@@ -200,11 +200,11 @@ export class DependencyResolver {
     return manifest;
   }
 
-  private async selectCompatibleVersions(
+  private async selectCompatibleAssets(
     assetIds: readonly string[],
     defaultMode: InstallationMode,
     exactRootVersions: ReadonlyMap<string, string> = new Map(),
-  ): Promise<Map<string, string>> {
+  ): Promise<Map<string, AssetManifest>> {
     interface Requirement {
       readonly id: string;
       readonly constraint?: string;
@@ -361,7 +361,7 @@ export class DependencyResolver {
         { assetIds },
       );
     }
-    return new Map([...result].map(([id, manifest]) => [id, manifest.version]));
+    return result;
   }
 
   async resolve(
@@ -378,7 +378,7 @@ export class DependencyResolver {
     const environmentVariables: EnvironmentVariable[] = [];
     const configurationChanges: ConfigurationChange[] = [];
     const seenFileTargets = new Set<string>();
-    const selectedVersions = await this.selectCompatibleVersions(assetIds, defaultMode);
+    const selectedAssets = await this.selectCompatibleAssets(assetIds, defaultMode);
 
     const visit = async (id: string, constraint?: string): Promise<void> => {
       const existing = visited.get(id);
@@ -405,7 +405,9 @@ export class DependencyResolver {
       }
       visiting.add(id);
       try {
-        const manifest = await this.loadResolvedAsset(id, constraint, selectedVersions.get(id));
+        const manifest =
+          selectedAssets.get(id) ??
+          (await this.loadResolvedAsset(id, constraint, undefined));
         const registryDeps = [...(manifest.dependencies?.registry ?? [])];
         const packageDeps = [...(manifest.dependencies?.packages ?? [])];
 
@@ -466,7 +468,7 @@ export class DependencyResolver {
 
   async resolveAssetGraph(assetId: string, version: string): Promise<DependencyGraph> {
     const defaultMode = this.options.defaultMode ?? 'source';
-    const selectedVersions = await this.selectCompatibleVersions(
+    const selectedAssets = await this.selectCompatibleAssets(
       [assetId],
       defaultMode,
       new Map([[assetId, version]]),
@@ -488,8 +490,9 @@ export class DependencyResolver {
 
       visiting.add(id);
       try {
-        const selectedVersion = selectedVersions.get(id);
-        const manifest = await this.loadResolvedAsset(id, versionConstraint, selectedVersion);
+        const manifest =
+          selectedAssets.get(id) ??
+          (await this.loadResolvedAsset(id, versionConstraint, undefined));
         nodes.push({ id, version: manifest.version });
 
         const mode = selectInstallationMode(manifest, defaultMode);
