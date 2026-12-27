@@ -61,6 +61,7 @@ export interface CreateRequestHandlerOptions {
         | 'getPublicAsset'
         | 'getPublicVersion'
         | 'listPublicVersions'
+          | 'listPublicAssets'
       >
     >;
 }
@@ -236,6 +237,77 @@ export function createRequestHandler(options: CreateRequestHandlerOptions = {}) 
 
     if (url === '/healthz' && request.method === 'GET') {
       sendJson(response, 200, { status: 'ok', service: 'registry-api' });
+      return;
+    }
+
+    const publicCatalogMatch = url?.match(/^\/v1\/public\/assets(?:\?.*)?$/);
+    if (publicCatalogMatch && request.method === 'GET') {
+      try {
+        const query = new URL(url!, 'http://registry-api.local').searchParams;
+        const allowedParameters = new Set(['q', 'category', 'publisher', 'limit', 'cursor']);
+        if ([...query.keys()].some((key) => !allowedParameters.has(key))) {
+          sendJson(response, 400, { error: 'public_catalog_query_invalid' });
+          return;
+        }
+        const values = {
+          q: query.getAll('q'),
+          category: query.getAll('category'),
+          publisher: query.getAll('publisher'),
+          limit: query.getAll('limit'),
+          cursor: query.getAll('cursor'),
+        };
+        if (
+          Object.values(values).some((entries) => entries.length > 1) ||
+          (values.q[0] !== undefined && values.q[0].length > 100) ||
+          (values.publisher[0] !== undefined &&
+            (!values.publisher[0]!.trim() || values.publisher[0]!.length > 256))
+        ) {
+          sendJson(response, 400, { error: 'public_catalog_query_invalid' });
+          return;
+        }
+        const category = values.category[0];
+        const allowedCategories = [
+          'ui',
+          'blocks',
+          'logic',
+          'integrations',
+          'recipes',
+          'templates',
+        ] as const;
+        if (category !== undefined && !allowedCategories.some((item) => item === category)) {
+          sendJson(response, 400, { error: 'public_catalog_query_invalid' });
+          return;
+        }
+        const rawLimit = values.limit[0] ?? '24';
+        if (!/^[1-9][0-9]*$/.test(rawLimit) || Number(rawLimit) > 50) {
+          sendJson(response, 400, { error: 'public_catalog_query_invalid' });
+          return;
+        }
+        const cursor = values.cursor[0] ? decodePublicationCursor(values.cursor[0]) : undefined;
+        if (!publicationStore?.listPublicAssets) {
+          sendJson(response, 503, { error: 'public_catalog_unavailable' });
+          return;
+        }
+
+        const page = await publicationStore.listPublicAssets({
+          ...(values.q[0] ? { query: values.q[0] } : {}),
+          ...(category ? { category } : {}),
+          ...(values.publisher[0] ? { publisher: values.publisher[0] } : {}),
+          limit: Number(rawLimit),
+          ...(cursor ? { cursor } : {}),
+        });
+        response.setHeader('Cache-Control', 'no-store');
+        sendJson(response, 200, {
+          assets: page.items,
+          nextCursor: page.nextCursor ? encodePublicationCursor(page.nextCursor) : null,
+        });
+      } catch (error) {
+        if (error instanceof URIError || error instanceof TypeError) {
+          sendJson(response, 400, { error: 'public_catalog_query_invalid' });
+          return;
+        }
+        sendJson(response, 503, { error: 'public_catalog_unavailable' });
+      }
       return;
     }
 
