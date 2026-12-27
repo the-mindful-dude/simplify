@@ -38,17 +38,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Temporary Explore stylesheet formatter diagnostic
+      - name: Temporary public UI formatter diagnostic
         run: |
-          pnpm exec prettier --write apps/web/styles/explore.module.css
-          git diff --binary -- apps/web/styles/explore.module.css > /tmp/explore-css.patch
-          cat /tmp/explore-css.patch
+          pnpm exec prettier --write apps/web/app/page.tsx apps/web/styles/home.module.css apps/web/styles/explore.module.css apps/web/test/home-page.test.tsx
+          git diff --binary -- apps/web/app/page.tsx apps/web/styles/home.module.css apps/web/styles/explore.module.css apps/web/test/home-page.test.tsx > /tmp/public-ui.patch
+          cat /tmp/public-ui.patch
 
-      - name: Upload Explore stylesheet formatter patch
+      - name: Upload public UI formatter patch
         uses: actions/upload-artifact@v4
         with:
-          name: explore-css-prettier-patch
-          path: /tmp/explore-css.patch
+          name: public-ui-prettier-patch
+          path: /tmp/public-ui.patch
           if-no-files-found: error
           retention-days: 1
 
