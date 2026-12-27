@@ -1572,6 +1572,27 @@
   .signIn {
     display: none;
   }
+  .headerInner {
+    gap: 0.55rem;
+  }
+  .headerActions {
+    gap: 0.45rem;
+  }
+  .mobileMenu > summary {
+    width: 2.55rem;
+    padding-inline: 0;
+  }
+  .mobileMenu > summary > span:first-child {
+    display: none;
+  }
+  .menuGlyph {
+    width: 1.05rem;
+  }
+  .headerCta {
+    gap: 0.45rem;
+    padding-inline: 0.7rem;
+    font-size: 0.68rem;
+  }
   .brandName {
     font-size: 0.92rem;
   }
