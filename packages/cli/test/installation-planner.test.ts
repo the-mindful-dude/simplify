@@ -23,6 +23,7 @@ vi.mock('@simplify-dev/registry', () => {
 
   return {
     RegistryClient: MockRegistryClient,
+    createRegistryClient: () => new MockRegistryClient(),
     DependencyResolver: MockDependencyResolver,
   };
 });
