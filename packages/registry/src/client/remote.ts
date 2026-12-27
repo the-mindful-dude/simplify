@@ -179,7 +179,6 @@ function verifyFileIntegrity(file: PublishedFile): Uint8Array {
 export class RemoteRegistryClient extends RegistryClient {
   private readonly baseUrl: URL;
   private readonly token: string | undefined;
-  private readonly publishers = new Map<string, string>();
   private readonly publications = new Map<
     string,
     Promise<NonNullable<PublicVersionResponse['publication']>>
@@ -308,8 +307,6 @@ export class RemoteRegistryClient extends RegistryClient {
 
   private async resolvePublisher(reference: ParsedAssetReference): Promise<string> {
     if (reference.publisher) return reference.publisher;
-    const cached = this.publishers.get(reference.assetId);
-    if (cached) return cached;
     const matches = await this.searchAssets({ query: reference.assetId, limit: 50 });
     const exact = matches.filter((asset) => asset.id === reference.assetId);
     if (exact.length === 0) {
@@ -325,7 +322,6 @@ export class RemoteRegistryClient extends RegistryClient {
       );
     }
     const publisher = exact[0]!.publisher;
-    this.publishers.set(reference.assetId, publisher);
     return publisher;
   }
 
