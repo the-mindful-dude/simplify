@@ -10,7 +10,9 @@ describe('published Markdown documentation', () => {
   it('renders headings, paragraphs, emphasis, lists and fenced code', () => {
     render(
       <MarkdownDocument
-        content={'## Setup\n\nInstall **the package** first.\n\n- Configure the provider\n- Add `DATABASE_URL`\n\n```ts\nconst ready = true;\n```'}
+        content={
+          '## Setup\n\nInstall **the package** first.\n\n- Configure the provider\n- Add `DATABASE_URL`\n\n```ts\nconst ready = true;\n```'
+        }
       />,
     );
 
@@ -22,7 +24,9 @@ describe('published Markdown documentation', () => {
 
   it('does not interpret raw HTML as markup and only links explicit HTTP URLs', () => {
     const { container } = render(
-      <MarkdownDocument content={'<script>alert(1)</script>\n\n[Docs](https://example.com/docs)'} />,
+      <MarkdownDocument
+        content={'<script>alert(1)</script>\n\n[Docs](https://example.com/docs)'}
+      />,
     );
 
     expect(container.querySelector('script')).toBeNull();
