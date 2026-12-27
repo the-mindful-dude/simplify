@@ -38,6 +38,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Temporary homepage stylesheet formatter diagnostic
+        run: |
+          pnpm exec prettier --write apps/web/styles/home.module.css
+          git diff --binary -- apps/web/styles/home.module.css > /tmp/homepage-css.patch
+          cat /tmp/homepage-css.patch
+
+      - name: Upload homepage stylesheet formatter patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepage-css-prettier-patch
+          path: /tmp/homepage-css.patch
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Check formatting
         run: pnpm format:check
 
