@@ -61,7 +61,7 @@ export interface CreateRequestHandlerOptions {
         | 'getPublicAsset'
         | 'getPublicVersion'
         | 'listPublicVersions'
-          | 'listPublicAssets'
+        | 'listPublicAssets'
       >
     >;
 }
