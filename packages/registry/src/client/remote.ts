@@ -48,7 +48,11 @@ interface PublicCatalogResponse {
 }
 
 interface PublicVersionListResponse {
-  readonly versions?: readonly { readonly version: string }[];
+  readonly versions?: readonly {
+    readonly assetId: string;
+    readonly publisher: string;
+    readonly version: string;
+  }[];
   readonly nextCursor?: string | null;
 }
 
@@ -420,6 +424,8 @@ export class RemoteRegistryClient extends RegistryClient {
       for (const entry of page.versions) {
         if (
           !entry ||
+          entry.assetId !== reference.assetId ||
+          entry.publisher !== publisher ||
           typeof entry.version !== 'string' ||
           !/^[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?(?:[+][0-9A-Za-z.-]+)?$/.test(
             entry.version,
