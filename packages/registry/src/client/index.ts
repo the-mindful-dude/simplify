@@ -251,6 +251,11 @@ export class RegistryClient {
     return [...index.libraries];
   }
 
+  async listAssetVersions(assetId: string): Promise<string[]> {
+    const asset = await this.getAsset(assetId);
+    return asset ? [asset.version] : [];
+  }
+
   async getAssetFile(assetId: string, version: string, sourcePath: string): Promise<Uint8Array> {
     return this.readBytes(this.assetFilePath(assetId, version, sourcePath));
   }
