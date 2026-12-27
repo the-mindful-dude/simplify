@@ -176,21 +176,55 @@ export default function HomePage() {
           </p>
         </div>
         <div className={styles.steps}>
-          <article className={styles.stepCard}><span className={styles.stepIndex}>01 / DISCOVER</span><div className={styles.stepSymbol}>⌕</div><h3>Find the right building block</h3><p>Search public assets by capability, category, publisher and supported target.</p><span className={styles.stepArrow}>↗</span></article>
-          <article className={styles.stepCard}><span className={styles.stepIndex}>02 / INSPECT</span><div className={styles.stepSymbol}>⌗</div><h3>Understand what you are adding</h3><p>Review implementations, dependencies, documentation, source and version details.</p><span className={styles.stepArrow}>↗</span></article>
-          <article className={styles.stepCard}><span className={styles.stepIndex}>03 / INSTALL</span><div className={styles.stepSymbol}>↳</div><h3>Bring it into your project</h3><p>Resolve dependencies and apply a reviewable plan with integrity and file protections.</p><span className={styles.stepArrow}>↗</span></article>
+          <article className={styles.stepCard}>
+            <span className={styles.stepIndex}>01 / DISCOVER</span>
+            <div className={styles.stepSymbol}>⌕</div>
+            <h3>Find the right building block</h3>
+            <p>Search public assets by capability, category, publisher and supported target.</p>
+            <span className={styles.stepArrow}>↗</span>
+          </article>
+          <article className={styles.stepCard}>
+            <span className={styles.stepIndex}>02 / INSPECT</span>
+            <div className={styles.stepSymbol}>⌗</div>
+            <h3>Understand what you are adding</h3>
+            <p>Review implementations, dependencies, documentation, source and version details.</p>
+            <span className={styles.stepArrow}>↗</span>
+          </article>
+          <article className={styles.stepCard}>
+            <span className={styles.stepIndex}>03 / INSTALL</span>
+            <div className={styles.stepSymbol}>↳</div>
+            <h3>Bring it into your project</h3>
+            <p>
+              Resolve dependencies and apply a reviewable plan with integrity and file protections.
+            </p>
+            <span className={styles.stepArrow}>↗</span>
+          </article>
         </div>
       </section>
 
       <section className={styles.categorySection} id="asset-types">
         <div className={styles.categoryHeading}>
-          <div><div className={styles.sectionKicker}>MORE THAN A COMPONENT LIBRARY</div><h2>Build at the level your work needs.</h2></div>
-          <Link href="/explore" className={styles.textLink}>Explore all assets <span aria-hidden="true">↗</span></Link>
+          <div>
+            <div className={styles.sectionKicker}>MORE THAN A COMPONENT LIBRARY</div>
+            <h2>Build at the level your work needs.</h2>
+          </div>
+          <Link href="/explore" className={styles.textLink}>
+            Explore all assets <span aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={styles.categoryGrid}>
           {categories.map((category) => (
-            <Link key={category.id} href={'/explore?category=' + category.id} className={styles.categoryCard}>
-              <span className={styles.categoryCount}>{category.count}</span><h3>{category.title}</h3><p>{category.description}</p><span className={styles.categoryArrow} aria-hidden="true">↗</span>
+            <Link
+              key={category.id}
+              href={'/explore?category=' + category.id}
+              className={styles.categoryCard}
+            >
+              <span className={styles.categoryCount}>{category.count}</span>
+              <h3>{category.title}</h3>
+              <p>{category.description}</p>
+              <span className={styles.categoryArrow} aria-hidden="true">
+                ↗
+              </span>
             </Link>
           ))}
         </div>
@@ -199,18 +233,47 @@ export default function HomePage() {
       <section className={styles.recipeSection}>
         <div className={styles.recipeCopy}>
           <div className={styles.sectionKicker}>COMPOSABLE BY DESIGN</div>
-          <h2>A complete capability is a <em>composition</em>.</h2>
-          <p>Recipes connect assets that remain independently reusable. A feature can combine an interface, behavior and integrations without copying their implementations into one opaque bundle.</p>
-          <Link href="/explore?category=recipes" className={styles.textLink}>Explore recipes <span aria-hidden="true">↗</span></Link>
+          <h2>
+            A complete capability is a <em>composition</em>.
+          </h2>
+          <p>
+            Recipes connect assets that remain independently reusable. A feature can combine an
+            interface, behavior and integrations without copying their implementations into one
+            opaque bundle.
+          </p>
+          <Link href="/explore?category=recipes" className={styles.textLink}>
+            Explore recipes <span aria-hidden="true">↗</span>
+          </Link>
         </div>
-        <div className={styles.recipeDiagram} aria-label="A recipe composing interface, logic and integration assets">
-          <div className={styles.recipeCore}><span className={styles.recipeCoreIcon}>◈</span><b>Agent workflow</b><small>RECIPE</small></div>
-          <div className={styles.recipeBranches}>
-            <div><span>◫</span><b>Chat interface</b><small>UI block</small></div>
-            <div><span>⌘</span><b>Durable logic</b><small>Behavior</small></div>
-            <div><span>↗</span><b>Model adapter</b><small>Integration</small></div>
+        <div
+          className={styles.recipeDiagram}
+          aria-label="A recipe composing interface, logic and integration assets"
+        >
+          <div className={styles.recipeCore}>
+            <span className={styles.recipeCoreIcon}>◈</span>
+            <b>Agent workflow</b>
+            <small>RECIPE</small>
           </div>
-          <div className={styles.diagramCaption}>ONE INSTALL PLAN <i /> THREE INDEPENDENT ASSETS</div>
+          <div className={styles.recipeBranches}>
+            <div>
+              <span>◫</span>
+              <b>Chat interface</b>
+              <small>UI block</small>
+            </div>
+            <div>
+              <span>⌘</span>
+              <b>Durable logic</b>
+              <small>Behavior</small>
+            </div>
+            <div>
+              <span>↗</span>
+              <b>Model adapter</b>
+              <small>Integration</small>
+            </div>
+          </div>
+          <div className={styles.diagramCaption}>
+            ONE INSTALL PLAN <i /> THREE INDEPENDENT ASSETS
+          </div>
         </div>
       </section>
 
@@ -219,12 +282,30 @@ export default function HomePage() {
           <div className={styles.sourceText}>
             <div className={styles.sectionKicker}>YOUR SOURCE. YOUR WORKFLOW.</div>
             <h2>GitHub stays yours. Simplify makes the result reusable.</h2>
-            <p>Develop and maintain source in your repositories. Select an exact revision when you publish. Simplify validates declared manifests, preserves immutable versions and serves the selected artifacts.</p>
+            <p>
+              Develop and maintain source in your repositories. Select an exact revision when you
+              publish. Simplify validates declared manifests, preserves immutable versions and
+              serves the selected artifacts.
+            </p>
           </div>
           <div className={styles.sourceFlow}>
-            <div><span>01</span><b>GitHub repository</b><small>Source of truth</small></div><i>→</i>
-            <div><span>02</span><b>Published version</b><small>Immutable artifact</small></div><i>→</i>
-            <div><span>03</span><b>Your project</b><small>Safe installation</small></div>
+            <div>
+              <span>01</span>
+              <b>GitHub repository</b>
+              <small>Source of truth</small>
+            </div>
+            <i>→</i>
+            <div>
+              <span>02</span>
+              <b>Published version</b>
+              <small>Immutable artifact</small>
+            </div>
+            <i>→</i>
+            <div>
+              <span>03</span>
+              <b>Your project</b>
+              <small>Safe installation</small>
+            </div>
           </div>
         </div>
       </section>
@@ -232,15 +313,30 @@ export default function HomePage() {
       <section className={styles.finalCta}>
         <div className={styles.ctaGlow} aria-hidden="true" />
         <div className={styles.sectionKicker}>MAKE THE NEXT BUILD COUNT</div>
-        <h2>Spend your time building what is <em>new</em>.</h2>
+        <h2>
+          Spend your time building what is <em>new</em>.
+        </h2>
         <p>Start with software that is already documented, inspectable and ready to compose.</p>
-        <Link href="/explore" className={styles.primaryButton}>Explore the registry <span aria-hidden="true">↗</span></Link>
+        <Link href="/explore" className={styles.primaryButton}>
+          Explore the registry <span aria-hidden="true">↗</span>
+        </Link>
       </section>
 
       <footer className={styles.footer}>
-        <Link href="/" className={styles.brand}><span className={styles.brandMark} aria-hidden="true">s</span><span className={styles.brandName}>simplify<span>.dev</span></span></Link>
+        <Link href="/" className={styles.brand}>
+          <span className={styles.brandMark} aria-hidden="true">
+            s
+          </span>
+          <span className={styles.brandName}>
+            simplify<span>.dev</span>
+          </span>
+        </Link>
         <p>Reusable software, with the details left in.</p>
-        <div className={styles.footerLinks}><Link href="/explore">Explore</Link><Link href="/sign-in">Studio sign in</Link><a href="#top">Back to top ↑</a></div>
+        <div className={styles.footerLinks}>
+          <Link href="/explore">Explore</Link>
+          <Link href="/sign-in">Studio sign in</Link>
+          <a href="#top">Back to top ↑</a>
+        </div>
         <span className={styles.copyright}>© {new Date().getFullYear()} Simplify</span>
       </footer>
     </main>
