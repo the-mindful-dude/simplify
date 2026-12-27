@@ -477,7 +477,7 @@ export class DependencyResolver {
       let candidates: Array<string | undefined>;
       if (requirement.exactVersion) {
         candidates = [requirement.exactVersion];
-      } else if (this.options.listVersions) {
+      } else if (this.options.listVersions && requirement.constraint) {
         const available = await this.options.listVersions(requirement.id);
         const range = requirement.constraint ? parseRange(requirement.constraint) : null;
         if (requirement.constraint && !range) {
@@ -511,6 +511,7 @@ export class DependencyResolver {
       }
 
       let lastError: unknown;
+      let loadedCandidate = false;
       for (const candidate of candidates) {
         attempts += 1;
         try {
@@ -519,6 +520,7 @@ export class DependencyResolver {
             requirement.constraint,
             candidate,
           );
+          loadedCandidate = true;
           const nextAssignments = new Map(assignments).set(requirement.id, manifest);
           const mode = selectInstallationMode(manifest, defaultMode);
           const dependencies = [
@@ -540,7 +542,7 @@ export class DependencyResolver {
         }
       }
 
-      if (lastError instanceof Error) throw lastError;
+      if (!loadedCandidate && lastError instanceof Error) throw lastError;
       return null;
     };
 
