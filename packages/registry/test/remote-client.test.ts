@@ -237,6 +237,45 @@ describe('RemoteRegistryClient', () => {
     });
   });
 
+  it('rechecks unqualified publisher ambiguity instead of reusing stale resolution', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          assets: [{ id: 'blocks/agent-chat', publisher: 'mindful' }],
+          nextCursor: null,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          asset: {
+            assetId: 'blocks/agent-chat',
+            publisher: 'mindful',
+            latestVersion: '1.2.0',
+            manifest,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          assets: [
+            { id: 'blocks/agent-chat', publisher: 'mindful' },
+            { id: 'blocks/agent-chat', publisher: 'another-publisher' },
+          ],
+          nextCursor: null,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.getAsset('blocks/agent-chat')).resolves.toMatchObject({
+      publisher: 'mindful',
+    });
+    await expect(client.getAsset('blocks/agent-chat')).rejects.toMatchObject({
+      code: 'AMBIGUOUS_ASSET_REFERENCE',
+    });
+  });
+
   it('returns null for an absent unqualified public asset', async () => {
     vi.stubGlobal(
       'fetch',
