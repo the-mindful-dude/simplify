@@ -84,6 +84,7 @@ async function analyzeUpdate(
         mode: record.mode,
         dryRun: true,
         cwd: project.cwd,
+        client,
       },
       project.config,
       project.detection,
@@ -347,6 +348,7 @@ export const updateCommand: Command = {
           ? { packageManager: project.config.packageManager }
           : {}),
         ...(registryRoot !== undefined ? { registryRoot } : {}),
+        client,
       });
 
       for (const file of analysis.removedFiles) {
