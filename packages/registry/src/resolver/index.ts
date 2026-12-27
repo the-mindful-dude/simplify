@@ -179,6 +179,26 @@ export class DependencyResolver {
         { assetId: id, version: selectedVersion },
       );
     }
+    const qualifiedReference = /^@([^/]+)\/(.+)$/.exec(id);
+    const expectedAssetId = qualifiedReference?.[2] ?? id;
+    const expectedPublisher = qualifiedReference?.[1];
+    if (
+      manifest.id !== expectedAssetId ||
+      (expectedPublisher !== undefined &&
+        manifest.publisher.toLocaleLowerCase() !== expectedPublisher.toLocaleLowerCase())
+    ) {
+      throw new ResolutionError(
+        'ASSET_IDENTITY_MISMATCH',
+        `Registry returned "${manifest.publisher}/${manifest.id}" for requested asset "${id}".`,
+        {
+          requestedReference: id,
+          expectedAssetId,
+          expectedPublisher,
+          actualAssetId: manifest.id,
+          actualPublisher: manifest.publisher,
+        },
+      );
+    }
     if (constraint) {
       const parsed = parseRange(constraint);
       const actual = parseVersion(manifest.version);
