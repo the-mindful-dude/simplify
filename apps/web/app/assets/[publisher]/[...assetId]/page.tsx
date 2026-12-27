@@ -2,7 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { getPublicAsset, PublicRegistryError } from '../../../../lib/public-registry';
+import { CopyCommand } from '../../../../components/copy-command';
+import { MarkdownDocument } from '../../../../components/markdown-document';
+import {
+  getPublicAsset,
+  getPublicVersion,
+  getPublicVersions,
+  PublicRegistryError,
+} from '../../../../lib/public-registry';
 import styles from '../../../../styles/asset-detail.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -46,10 +53,12 @@ export async function generateMetadata({
 
 export default async function AssetDetailPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ publisher: string; assetId: string[] }>;
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { publisher, assetId } = await params;
+  const [{ publisher, assetId }, query] = await Promise.all([params, searchParams]);
   let asset;
   try {
     asset = await getPublicAsset(publisher, assetId.join('/'));
@@ -81,7 +90,34 @@ export default async function AssetDetailPage({
     );
   }
 
-  const manifest = record(asset.manifest);
+  let versions: Awaited<ReturnType<typeof getPublicVersions>> = [];
+  let versionsUnavailable = false;
+  try {
+    versions = await getPublicVersions(publisher, asset.assetId);
+  } catch {
+    versionsUnavailable = true;
+  }
+
+  const requestedVersion =
+    typeof query.version === 'string' && query.version.length <= 128 ? query.version : undefined;
+  const selectedVersion = requestedVersion ?? asset.latestVersion;
+  if (
+    (requestedVersion && versionsUnavailable && requestedVersion !== asset.latestVersion) ||
+    (versions.length > 0 && !versions.some((item) => item.version === selectedVersion))
+  ) {
+    notFound();
+  }
+
+  let publication: Awaited<ReturnType<typeof getPublicVersion>> | undefined;
+  let versionUnavailable = false;
+  try {
+    publication = await getPublicVersion(publisher, asset.assetId, selectedVersion);
+  } catch (error) {
+    if (error instanceof PublicRegistryError && error.code === 'not_found') notFound();
+    versionUnavailable = true;
+  }
+
+  const manifest = publication?.manifest ?? record(asset.manifest);
   if (!manifest) notFound();
 
   const name = valueText(manifest.name) ?? asset.assetId;
@@ -99,6 +135,23 @@ export default async function AssetDetailPage({
     ? documentation.examples.filter((item): item is string => typeof item === 'string')
     : [];
   const changelogPath = valueText(documentation?.changelog);
+  const publishedFiles = new Map(publication?.files.map((file) => [file.path, file.content]) ?? []);
+  const readmeContent = readmePath ? publishedFiles.get(readmePath) : undefined;
+  const changelogContent = changelogPath ? publishedFiles.get(changelogPath) : undefined;
+  const exampleFiles = examplePaths.flatMap((path) => {
+    const content = publishedFiles.get(path);
+    return content === undefined ? [] : [{ path, content }];
+  });
+  const preview = record(manifest.preview);
+  const previewType = valueText(preview?.type);
+  const previewEntry = valueText(preview?.entry) ?? valueText(preview?.path);
+  const previewScenarios = Array.isArray(preview?.scenarios)
+    ? preview.scenarios.flatMap((scenario) => {
+        const value = record(scenario);
+        const title = valueText(value?.title) ?? valueText(value?.name);
+        return title ? [title] : [];
+      })
+    : [];
   const dependencies = record(manifest.dependencies);
   const registryDependencies = Array.isArray(dependencies?.registry) ? dependencies.registry : [];
   const packageDependencies = Array.isArray(dependencies?.packages) ? dependencies.packages : [];
@@ -147,10 +200,10 @@ export default async function AssetDetailPage({
           </div>
         </div>
         <aside className={styles.releaseCard} aria-label="Latest published version">
-          <div className={styles.releaseKicker}>LATEST RELEASE</div>
-          <div className={styles.releaseVersion}>v{asset.latestVersion}</div>
+          <div className={styles.releaseKicker}>{selectedVersion === asset.latestVersion ? "LATEST RELEASE" : "PUBLISHED VERSION"}</div>
+          <div className={styles.releaseVersion}>v{selectedVersion}</div>
           <div className={styles.releaseDate}>
-            {new Date(asset.publishedAt).toLocaleDateString('en', {
+            {new Date(publication?.publishedAt ?? asset.publishedAt).toLocaleDateString('en', {
               year: 'numeric',
               month: 'long',
               day: 'numeric',
@@ -165,11 +218,11 @@ export default async function AssetDetailPage({
             </div>
             <div>
               <dt>Integrity</dt>
-              <dd title={asset.artifactIntegrity}>{asset.artifactIntegrity.slice(0, 22)}…</dd>
+              <dd title={publication?.artifactIntegrity ?? asset.artifactIntegrity}>{(publication?.artifactIntegrity ?? asset.artifactIntegrity).slice(0, 22)}…</dd>
             </div>
             <div>
               <dt>Artifact size</dt>
-              <dd>{(asset.artifactSize / 1024).toFixed(1)} KB</dd>
+              <dd>{((publication?.artifactSize ?? asset.artifactSize) / 1024).toFixed(1)} KB</dd>
             </div>
           </dl>
         </aside>
@@ -177,6 +230,55 @@ export default async function AssetDetailPage({
 
       <div className={styles.contentGrid}>
         <div className={styles.mainColumn}>
+          {versionUnavailable ? (
+            <section className={styles.panel} role="alert">
+              <h2>Published files are temporarily unavailable.</h2>
+              <p className={styles.muted}>The version metadata is available, but the registry could not return its immutable file payload. Try again shortly.</p>
+            </section>
+          ) : null}
+          <section className={styles.panel} id="documentation">
+            <div className={styles.panelHeading}>
+              <div>
+                <div className={styles.kicker}>DOCUMENTATION</div>
+                <h2>Usage and implementation notes</h2>
+              </div>
+              {readmePath ? <span>{readmePath}</span> : null}
+            </div>
+            {readmeContent ? (
+              <MarkdownDocument content={readmeContent} />
+            ) : (
+              <p className={styles.muted}>
+                {readmePath ? 'The declared README was not included in this published artifact.' : 'No README was declared for this asset.'}
+              </p>
+            )}
+          </section>
+          {exampleFiles.map((example) => (
+            <section className={styles.panel} key={example.path}>
+              <div className={styles.panelHeading}>
+                <div>
+                  <div className={styles.kicker}>EXAMPLE</div>
+                  <h2>{example.path}</h2>
+                </div>
+              </div>
+              <MarkdownDocument content={example.content} />
+            </section>
+          ))}
+          {changelogPath ? (
+            <section className={styles.panel}>
+              <div className={styles.panelHeading}>
+                <div>
+                  <div className={styles.kicker}>CHANGELOG</div>
+                  <h2>Release history notes</h2>
+                </div>
+                <span>{changelogPath}</span>
+              </div>
+              {changelogContent ? (
+                <MarkdownDocument content={changelogContent} />
+              ) : (
+                <p className={styles.muted}>The declared changelog was not included in this artifact.</p>
+              )}
+            </section>
+          ) : null}
           <section className={styles.panel}>
             <div className={styles.panelHeading}>
               <div>
@@ -296,42 +398,53 @@ export default async function AssetDetailPage({
         <aside className={styles.sideColumn}>
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>INSTALLATION</div>
-            <h2>Bring it into your project.</h2>
+            <h2>Inspect this exact release.</h2>
             <p>
-              The registry preserves this exact published version. Remote CLI installation and
-              dependency resolution are still being completed.
+              Remote project installation is not available yet. You can retrieve the immutable
+              release payload and inspect its manifest and declared files from your terminal.
             </p>
-            <div className={styles.commandPlaceholder}>
-              simplify add {asset.publisher}/{asset.assetId}
-            </div>
-            <span className={styles.comingSoon}>CLI installation · In progress</span>
+            <CopyCommand
+              label="Copy immutable release inspection command"
+              value={`curl -fsS "$SIMPLIFY_REGISTRY_URL/v1/public/assets/${encodeURIComponent(asset.publisher)}/${encodeURIComponent(asset.assetId)}/versions/${encodeURIComponent(selectedVersion)}" | jq '.publication'`}
+            />
+            <span className={styles.comingSoon}>Remote CLI installation · Not available yet</span>
           </section>
+          {versions.length > 0 ? (
+            <section className={styles.sidePanel}>
+              <div className={styles.kicker}>RELEASE HISTORY</div>
+              <h2>Published versions</h2>
+              <nav className={styles.versionList} aria-label="Published versions">
+                {versions.map((item) => (
+                  <Link
+                    key={item.version}
+                    href={item.version === asset.latestVersion
+                      ? `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}`
+                      : `/assets/${encodeURIComponent(asset.publisher)}/${asset.assetId.split('/').map(encodeURIComponent).join('/')}?version=${encodeURIComponent(item.version)}`}
+                    aria-current={item.version === selectedVersion ? 'page' : undefined}
+                    className={item.version === selectedVersion ? styles.versionLinkActive : styles.versionLink}
+                  >
+                    <span>v{item.version}</span>
+                    <small>{new Date(item.publishedAt).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}</small>
+                  </Link>
+                ))}
+              </nav>
+              {versionsUnavailable ? <p className={styles.muted}>Version history is temporarily unavailable.</p> : null}
+            </section>
+          ) : null}
           <section className={styles.sidePanel}>
-            <div className={styles.kicker}>DOCUMENTATION</div>
-            <h2>Declared references</h2>
-            <div className={styles.referenceList}>
-              {readmePath ? (
-                <div>
-                  <span>README</span>
-                  <code>{readmePath}</code>
-                </div>
-              ) : null}
-              {changelogPath ? (
-                <div>
-                  <span>CHANGELOG</span>
-                  <code>{changelogPath}</code>
-                </div>
-              ) : null}
-              {examplePaths.map((path) => (
-                <div key={path}>
-                  <span>EXAMPLE</span>
-                  <code>{path}</code>
-                </div>
-              ))}
-              {!readmePath && !changelogPath && examplePaths.length === 0 ? (
-                <p className={styles.muted}>No documentation references were declared.</p>
-              ) : null}
-            </div>
+            <div className={styles.kicker}>PREVIEW</div>
+            <h2>{previewType ? titleCase(previewType) : 'Preview not declared'}</h2>
+            {previewEntry ? <div className={styles.provenance}><span>Version-bound entry</span><code>{previewEntry}</code></div> : null}
+            {previewScenarios.length > 0 ? (
+              <ul className={styles.previewScenarios}>
+                {previewScenarios.map((scenario) => <li key={scenario}>{scenario}</li>)}
+              </ul>
+            ) : null}
+            <p>
+              {previewEntry && publication?.files.some((file) => file.path === previewEntry)
+                ? 'The preview source is included in this immutable release. Isolated preview execution is not enabled yet.'
+                : 'No executable preview is available for this published version.'}
+            </p>
           </section>
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>SOURCE PROVENANCE</div>
@@ -339,9 +452,9 @@ export default async function AssetDetailPage({
             <p>Published source is retained independently of the repository's current state.</p>
             <div className={styles.provenance}>
               <span>Manifest</span>
-              <code>{asset.manifestPath}</code>
+              <code>{publication?.manifestPath ?? asset.manifestPath}</code>
               <span>Version</span>
-              <b>{asset.latestVersion}</b>
+              <b>{selectedVersion}</b>
             </div>
           </section>
         </aside>
