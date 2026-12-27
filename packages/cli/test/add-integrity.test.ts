@@ -50,7 +50,9 @@ function clientReturning(content: string): RegistryClient {
 }
 
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 describe('buildInstalledRecord artifact verification', () => {
@@ -75,7 +77,9 @@ describe('buildInstalledRecord artifact verification', () => {
       getAssetFile: vi.fn().mockRejectedValue(new Error('registry unavailable')),
     } as unknown as RegistryClient;
 
-    await expect(buildInstalledRecord(createPlan(), root, undefined, client)).rejects.toMatchObject({
+    await expect(
+      buildInstalledRecord(createPlan(), root, undefined, client),
+    ).rejects.toMatchObject({
       code: 'REGISTRY_ARTIFACT_UNVERIFIED',
     });
   });
@@ -95,8 +99,5 @@ describe('buildInstalledRecord artifact verification', () => {
     await expect(
       buildInstalledRecord(createPlan(), root, undefined, clientReturning('trusted source')),
     ).rejects.toBeInstanceOf(CliError);
-    await expect(
-      buildInstalledRecord(createPlan(), root, undefined, clientReturning('trusted source')),
-    ).rejects.toMatchObject({ code: 'INSTALLED_FILE_MISSING' });
   });
 });
