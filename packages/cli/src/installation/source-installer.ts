@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { ProjectConfiguration } from '@simplify-dev/schemas';
 import { CONFIG_FILE_NAME, getInstallationPaths, loadConfig } from './config.js';
 import { isSafePath, validateTargetPath } from './path-safety.js';
@@ -901,7 +901,7 @@ export class SourceInstaller {
     const client =
       options.client ??
       this.defaultClient ??
-      new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+      createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
 
     const aliasContext = createAliasContext(cwd, warnings);
     const operations: FileOperation[] = [];
