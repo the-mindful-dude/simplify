@@ -255,7 +255,8 @@ export class HybridInstaller {
       // 1) Source/hybrid file installation
       if (plan.fileChanges.length > 0) {
         const client =
-          providedClient ?? createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+          providedClient ??
+          createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
         const assetVersions = new Map(
           plan.resolvedAssets.map((resolved) => [resolved.id, resolved.version] as const),
         );
