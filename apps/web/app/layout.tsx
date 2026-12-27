@@ -27,9 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <style>{tokenCss}</style>
       </head>
       <body>
-        <AppProviders>
-          {children}
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );
