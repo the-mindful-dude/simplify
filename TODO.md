@@ -190,6 +190,7 @@ Tracking: [#22 — Build separate public discovery and authenticated Studio expe
 - [x] Define public discovery without authentication and a separate authenticated Studio. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [x] Scope the authenticated application shell to `/studio`; keep public routes and sign-in outside the Studio shell. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [x] Implement the standalone public landing page with responsive, token-driven Cocoa styling and reduced-motion-aware interaction. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
+- [x] Remove the decorative hero rail, restore accessible mobile navigation at narrow breakpoints, add progressive viewport-entry motion with reduced-motion fallbacks, and cover homepage navigation/content contracts with component tests. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [x] Implement anonymous API-backed Explore with search, category/publisher filters and cursor pagination. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [x] Implement a public asset detail route over the latest explicitly public immutable version. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
 - [ ] Implement publisher, library and recipe detail pages with complete structured documentation and previews. ([#22](https://github.com/the-mindful-dude/simplify/issues/22))
