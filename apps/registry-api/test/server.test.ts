@@ -1305,6 +1305,81 @@ describe('registry-api HTTP boundary', () => {
     expect(response.body).not.toContain('files');
   });
 
+  it('lists public catalog assets with filters and an opaque keyset cursor', async () => {
+    const nextCursor = {
+      publishedAt: '2026-12-24T11:00:00.000Z',
+      id: 'publication_older',
+    };
+    const listPublicAssets = vi.fn(async () => ({
+      items: [
+        {
+          id: 'ui/button',
+          category: 'ui',
+          name: 'Button',
+          description: 'An accessible button primitive.',
+          version: '1.2.0',
+          publisher: 'acme',
+          status: 'community',
+          targets: [{ language: 'typescript', framework: 'react' }],
+          license: 'MIT',
+          artifactIntegrity: 'sha256-public',
+          artifactSize: 128,
+          publishedAt: '2026-12-24T12:00:00.000Z',
+        },
+      ],
+      nextCursor,
+    }));
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), listPublicAssets },
+    });
+
+    const response = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets?q=button&category=ui&publisher=acme&limit=1',
+    });
+    const body = JSON.parse(response.body) as {
+      assets: readonly { id: string; name: string }[];
+      nextCursor: string;
+    };
+
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(body.assets).toEqual([
+      expect.objectContaining({ id: 'ui/button', name: 'Button', publisher: 'acme' }),
+    ]);
+    expect(JSON.parse(Buffer.from(body.nextCursor, 'base64url').toString('utf8'))).toEqual(
+      nextCursor,
+    );
+    expect(listPublicAssets).toHaveBeenCalledWith({
+      query: 'button',
+      category: 'ui',
+      publisher: 'acme',
+      limit: 1,
+    });
+    expect(response.body).not.toContain('organizationId');
+    expect(response.body).not.toContain('repositoryId');
+  });
+
+  it('rejects malformed public catalog filters before querying persistence', async () => {
+    const listPublicAssets = vi.fn();
+    const port = await startTestServer({
+      publicationStore: { getVersion: vi.fn(), listPublicAssets },
+    });
+
+    const invalidCategory = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets?category=private',
+    });
+    const duplicateLimit = await send(port, {
+      method: 'GET',
+      path: '/v1/public/assets?limit=10&limit=20',
+    });
+
+    expect(invalidCategory.status).toBe(400);
+    expect(duplicateLimit.status).toBe(400);
+    expect(listPublicAssets).not.toHaveBeenCalled();
+  });
+
   it('serves an exact public immutable version without exposing private organization provenance', async () => {
     const publication = {
       id: 'publication_public',
