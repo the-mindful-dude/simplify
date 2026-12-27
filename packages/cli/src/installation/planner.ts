@@ -1,5 +1,5 @@
 import {
-  RegistryClient,
+  createRegistryClient,
   DependencyResolver,
   type ResolutionResult,
   type InstallationMode,
@@ -150,7 +150,7 @@ export async function planInstallation(
   }
 
   const registryRoot = projectConfig.registry?.url;
-  const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+  const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
   const asset = await client.getAsset(assetId, requestedVersion);
   if (asset === null) {
     throw new InstallationPlanError(
