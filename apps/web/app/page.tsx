@@ -57,8 +57,8 @@ export default function HomePage() {
           </Link>
           <nav className={styles.nav} aria-label="Main navigation">
             <Link href="/explore">Explore</Link>
-            <a href="#how-it-works">How it works</a>
-            <a href="#asset-types">Asset types</a>
+            <Link href="#how-it-works">How it works</Link>
+            <Link href="#asset-types">Asset types</Link>
           </nav>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>
@@ -87,9 +87,9 @@ export default function HomePage() {
             <Link href="/explore" className={styles.primaryButton}>
               Explore the registry <span aria-hidden="true">↗</span>
             </Link>
-            <a href="#how-it-works" className={styles.secondaryButton}>
+            <Link href="#how-it-works" className={styles.secondaryButton}>
               See how it works <span aria-hidden="true">↓</span>
-            </a>
+            </Link>
           </div>
           <div className={styles.heroFootnote}>
             <span>Open discovery</span>
@@ -335,7 +335,7 @@ export default function HomePage() {
         <div className={styles.footerLinks}>
           <Link href="/explore">Explore</Link>
           <Link href="/sign-in">Studio sign in</Link>
-          <a href="#top">Back to top ↑</a>
+          <Link href="#top">Back to top ↑</Link>
         </div>
         <span className={styles.copyright}>© {new Date().getFullYear()} Simplify</span>
       </footer>
