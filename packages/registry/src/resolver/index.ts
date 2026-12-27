@@ -408,6 +408,146 @@ export class DependencyResolver {
     return manifest;
   }
 
+  private async selectCompatibleVersions(
+    assetIds: readonly string[],
+    defaultMode: InstallationMode,
+  ): Promise<Map<string, string>> {
+    interface Requirement {
+      readonly id: string;
+      readonly constraint?: string;
+      readonly exactVersion?: string;
+    }
+
+    const maxAssets = 500;
+    const maxAttempts = 5_000;
+    let attempts = 0;
+
+    const search = async (
+      pending: readonly Requirement[],
+      assignments: ReadonlyMap<string, AssetManifest>,
+      expanded: ReadonlySet<string>,
+    ): Promise<Map<string, AssetManifest> | null> => {
+      if (pending.length === 0) {
+        return new Map(assignments);
+      }
+      if (assignments.size > maxAssets || attempts >= maxAttempts) {
+        throw new ResolutionError(
+          'RESOLUTION_LIMIT_EXCEEDED',
+          'Dependency resolution exceeded its safety limit.',
+          { assetLimit: maxAssets, attemptLimit: maxAttempts },
+        );
+      }
+
+      const [requirement, ...remaining] = pending;
+      if (!requirement) return new Map(assignments);
+      const existing = assignments.get(requirement.id);
+      if (existing) {
+        if (requirement.exactVersion && existing.version !== requirement.exactVersion) {
+          return null;
+        }
+        if (requirement.constraint) {
+          const range = parseRange(requirement.constraint);
+          const version = parseVersion(existing.version);
+          if (!range) {
+            throw new ResolutionError(
+              'UNSUPPORTED_VERSION_CONSTRAINT',
+              `Dependency "${requirement.id}" uses unsupported version constraint "${requirement.constraint}".`,
+              { dependencyId: requirement.id, constraint: requirement.constraint },
+            );
+          }
+          if (!version || !satisfies(version, range)) return null;
+        }
+
+        if (expanded.has(requirement.id)) {
+          return search(remaining, assignments, expanded);
+        }
+
+        const mode = selectInstallationMode(existing, defaultMode);
+        const dependencies = [
+          ...(existing.dependencies?.registry ?? []),
+          ...(mode.dependencies?.registry ?? []),
+        ].map((dependency) => ({
+          id: dependency.id,
+          constraint: dependency.version,
+        }));
+        const nextExpanded = new Set(expanded).add(requirement.id);
+        return search([...remaining, ...dependencies], assignments, nextExpanded);
+      }
+
+      let candidates: Array<string | undefined>;
+      if (requirement.exactVersion) {
+        candidates = [requirement.exactVersion];
+      } else if (this.options.listVersions) {
+        const available = await this.options.listVersions(requirement.id);
+        const range = requirement.constraint ? parseRange(requirement.constraint) : null;
+        if (requirement.constraint && !range) {
+          throw new ResolutionError(
+            'UNSUPPORTED_VERSION_CONSTRAINT',
+            `Dependency "${requirement.id}" uses unsupported version constraint "${requirement.constraint}".`,
+            { dependencyId: requirement.id, constraint: requirement.constraint },
+          );
+        }
+        candidates = available
+          .map((version) => ({ version, parsed: parseVersion(version) }))
+          .filter(
+            (entry): entry is { version: string; parsed: SemVer } =>
+              entry.parsed !== null && (!range || satisfies(entry.parsed, range)),
+          )
+          .sort((left, right) => compare(right.parsed, left.parsed))
+          .map((entry) => entry.version);
+        if (candidates.length === 0) {
+          throw new ResolutionError(
+            'VERSION_NOT_FOUND',
+            `No published version of "${requirement.id}" satisfies "${requirement.constraint ?? '*'}".`,
+            {
+              dependencyId: requirement.id,
+              constraint: requirement.constraint ?? '*',
+              availableVersions: available,
+            },
+          );
+        }
+      } else {
+        candidates = [undefined];
+      }
+
+      let lastError: unknown;
+      for (const candidate of candidates) {
+        attempts += 1;
+        try {
+          const manifest = await this.loadResolvedAsset(
+            requirement.id,
+            requirement.constraint,
+            candidate,
+          );
+          const nextAssignments = new Map(assignments).set(requirement.id, manifest);
+          const result = await search(remaining, nextAssignments, expanded);
+          if (result) return result;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      if (lastError instanceof Error) throw lastError;
+      return null;
+    };
+
+    const roots = assetIds.map((id, index) => ({
+      id,
+      ...(index === 0 && this.options.rootVersion
+        ? { exactVersion: this.options.rootVersion }
+        : {}),
+    }));
+    const result = await search(roots, new Map(), new Set());
+    if (!result) {
+      throw new ResolutionError(
+        'VERSION_CONFLICT',
+        'No compatible set of published asset versions satisfies the dependency graph.',
+        { assetIds },
+      );
+    }
+    return new Map([...result].map(([id, manifest]) => [id, manifest.version]));
+  }
+
   async resolve(
     assetIds: string[],
     projectConfig: ProjectConfiguration,
@@ -422,8 +562,9 @@ export class DependencyResolver {
     const environmentVariables: EnvironmentVariable[] = [];
     const configurationChanges: ConfigurationChange[] = [];
     const seenFileTargets = new Set<string>();
+    const selectedVersions = await this.selectCompatibleVersions(assetIds, defaultMode);
 
-    const visit = async (id: string, constraint?: string, root = false): Promise<void> => {
+    const visit = async (id: string, constraint?: string): Promise<void> => {
       const existing = visited.get(id);
       if (existing) {
         if (constraint) {
@@ -448,11 +589,7 @@ export class DependencyResolver {
       }
       visiting.add(id);
       try {
-        const manifest = await this.loadResolvedAsset(
-          id,
-          constraint,
-          root ? this.options.rootVersion : undefined,
-        );
+        const manifest = await this.loadResolvedAsset(id, constraint, selectedVersions.get(id));
         const registryDeps = [...(manifest.dependencies?.registry ?? [])];
         const packageDeps = [...(manifest.dependencies?.packages ?? [])];
 
@@ -493,7 +630,7 @@ export class DependencyResolver {
     };
 
     for (let index = 0; index < assetIds.length; index += 1) {
-      await visit(assetIds[index]!, undefined, index === 0);
+      await visit(assetIds[index]!);
     }
 
     return {
