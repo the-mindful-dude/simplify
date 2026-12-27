@@ -74,11 +74,7 @@ export default function HomePage() {
                   <i />
                 </span>
               </DropdownMenu.Trigger>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={8}
-                className={styles.mobileMenuContent}
-              >
+              <DropdownMenu.Content align="end" sideOffset={8} className={styles.mobileMenuContent}>
                 <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
                   <Link href="/explore">Explore the registry</Link>
                 </DropdownMenu.Item>
