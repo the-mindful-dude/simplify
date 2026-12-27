@@ -6,6 +6,7 @@ import type {
   ProjectConfiguration,
   SetupStep,
 } from '@simplify-dev/schemas';
+import type { RegistryClient } from '@simplify-dev/registry';
 import type { ProjectDetectionResult } from '../detection/types.js';
 
 export type FileConflictStatus =
@@ -43,6 +44,8 @@ export interface PlannerOptions {
   readonly dryRun?: boolean;
   readonly targetPath?: string;
   readonly cwd?: string;
+  /** Reuse the caller's registry session across planning and artifact retrieval. */
+  readonly client?: RegistryClient;
 }
 
 export interface PlanSummary {
