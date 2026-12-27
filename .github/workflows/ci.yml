@@ -41,7 +41,16 @@ jobs:
       - name: Temporary Explore stylesheet formatter diagnostic
         run: |
           pnpm exec prettier --write apps/web/styles/explore.module.css
-          git diff -- apps/web/styles/explore.module.css
+          git diff --binary -- apps/web/styles/explore.module.css > /tmp/explore-css.patch
+          cat /tmp/explore-css.patch
+
+      - name: Upload Explore stylesheet formatter patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: explore-css-prettier-patch
+          path: /tmp/explore-css.patch
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Check formatting
         run: pnpm format:check
