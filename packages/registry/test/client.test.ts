@@ -231,6 +231,16 @@ describe('RegistryClient', () => {
     expect(library).toBeNull();
   });
 
+  it('searches local catalog metadata using the shared search contract', async () => {
+    mockReadFile.mockImplementation((filePath: string) => Promise.resolve(fixtureFor(filePath)));
+
+    const client = new RegistryClient({ registryRoot });
+    const assets = await client.searchAssets({ query: 'calendar', category: 'blocks', limit: 5 });
+
+    expect(assets).toHaveLength(1);
+    expect(assets[0]).toMatchObject({ id: 'blocks/calendar', publisher: 'simplify.dev' });
+  });
+
   it('lists assets filtered by category', async () => {
     mockReadFile.mockImplementation((filePath: string) => Promise.resolve(fixtureFor(filePath)));
 
