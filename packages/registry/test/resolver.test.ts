@@ -714,10 +714,24 @@ describe('DependencyResolver', () => {
         dependencies: { registry: [{ id: 'logic/shared', version: '^2.0.0' }] },
         installation: { modes: [{ mode: 'source' }] },
       });
+      const sharedV1 = createAssetManifest({
+        id: 'logic/shared',
+        category: 'logic',
+        version: '1.5.0',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const sharedV2 = createAssetManifest({
+        id: 'logic/shared',
+        category: 'logic',
+        version: '2.0.0',
+        installation: { modes: [{ mode: 'source' }] },
+      });
       const manifests: Record<string, AssetManifest> = {
         'blocks/root@1.0.0': root,
         'blocks/left@1.0.0': left,
         'blocks/right@1.0.0': right,
+        'logic/shared@1.5.0': sharedV1,
+        'logic/shared@2.0.0': sharedV2,
       };
       const resolver = new DependencyResolver(
         async (id, version) => manifests[`${id}@${version ?? 'latest'}`],
