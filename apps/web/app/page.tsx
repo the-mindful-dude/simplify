@@ -1,12 +1,5 @@
 import Link from 'next/link';
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@simplify-dev/ui';
-
 import styles from '../styles/home.module.css';
 
 const categories = [
@@ -67,34 +60,6 @@ export default function HomePage() {
             <Link href="#how-it-works">How it works</Link>
             <Link href="#asset-types">Asset types</Link>
           </nav>
-          <div className={styles.mobileMenu}>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Toggle navigation"
-                className={styles.mobileMenuTrigger}
-              >
-                <span className={styles.mobileMenuLabel}>Menu</span>
-                <span className={styles.menuGlyph} aria-hidden="true">
-                  <i />
-                  <i />
-                </span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8} className={styles.mobileMenuContent}>
-                <DropdownMenuItem asChild className={styles.mobileMenuItem}>
-                  <Link href="/explore">Explore the registry</Link>
-                </DropdownMenuItem>
-                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                  <Link href="#how-it-works">How it works</Link>
-                </DropdownMenu.Item>
-                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                  <Link href="#asset-types">Asset types</Link>
-                </DropdownMenu.Item>
-                <DropdownMenu.Item asChild className={styles.mobileMenuItem}>
-                  <Link href="/sign-in">Studio sign in</Link>
-                </DropdownMenu.Item>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
           <div className={styles.headerActions}>
             <Link href="/sign-in" className={styles.signIn}>
               Sign in
