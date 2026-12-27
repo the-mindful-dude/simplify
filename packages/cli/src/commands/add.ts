@@ -124,7 +124,12 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
 
   if (plan.installationMode === 'source') {
     if (selected.length > 0) {
-      const installer = new SourceInstaller({ cwd, dryRun, verbose, client: options.client });
+      const installer = new SourceInstaller({
+        cwd,
+        dryRun,
+        verbose,
+        ...(options.client !== undefined ? { client: options.client } : {}),
+      });
       const result = await installer.install({
         assetId: plan.assetId,
         version: plan.version,
@@ -146,6 +151,7 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
       dryRun,
       ...(options.packageManager !== undefined ? { packageManager: options.packageManager } : {}),
       ...(options.registryRoot !== undefined ? { registryRoot: options.registryRoot } : {}),
+      ...(options.client !== undefined ? { client: options.client } : {}),
       includePackages: true,
     });
     return;
@@ -195,6 +201,7 @@ export async function executeInstallationPlan(options: ExecuteInstallationOption
     dryRun,
     ...(options.packageManager !== undefined ? { packageManager: options.packageManager } : {}),
     ...(options.registryRoot !== undefined ? { registryRoot: options.registryRoot } : {}),
+    ...(options.client !== undefined ? { client: options.client } : {}),
     includePackages: false,
   });
 }
