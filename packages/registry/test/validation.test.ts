@@ -102,19 +102,53 @@ describe('asset manifest validation', () => {
         outcome: 'A chat interface with durable conversations.',
         audience: 'Application developers',
         components: [
-          { id: 'blocks/agent-chat', version: '^1.0.0', role: 'interface', order: 0, provides: ['chat-ui'] },
-          { id: 'logic/durable-conversation', version: '^2.0.0', role: 'state', order: 1, requires: ['storage'] },
-          { id: 'integrations/postgresql', version: '^1.0.0', role: 'storage', order: 2, provides: ['storage'] },
+          {
+            id: 'blocks/agent-chat',
+            version: '^1.0.0',
+            role: 'interface',
+            order: 0,
+            provides: ['chat-ui'],
+          },
+          {
+            id: 'logic/durable-conversation',
+            version: '^2.0.0',
+            role: 'state',
+            order: 1,
+            requires: ['storage'],
+          },
+          {
+            id: 'integrations/postgresql',
+            version: '^1.0.0',
+            role: 'storage',
+            order: 2,
+            provides: ['storage'],
+          },
         ],
         bindings: [
-          { capability: 'storage', consumer: 'logic/durable-conversation', provider: 'integrations/postgresql' },
+          {
+            capability: 'storage',
+            consumer: 'logic/durable-conversation',
+            provider: 'integrations/postgresql',
+          },
         ],
         alternatives: [{ capability: 'storage', componentIds: ['integrations/postgresql'] }],
         configuration: [
-          { key: 'DATABASE_URL', description: 'Database connection string.', required: true, secret: true, example: 'postgres://user:password@localhost/app' },
+          {
+            key: 'DATABASE_URL',
+            description: 'Database connection string.',
+            required: true,
+            secret: true,
+            example: 'postgres://user:password@localhost/app',
+          },
         ],
         setup: [
-          { id: 'database', title: 'Configure database', order: 0, kind: 'configuration', description: 'Provide the database connection string.' },
+          {
+            id: 'database',
+            title: 'Configure database',
+            order: 0,
+            kind: 'configuration',
+            description: 'Provide the database connection string.',
+          },
         ],
       },
       recipeDocumentation: {
@@ -147,8 +181,20 @@ describe('asset manifest validation', () => {
         outcome: 'A connected service.',
         audience: 'Developers',
         components: [
-          { id: 'logic/consumer', version: '^1.0.0', role: 'consumer', order: 0, requires: ['storage'] },
-          { id: 'integrations/provider', version: '^1.0.0', role: 'provider', order: 1, provides: ['logging'] },
+          {
+            id: 'logic/consumer',
+            version: '^1.0.0',
+            role: 'consumer',
+            order: 0,
+            requires: ['storage'],
+          },
+          {
+            id: 'integrations/provider',
+            version: '^1.0.0',
+            role: 'provider',
+            order: 1,
+            provides: ['logging'],
+          },
         ],
         bindings: [
           { capability: 'storage', consumer: 'logic/consumer', provider: 'integrations/provider' },
@@ -158,18 +204,26 @@ describe('asset manifest validation', () => {
         setup: [],
       },
       recipeDocumentation: {
-        overview: 'Overview', architecture: 'Architecture', included: 'Included',
-        prerequisites: 'Prerequisites', installation: 'Installation', configuration: 'Configuration',
-        interactions: 'Interactions', usage: 'Usage', customization: 'Customization',
-        replacement: 'Replacement', troubleshooting: 'Troubleshooting', security: 'Security',
+        overview: 'Overview',
+        architecture: 'Architecture',
+        included: 'Included',
+        prerequisites: 'Prerequisites',
+        installation: 'Installation',
+        configuration: 'Configuration',
+        interactions: 'Interactions',
+        usage: 'Usage',
+        customization: 'Customization',
+        replacement: 'Replacement',
+        troubleshooting: 'Troubleshooting',
+        security: 'Security',
         upgrades: 'Upgrades',
       },
     });
 
     expect(result.valid).toBe(false);
-    expect(result.issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ keyword: 'capabilityNotProvided' }),
-    ]));
+    expect(result.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ keyword: 'capabilityNotProvided' })]),
+    );
   });
 
   it('rejects duplicate recipe components and configuration keys', () => {
@@ -178,12 +232,15 @@ describe('asset manifest validation', () => {
       id: 'recipes/duplicates',
       category: 'recipes',
       composition: {
-        purpose: 'Compose a service.', outcome: 'A service.', audience: 'Developers',
+        purpose: 'Compose a service.',
+        outcome: 'A service.',
+        audience: 'Developers',
         components: [
           { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 },
           { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 1 },
         ],
-        bindings: [], alternatives: [],
+        bindings: [],
+        alternatives: [],
         configuration: [
           { key: 'API_TOKEN', description: 'Token.', required: true, secret: true },
           { key: 'API_TOKEN', description: 'Duplicate token.', required: true, secret: true },
@@ -191,23 +248,37 @@ describe('asset manifest validation', () => {
         setup: [],
       },
       recipeDocumentation: {
-        overview: 'Overview', architecture: 'Architecture', included: 'Included',
-        prerequisites: 'Prerequisites', installation: 'Installation', configuration: 'Configuration',
-        interactions: 'Interactions', usage: 'Usage', customization: 'Customization',
-        replacement: 'Replacement', troubleshooting: 'Troubleshooting', security: 'Security',
+        overview: 'Overview',
+        architecture: 'Architecture',
+        included: 'Included',
+        prerequisites: 'Prerequisites',
+        installation: 'Installation',
+        configuration: 'Configuration',
+        interactions: 'Interactions',
+        usage: 'Usage',
+        customization: 'Customization',
+        replacement: 'Replacement',
+        troubleshooting: 'Troubleshooting',
+        security: 'Security',
         upgrades: 'Upgrades',
       },
     });
 
     expect(result.valid).toBe(false);
-    expect(result.issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ keyword: 'duplicateRecipeComponent' }),
-      expect.objectContaining({ keyword: 'duplicateConfigurationKey' }),
-    ]));
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ keyword: 'duplicateRecipeComponent' }),
+        expect.objectContaining({ keyword: 'duplicateConfigurationKey' }),
+      ]),
+    );
   });
 
   it('requires composition and structured documentation for recipe assets', () => {
-    const result = validateAssetManifest({ ...validAsset, id: 'recipes/incomplete', category: 'recipes' });
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/incomplete',
+      category: 'recipes',
+    });
     expect(result.valid).toBe(false);
     expect(result.issues).toContainEqual(expect.objectContaining({ keyword: 'required' }));
   });
@@ -216,9 +287,14 @@ describe('asset manifest validation', () => {
     const result = validateAssetManifest({
       ...validAsset,
       composition: {
-        purpose: 'Not a recipe', outcome: 'Invalid category use', audience: 'Developers',
+        purpose: 'Not a recipe',
+        outcome: 'Invalid category use',
+        audience: 'Developers',
         components: [{ id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 }],
-        bindings: [], alternatives: [], configuration: [], setup: [],
+        bindings: [],
+        alternatives: [],
+        configuration: [],
+        setup: [],
       },
     });
     expect(result.valid).toBe(false);

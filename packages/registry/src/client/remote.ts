@@ -353,9 +353,7 @@ export class RemoteRegistryClient extends RegistryClient {
       const nextCursor = page.nextCursor;
       if (
         nextCursor !== null &&
-        (typeof nextCursor !== 'string' ||
-          nextCursor.length === 0 ||
-          seenCursors.has(nextCursor))
+        (typeof nextCursor !== 'string' || nextCursor.length === 0 || seenCursors.has(nextCursor))
       ) {
         throw new RegistryClientError(
           'Registry returned an invalid or repeated catalog cursor.',
