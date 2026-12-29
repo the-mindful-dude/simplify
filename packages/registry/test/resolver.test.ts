@@ -164,6 +164,42 @@ describe('DependencyResolver', () => {
       );
     });
 
+
+    it('detects cycles that pass through recipe composition components', async () => {
+      const recipe = createAssetManifest({
+        id: 'recipes/cyclic-stack',
+        category: 'recipes',
+        installation: { modes: [{ mode: 'source' }] },
+        composition: {
+          purpose: 'A cyclic test composition.',
+          outcome: 'A cycle must be rejected.',
+          audience: 'Registry maintainers.',
+          components: [
+            { id: 'blocks/bridge', version: '1.0.0', role: 'bridge', order: 0 },
+          ],
+          bindings: [],
+          alternatives: [],
+          configuration: [],
+          setup: [],
+        },
+      });
+      const bridge = createAssetManifest({
+        id: 'blocks/bridge',
+        category: 'blocks',
+        dependencies: {
+          registry: [{ id: 'recipes/cyclic-stack', version: '1.0.0' }],
+        },
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        createLoader({ 'recipes/cyclic-stack': recipe, 'blocks/bridge': bridge }),
+      );
+
+      await expect(resolver.resolve(['recipes/cyclic-stack'], projectConfiguration)).rejects.toMatchObject({
+        code: 'CYCLE_DETECTED',
+      });
+    });
+
     it('does not install optional recipe components unless a binding selects them', async () => {
       const recipe = createAssetManifest({
         id: 'recipes/optional-stack',
