@@ -85,7 +85,7 @@ export interface PublicAssetVersion {
 export class PublicRegistryError extends Error {
   constructor(
     message: string,
-    readonly code: 'unavailable' | 'not_found' | 'invalid_response',
+    readonly code: 'not_configured' | 'unavailable' | 'not_found' | 'invalid_response',
   ) {
     super(message);
     this.name = 'PublicRegistryError';
@@ -97,7 +97,7 @@ function registryApiUrl(path: string): URL {
   if (!configuredValue && process.env.NODE_ENV === 'production') {
     throw new PublicRegistryError(
       'REGISTRY_API_URL must be configured for the production web application.',
-      'unavailable',
+      'not_configured',
     );
   }
   const configured = configuredValue || 'http://127.0.0.1:3002';
