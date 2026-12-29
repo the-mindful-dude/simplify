@@ -20,7 +20,11 @@ export const searchCommand: Command = {
     { name: 'category', type: 'string', description: 'Filter by asset category.' },
     { name: 'publisher', type: 'string', description: 'Filter by publisher.' },
     { name: 'limit', type: 'string', description: 'Number of results on this page (1–50).' },
-    { name: 'cursor', type: 'string', description: 'Opaque cursor returned by the previous search page.' },
+    {
+      name: 'cursor',
+      type: 'string',
+      description: 'Opaque cursor returned by the previous search page.',
+    },
   ],
   handler: async (context) => {
     const query = context.args.join(' ').trim();

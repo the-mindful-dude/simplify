@@ -294,10 +294,7 @@ export class RemoteRegistryClient extends RegistryClient {
       readonly cursor?: string;
     } = {},
   ): Promise<RegistryAssetPage> {
-    if (
-      options.cursor !== undefined &&
-      !/^[A-Za-z0-9_-]{1,2048}$/.test(options.cursor)
-    ) {
+    if (options.cursor !== undefined && !/^[A-Za-z0-9_-]{1,2048}$/.test(options.cursor)) {
       throw new RegistryClientError(
         'Registry catalog cursor is invalid.',
         'REGISTRY_INVALID_RESPONSE',
