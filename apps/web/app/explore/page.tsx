@@ -2,11 +2,8 @@ import Link from 'next/link';
 import { Button, InputField, Select } from '@simplify-dev/ui';
 import type { Metadata } from 'next';
 
-import {
-  getPublicCatalog,
-  PublicRegistryError,
-  type PublicAssetCategory,
-} from '../../lib/public-registry';
+import { getPublicCatalog, PublicRegistryError } from '../../lib/public-registry';
+import { buildExploreHref, EXPLORE_CATEGORIES, parseExploreQuery } from '../../lib/explore-query';
 import styles from '../../styles/explore.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -15,20 +12,6 @@ export const metadata: Metadata = {
   title: 'Explore',
   description: 'Explore public reusable software assets in the Simplify registry.',
 };
-
-const categories: readonly { value: PublicAssetCategory | ''; label: string }[] = [
-  { value: '', label: 'All categories' },
-  { value: 'ui', label: 'UI components' },
-  { value: 'blocks', label: 'Blocks' },
-  { value: 'logic', label: 'Logic' },
-  { value: 'integrations', label: 'Integrations' },
-  { value: 'recipes', label: 'Recipes' },
-  { value: 'templates', label: 'Templates' },
-];
-
-function first(value: string | string[] | undefined): string {
-  return typeof value === 'string' ? value : '';
-}
 
 function catalogErrorMessage(error: unknown): string {
   if (error instanceof PublicRegistryError) {
@@ -44,14 +27,8 @@ export default async function ExplorePage({
 }: {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const query = first(params.q).slice(0, 100);
-  const publisher = first(params.publisher).slice(0, 256);
-  const rawCategory = first(params.category);
-  const category = categories.some((item) => item.value === rawCategory && item.value !== '')
-    ? (rawCategory as PublicAssetCategory)
-    : undefined;
-  const cursor = first(params.cursor);
+  const filters = parseExploreQuery(await searchParams);
+  const { query, publisher, category, cursor } = filters;
   let page;
   let errorMessage: string | undefined;
 
@@ -66,12 +43,9 @@ export default async function ExplorePage({
     errorMessage = catalogErrorMessage(error);
   }
 
-  const nextParams = new URLSearchParams();
-  if (query) nextParams.set('q', query);
-  if (publisher) nextParams.set('publisher', publisher);
-  if (category) nextParams.set('category', category);
-  if (page?.nextCursor) nextParams.set('cursor', page.nextCursor);
-  const nextHref = nextParams.size > 0 ? `/explore?${nextParams.toString()}` : '/explore';
+  const nextHref = page?.nextCursor
+    ? buildExploreHref(filters, page.nextCursor)
+    : '/explore';
 
   return (
     <main id="main" className={styles.page}>
@@ -145,7 +119,7 @@ export default async function ExplorePage({
                 <Select.Icon />
               </Select.Trigger>
               <Select.Content>
-                {categories.map((item) => (
+                {EXPLORE_CATEGORIES.map((item) => (
                   <Select.Item key={item.value || 'all'} value={item.value || 'all'}>
                     {item.label}
                   </Select.Item>
