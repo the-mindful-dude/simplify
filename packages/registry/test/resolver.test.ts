@@ -64,6 +64,146 @@ function createLoader(assets: Record<string, AssetManifest>): AssetManifestLoade
 
 describe('DependencyResolver', () => {
   describe('resolve', () => {
+    it('resolves required recipe components and explicitly bound optional providers', async () => {
+      const recipe = createAssetManifest({
+        id: 'recipes/chat-stack',
+        category: 'recipes',
+        installation: { modes: [{ mode: 'source' }] },
+        composition: {
+          purpose: 'Compose a chat experience.',
+          outcome: 'A chat interface with persistence.',
+          audience: 'Application developers.',
+          components: [
+            {
+              id: 'blocks/chat-ui',
+              version: '^1.0.0',
+              role: 'interface',
+              order: 0,
+              provides: ['chat-ui'],
+            },
+            {
+              id: 'integrations/storage',
+              version: '^2.0.0',
+              role: 'persistence',
+              order: 1,
+              optional: true,
+              provides: ['persistence'],
+            },
+          ],
+          bindings: [
+            {
+              capability: 'persistence',
+              consumer: 'blocks/chat-ui',
+              provider: 'integrations/storage',
+            },
+          ],
+          alternatives: [],
+          configuration: [],
+          setup: [],
+        },
+      });
+      const chat = createAssetManifest({
+        id: 'blocks/chat-ui',
+        category: 'blocks',
+        version: '1.4.0',
+        installation: {
+          modes: [
+            {
+              mode: 'source',
+              files: [{ source: 'src/chat.tsx', target: 'src/components/chat.tsx' }],
+            },
+          ],
+        },
+      });
+      const storage = createAssetManifest({
+        id: 'integrations/storage',
+        category: 'integrations',
+        version: '2.1.0',
+        installation: {
+          modes: [
+            {
+              mode: 'source',
+              files: [{ source: 'src/storage.ts', target: 'src/integrations/storage.ts' }],
+            },
+          ],
+        },
+      });
+      const resolver = new DependencyResolver(
+        createLoader({
+          'recipes/chat-stack': recipe,
+          'blocks/chat-ui': chat,
+          'integrations/storage': storage,
+        }),
+      );
+
+      const result = await resolver.resolve(['recipes/chat-stack'], projectConfiguration);
+      const graph = await resolver.resolveAssetGraph('recipes/chat-stack', '1.0.0');
+
+      expect(result.assets.map((asset) => asset.id)).toEqual([
+        'blocks/chat-ui',
+        'integrations/storage',
+        'recipes/chat-stack',
+      ]);
+      expect(result.fileMappings.map((file) => file.assetId)).toEqual([
+        'blocks/chat-ui',
+        'integrations/storage',
+      ]);
+      expect(graph.edges).toEqual(
+        expect.arrayContaining([
+          {
+            from: 'recipes/chat-stack',
+            to: 'blocks/chat-ui',
+            versionConstraint: '^1.0.0',
+          },
+          {
+            from: 'recipes/chat-stack',
+            to: 'integrations/storage',
+            versionConstraint: '^2.0.0',
+          },
+        ]),
+      );
+    });
+
+    it('does not install optional recipe components unless a binding selects them', async () => {
+      const recipe = createAssetManifest({
+        id: 'recipes/optional-stack',
+        category: 'recipes',
+        installation: { modes: [{ mode: 'source' }] },
+        composition: {
+          purpose: 'Compose an optional adapter.',
+          outcome: 'A base implementation.',
+          audience: 'Application developers.',
+          components: [
+            { id: 'logic/base', version: '1.0.0', role: 'runtime', order: 0 },
+            {
+              id: 'integrations/optional',
+              version: '1.0.0',
+              role: 'adapter',
+              order: 1,
+              optional: true,
+            },
+          ],
+          bindings: [],
+          alternatives: [],
+          configuration: [],
+          setup: [],
+        },
+      });
+      const base = createAssetManifest({
+        id: 'logic/base',
+        category: 'logic',
+        installation: { modes: [{ mode: 'source' }] },
+      });
+      const resolver = new DependencyResolver(
+        createLoader({ 'recipes/optional-stack': recipe, 'logic/base': base }),
+      );
+
+      const result = await resolver.resolve(['recipes/optional-stack'], projectConfiguration);
+
+      expect(result.assets.map((asset) => asset.id)).toContain('logic/base');
+      expect(result.assets.map((asset) => asset.id)).not.toContain('integrations/optional');
+    });
+
     it('selects the newest published version satisfying a dependency range', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
