@@ -21,10 +21,11 @@ export function ExploreFilters({
 
   return (
     <form className={styles.filters} action="/explore" method="get">
-      <input
+      <InputField
         type="hidden"
         name="category"
         value={selectedCategory === 'all' ? '' : selectedCategory}
+        slots={{ root: styles.hiddenField! }}
       />
       <InputField
         label="Search"
