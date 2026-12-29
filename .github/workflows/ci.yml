@@ -39,7 +39,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Apply Prettier to recipe detail files
-        run: pnpm exec prettier --write apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx packages/registry/test/resolver.test.ts packages/registry/test/index.test.ts
+        run: pnpm exec prettier --write apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx packages/registry/test/resolver.test.ts packages/registry/test/index.test.ts registry/recipes/agent-chat-postgres/@1.0.0/asset.json
 
       - name: Commit formatter output
         run: |
@@ -48,7 +48,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx packages/registry/test/resolver.test.ts packages/registry/test/index.test.ts
+          git add apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx packages/registry/test/resolver.test.ts packages/registry/test/index.test.ts registry/recipes/agent-chat-postgres/@1.0.0/asset.json
           git commit -m "style(recipes): apply Prettier formatting"
           git push origin HEAD:dev
 
