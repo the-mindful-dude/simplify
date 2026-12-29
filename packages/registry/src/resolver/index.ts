@@ -653,7 +653,7 @@ function getRegistryDependencies(
   }
 
   const selectedOptionalComponents = new Set(
-    manifest.composition.bindings.flatMap((binding) => [binding.consumer, binding.provider]),
+    manifest.composition.bindings.map((binding) => binding.provider),
   );
   for (const component of manifest.composition.components) {
     if (!component.optional || selectedOptionalComponents.has(component.id)) {

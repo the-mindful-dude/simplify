@@ -232,10 +232,10 @@ function printPlanSummary(plan: InstallationPlan, json: boolean): void {
   info(`  Mode: ${plan.installationMode}`, json);
   if (plan.recipe !== undefined) {
     info(`  Recipe outcome: ${plan.recipe.outcome}`, json);
-    info(
-      `  Composed assets: ${plan.recipe.components.map((component) => `${component.id}@${component.resolvedVersion}`).join(', ')}`,
-      json,
-    );
+    const composedAssets = plan.recipe.components
+      .map((component) => `${component.id}@${component.resolvedVersion}`)
+      .join(', ');
+    info(`  Composed assets: ${composedAssets}`, json);
     if (plan.recipe.configuration.length > 0) {
       info('  Recipe configuration inputs:', json);
       for (const input of plan.recipe.configuration) {
