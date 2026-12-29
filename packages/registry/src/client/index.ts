@@ -36,6 +36,11 @@ export interface RegistryClientOptions {
   readonly registryRoot?: string;
 }
 
+export interface RegistryAssetPage {
+  readonly items: readonly RegistryAssetSummary[];
+  readonly nextCursor: string | null;
+}
+
 export class RegistryClient {
   private readonly artifacts: RegistryArtifactResolver;
 
@@ -198,6 +203,27 @@ export class RegistryClient {
       }
       throw error;
     }
+  }
+
+  async searchAssetsPage(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+      readonly cursor?: string;
+    } = {},
+  ): Promise<RegistryAssetPage> {
+    if (options.cursor) {
+      throw new RegistryClientError(
+        'Cursor pagination is available only with the hosted registry API.',
+        'REGISTRY_PAGINATION_UNAVAILABLE',
+      );
+    }
+    return {
+      items: await this.searchAssets(options),
+      nextCursor: null,
+    };
   }
 
   async searchAssets(
