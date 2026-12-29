@@ -43,7 +43,7 @@ jobs:
           pnpm exec prettier --write packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/cli/test/installation-planner.test.ts packages/cli/test/phase9-operations.test.ts packages/registry/src/client/remote.ts packages/registry/test/validation.test.ts packages/registry/src/recipe-validation.ts schemas/src/recipe.ts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/registry/test/resolver.test.ts packages/registry/src/client/remote.ts packages/registry/test/validation.test.ts schemas/src/recipe.ts
+          git add packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/registry/test/resolver.test.ts packages/registry/src/client/remote.ts packages/registry/test/validation.test.ts packages/registry/src/recipe-validation.ts schemas/src/recipe.ts
           if ! git diff --cached --quiet; then
             git commit -m "style: format remote registry client tests"
             git push origin HEAD:dev
