@@ -1,6 +1,6 @@
 # Recipe Manifest
 
-Status: partially implemented. The common asset schema and registry semantic validator enforce recipe composition structure, component references, capability bindings/alternatives, and structured documentation. External asset resolution, version compatibility, cycle detection and unified installation remain tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
+Status: partially implemented. The common asset schema and registry semantic validator enforce recipe composition structure, component references, capability bindings/alternatives, and structured documentation. The dependency resolver now expands required recipe components and explicitly bound optional providers through the normal version-selection and installation graph. Unified recipe setup/configuration instructions in the final installation plan, lockfile provenance and composed previews remain tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
 
 A recipe is a first-class Simplify asset that documents and coordinates a composition of other independently identifiable assets. It is not just a list of dependencies, a copied source bundle or a separate category of opaque code.
 
@@ -86,4 +86,4 @@ The lockfile records the recipe and the resolved versions of its component asset
 
 ## Implementation boundary
 
-The schema and semantic validator establish a declarative recipe contract. They do not yet constitute a dependency resolver or installer. External asset existence/version checks, target-aware graph resolution, cycle detection, a unified installation plan, lockfile recording and composed previews remain separate implementation stages.
+The schema and semantic validator establish a declarative recipe contract. The shared dependency resolver now loads required component assets, includes optional providers selected by capability bindings, applies normal SemVer compatibility/backtracking, and detects cycles across recipe composition and ordinary dependencies. The resulting asset graph feeds the existing installation resolution result. The installer still needs to expose recipe-specific setup/configuration instructions as part of its reviewable plan, and the lockfile still needs explicit recipe-to-component provenance. Composed previews remain a separate implementation stage.
