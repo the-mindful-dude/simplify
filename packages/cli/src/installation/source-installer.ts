@@ -428,7 +428,16 @@ function createAliasContext(cwd: string, warnings: string[]): AliasContext {
     }
   }
 
-  const configuredPaths = config === null ? null : toConfiguredPaths(config);
+  const configuredPaths = config === null
+    ? {
+        ui: '@/components/ui',
+        blocks: '@/components/blocks',
+        logic: '@/lib',
+        integrations: '@/lib/integrations',
+        hooks: '@/hooks',
+        styles: '@/styles',
+      }
+    : toConfiguredPaths(config);
   const configuredPrefix =
     configuredPaths === null ? undefined : deriveAliasPrefix(Object.values(configuredPaths));
   const tsconfig = discoverTsconfig(cwd, warnings);
