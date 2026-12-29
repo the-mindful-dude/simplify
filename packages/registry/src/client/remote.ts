@@ -350,6 +350,19 @@ export class RemoteRegistryClient extends RegistryClient {
         ...(cursor ? { cursor } : {}),
       });
 
+      const nextCursor = page.nextCursor;
+      if (
+        nextCursor !== null &&
+        (typeof nextCursor !== 'string' ||
+          nextCursor.length === 0 ||
+          seenCursors.has(nextCursor))
+      ) {
+        throw new RegistryClientError(
+          'Registry returned an invalid or repeated catalog cursor.',
+          'REGISTRY_INVALID_RESPONSE',
+        );
+      }
+
       for (const asset of page.items) {
         if (asset.id === assetId) {
           matches.push(asset);
@@ -357,18 +370,7 @@ export class RemoteRegistryClient extends RegistryClient {
         }
       }
 
-      const nextCursor = page.nextCursor;
       if (nextCursor === null) return matches;
-      if (
-        typeof nextCursor !== 'string' ||
-        nextCursor.length === 0 ||
-        seenCursors.has(nextCursor)
-      ) {
-        throw new RegistryClientError(
-          'Registry returned an invalid or repeated catalog cursor.',
-          'REGISTRY_INVALID_RESPONSE',
-        );
-      }
       seenCursors.add(nextCursor);
       cursor = nextCursor;
     }
