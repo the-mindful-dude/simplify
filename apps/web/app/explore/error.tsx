@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Button } from '@simplify-dev/ui';
 import { useEffect } from 'react';
 
 import styles from '../../styles/explore.module.css';
