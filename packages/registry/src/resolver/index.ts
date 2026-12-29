@@ -276,10 +276,7 @@ export class DependencyResolver {
         }
 
         const mode = selectInstallationMode(existing, defaultMode);
-        const dependencies = [
-          ...(existing.dependencies?.registry ?? []),
-          ...(mode.dependencies?.registry ?? []),
-        ].map((dependency) => ({
+        const dependencies = getRegistryDependencies(existing, mode).map((dependency) => ({
           id: dependency.id,
           constraint: dependency.version,
         }));
@@ -343,10 +340,7 @@ export class DependencyResolver {
         loadedCandidate = true;
         const nextAssignments = new Map(assignments).set(requirement.id, manifest);
         const mode = selectInstallationMode(manifest, defaultMode);
-        const dependencies = [
-          ...(manifest.dependencies?.registry ?? []),
-          ...(mode.dependencies?.registry ?? []),
-        ].map((dependency) => ({
+        const dependencies = getRegistryDependencies(manifest, mode).map((dependency) => ({
           id: dependency.id,
           constraint: dependency.version,
         }));
@@ -427,8 +421,12 @@ export class DependencyResolver {
       try {
         const manifest =
           selectedAssets.get(id) ?? (await this.loadResolvedAsset(id, constraint, undefined));
-        const registryDeps = [...(manifest.dependencies?.registry ?? [])];
-        const packageDeps = [...(manifest.dependencies?.packages ?? [])];
+        const mode = selectInstallationMode(manifest, defaultMode);
+        const registryDeps = getRegistryDependencies(manifest, mode);
+        const packageDeps = [
+          ...(manifest.dependencies?.packages ?? []),
+          ...(mode.dependencies?.packages ?? []),
+        ];
 
         for (const dependency of registryDeps) {
           registryDependencies.push(dependency);
@@ -436,15 +434,7 @@ export class DependencyResolver {
         }
         for (const dependency of packageDeps) packageDependencies.push(dependency);
 
-        const mode = selectInstallationMode(manifest, defaultMode);
         installationModes.push({ assetId: id, mode: mode.mode });
-        for (const dependency of mode.dependencies?.registry ?? []) {
-          registryDependencies.push(dependency);
-          await visit(dependency.id, dependency.version);
-        }
-        for (const dependency of mode.dependencies?.packages ?? []) {
-          packageDependencies.push(dependency);
-        }
 
         for (const file of mode.files ?? []) {
           if (seenFileTargets.has(file.target)) {
@@ -515,10 +505,7 @@ export class DependencyResolver {
         nodes.push({ id, version: manifest.version });
 
         const mode = selectInstallationMode(manifest, defaultMode);
-        const dependencies = [
-          ...(manifest.dependencies?.registry ?? []),
-          ...(mode.dependencies?.registry ?? []),
-        ];
+        const dependencies = getRegistryDependencies(manifest, mode);
         for (const dependency of dependencies) {
           await visit(dependency.id, id, dependency.version);
         }
@@ -651,6 +638,29 @@ function selectInstallationMode(
     return modes[0]!;
   }
   return { mode: defaultMode };
+}
+
+function getRegistryDependencies(
+  manifest: AssetManifest,
+  mode: InstallationModeDefinition,
+): RegistryDependency[] {
+  const dependencies = [
+    ...(manifest.dependencies?.registry ?? []),
+    ...(mode.dependencies?.registry ?? []),
+  ];
+  if (manifest.category !== 'recipes' || !manifest.composition) {
+    return dependencies;
+  }
+
+  const selectedOptionalComponents = new Set(
+    manifest.composition.bindings.map((binding) => binding.provider),
+  );
+  for (const component of manifest.composition.components) {
+    if (!component.optional || selectedOptionalComponents.has(component.id)) {
+      dependencies.push({ id: component.id, version: component.version });
+    }
+  }
+  return dependencies;
 }
 
 function deduplicateRegistryDependencies(
