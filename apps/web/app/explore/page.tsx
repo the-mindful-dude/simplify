@@ -16,9 +16,10 @@ export const metadata: Metadata = {
 
 function catalogErrorMessage(error: unknown): string {
   if (error instanceof PublicRegistryError) {
-    return error.code === 'unavailable'
-      ? 'The public registry API is not connected. Configure REGISTRY_API_URL and make sure the registry API is running.'
-      : 'The public registry could not return this catalog. Try again shortly.';
+    if (error.code === 'not_configured') {
+      return 'The public registry API is not configured. Set REGISTRY_API_URL for the web application.';
+    }
+    return 'The registry API could not be reached or is temporarily unavailable. Check the API service and try again.';
   }
   return 'The public registry could not be loaded. Try again shortly.';
 }
@@ -45,6 +46,7 @@ export default async function ExplorePage({
   }
 
   const nextHref = page?.nextCursor ? buildExploreHref(filters, page.nextCursor) : '/explore';
+  const retryHref = buildExploreHref(filters, cursor);
 
   return (
     <main id="main" className={styles.page}>
@@ -99,6 +101,7 @@ export default async function ExplorePage({
             <div>
               <b>Catalog unavailable</b>
               <p>{errorMessage}</p>
+              <Link href={retryHref}>Retry catalog request</Link>
             </div>
           </div>
         ) : null}
