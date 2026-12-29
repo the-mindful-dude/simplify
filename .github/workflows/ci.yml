@@ -40,10 +40,10 @@ jobs:
 
       - name: Temporary format capture for registry client tests
         run: |
-          pnpm exec prettier --write packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/cli/test/installation-planner.test.ts packages/cli/test/phase9-operations.test.ts
+          pnpm exec prettier --write packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/cli/test/installation-planner.test.ts packages/cli/test/phase9-operations.test.ts apps/web/app/explore/error.tsx apps/web/app/explore/loading.tsx apps/web/app/explore/page.tsx apps/web/components/explore/explore-results.tsx apps/web/components/explore/explore-filters.tsx apps/web/lib/explore-query.ts apps/web/lib/public-catalog-validation.ts apps/web/test/explore-filters.test.tsx apps/web/test/explore-page.test.tsx apps/web/test/explore-query.test.ts apps/web/styles/explore.module.css docker-compose.yml packages/cli/src/installation/source-installer.ts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/registry/test/resolver.test.ts
+          git add packages/registry/test/remote-client.test.ts packages/cli/test/hybrid-installer.test.ts packages/cli/test/source-installer.test.ts packages/cli/test/doctor-extended.test.ts packages/registry/test/resolver.test.ts apps/web/app/explore/error.tsx apps/web/app/explore/loading.tsx apps/web/app/explore/page.tsx apps/web/components/explore/explore-results.tsx apps/web/components/explore/explore-filters.tsx apps/web/lib/explore-query.ts apps/web/lib/public-catalog-validation.ts apps/web/test/explore-filters.test.tsx apps/web/test/explore-page.test.tsx apps/web/test/explore-query.test.ts apps/web/styles/explore.module.css docker-compose.yml packages/cli/src/installation/source-installer.ts
           if ! git diff --cached --quiet; then
             git commit -m "style: format remote registry client tests"
             git push origin HEAD:dev
