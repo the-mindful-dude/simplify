@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "ui/input",
+  "category": "ui",
+  "name": "Input",
+  "description": "Accessible text input primitive with native form semantics.",
+  "version": "1.0.0",
+  "publisher": "simplify.dev",
+  "status": "official",
+  "license": "MIT",
+  "targets": [{ "language": "typescript", "framework": "react", "runtime": "browser" }],
+  "implementations": [
+    {
+      "id": "react",
+      "target": { "language": "typescript", "framework": "react", "runtime": "browser" },
+      "mode": "source",
+      "entry": "src/input.tsx"
+    }
+  ],
+  "dependencies": { "packages": [{ "name": "react", "version": "^19.0.0", "kind": "peer" }] },
+  "installation": {
+    "modes": [
+      {
+        "mode": "source",
+        "files": [
+          { "source": "src/input.tsx", "target": "src/components/ui/input.tsx" },
+          { "source": "src/input.css", "target": "src/components/ui/input.css" }
+        ]
+      }
+    ]
+  },
+  "documentation": { "readme": "README.md", "examples": ["examples/basic.tsx"], "changelog": "CHANGELOG.md" },
+  "preview": { "entry": "preview/input-preview.tsx", "scenarios": ["empty", "filled", "disabled"] }
+}

@@ -1,0 +1,41 @@
+.sd-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--sd-radius-md);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.sd-button:focus-visible {
+  outline: 2px solid var(--sd-color-accent);
+  outline-offset: 2px;
+}
+
+.sd-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sd-button--primary {
+  background: var(--sd-color-accent);
+  color: var(--sd-color-background);
+}
+
+.sd-button--secondary {
+  border-color: var(--sd-color-border);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-foreground);
+}
+
+.sd-button--ghost {
+  background: transparent;
+  color: var(--sd-color-foreground);
+}

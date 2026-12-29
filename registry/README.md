@@ -19,7 +19,7 @@ registry/
 └── templates/
 ```
 
-The fixture index and manifests are not evidence that every listed asset has complete implementation files or is installable. The known fixture catalog contains more summaries than complete source payloads.
+The fixture index still contains more summaries than complete source payloads. A complete reference dependency closure is now checked in for ui/button, ui/input, blocks/agent-chat, logic/chat-controller, logic/conversation-state-management, integrations/vercel-ai, integrations/postgresql and recipes/agent-chat-postgres. Tests verify every source, documentation and preview path declared by these manifests and resolve the recipe through the shared dependency graph. These remain local fixtures, not published production releases.
 
 ## Production discovery prohibition
 

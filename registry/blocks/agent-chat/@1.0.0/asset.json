@@ -18,10 +18,7 @@
     }
   ],
   "dependencies": {
-    "registry": [
-      { "id": "ui/button", "version": "1.0.0" },
-      { "id": "ui/input", "version": "1.0.0" }
-    ],
+    "registry": [{ "id": "ui/button", "version": "1.0.0" }, { "id": "ui/input", "version": "1.0.0" }],
     "packages": [
       { "name": "react", "version": "^19.0.0", "kind": "peer" },
       { "name": "react-dom", "version": "^19.0.0", "kind": "peer" }
@@ -32,14 +29,15 @@
       {
         "mode": "source",
         "files": [
-          { "source": "src/agent-chat.tsx", "target": "src/components/blocks/agent-chat.tsx" }
+          { "source": "src/agent-chat.tsx", "target": "src/components/blocks/agent-chat.tsx" },
+          { "source": "src/agent-chat.css", "target": "src/components/blocks/agent-chat.css" }
         ]
       }
     ]
   },
-  "documentation": {
-    "readme": "README.md",
-    "examples": ["examples/basic.tsx"],
-    "changelog": "CHANGELOG.md"
+  "documentation": { "readme": "README.md", "examples": ["examples/basic.tsx"], "changelog": "CHANGELOG.md" },
+  "preview": {
+    "entry": "preview/agent-chat-preview.tsx",
+    "scenarios": ["empty", "conversation", "pending", "error"]
   }
 }

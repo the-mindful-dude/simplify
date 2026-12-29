@@ -9,49 +9,27 @@
   "status": "official",
   "license": "MIT",
   "targets": [
-    {
-      "language": "typescript",
-      "framework": "react",
-      "runtime": "browser"
-    },
-    {
-      "language": "typescript",
-      "runtime": "node"
-    }
+    { "language": "typescript", "framework": "react", "runtime": "browser" },
+    { "language": "typescript", "runtime": "node" }
   ],
   "implementations": [
     {
       "id": "react",
-      "target": {
-        "language": "typescript",
-        "framework": "react",
-        "runtime": "browser"
-      },
+      "target": { "language": "typescript", "framework": "react", "runtime": "browser" },
       "mode": "source",
       "entry": "src/agent-chat-postgres.tsx"
     },
     {
       "id": "node",
-      "target": {
-        "language": "typescript",
-        "runtime": "node"
-      },
+      "target": { "language": "typescript", "runtime": "node" },
       "mode": "source",
       "entry": "src/index.ts"
     }
   ],
   "dependencies": {
     "packages": [
-      {
-        "name": "react",
-        "version": "^19.0.0",
-        "kind": "peer"
-      },
-      {
-        "name": "react-dom",
-        "version": "^19.0.0",
-        "kind": "peer"
-      }
+      { "name": "react", "version": "^19.0.0", "kind": "peer" },
+      { "name": "react-dom", "version": "^19.0.0", "kind": "peer" }
     ]
   },
   "installation": {
@@ -63,19 +41,12 @@
             "source": "src/agent-chat-postgres.tsx",
             "target": "src/components/recipes/agent-chat-postgres.tsx"
           },
-          {
-            "source": "src/index.ts",
-            "target": "src/lib/recipes/agent-chat-postgres.ts"
-          }
+          { "source": "src/index.ts", "target": "src/lib/recipes/agent-chat-postgres.ts" }
         ]
       }
     ]
   },
-  "documentation": {
-    "readme": "README.md",
-    "examples": ["examples/basic.tsx"],
-    "changelog": "CHANGELOG.md"
-  },
+  "documentation": { "readme": "README.md", "examples": ["examples/basic.tsx"], "changelog": "CHANGELOG.md" },
   "composition": {
     "purpose": "Compose a complete agent chat capability with durable PostgreSQL conversation storage.",
     "outcome": "A reusable chat interface connected to a framework-independent conversation controller and PostgreSQL persistence adapter.",
@@ -83,7 +54,7 @@
     "components": [
       {
         "id": "blocks/agent-chat",
-        "version": "1.0.0",
+        "version": "^1.0.0",
         "role": "interface",
         "order": 0,
         "provides": ["chat-interface"],
@@ -91,18 +62,33 @@
       },
       {
         "id": "logic/chat-controller",
-        "version": "1.0.0",
+        "version": "^1.0.0",
         "role": "conversation-runtime",
         "order": 1,
         "provides": ["conversation-runtime"],
-        "requires": ["storage"]
+        "requires": ["conversation-store-contract", "storage", "model-responder"]
+      },
+      {
+        "id": "logic/conversation-state-management",
+        "version": "^1.0.0",
+        "role": "persistence-contract",
+        "order": 2,
+        "provides": ["conversation-store-contract"]
       },
       {
         "id": "integrations/postgresql",
-        "version": "1.0.0",
-        "role": "storage",
-        "order": 2,
-        "provides": ["storage"]
+        "version": "^1.0.0",
+        "role": "persistence-provider",
+        "order": 3,
+        "provides": ["storage"],
+        "requires": ["conversation-store-contract"]
+      },
+      {
+        "id": "integrations/vercel-ai",
+        "version": "^1.0.0",
+        "role": "model-provider",
+        "order": 4,
+        "provides": ["model-responder"]
       }
     ],
     "bindings": [
@@ -112,27 +98,40 @@
         "provider": "logic/chat-controller"
       },
       {
+        "capability": "conversation-store-contract",
+        "consumer": "logic/chat-controller",
+        "provider": "logic/conversation-state-management"
+      },
+      {
+        "capability": "conversation-store-contract",
+        "consumer": "integrations/postgresql",
+        "provider": "logic/conversation-state-management"
+      },
+      {
         "capability": "storage",
         "consumer": "logic/chat-controller",
         "provider": "integrations/postgresql"
+      },
+      {
+        "capability": "model-responder",
+        "consumer": "logic/chat-controller",
+        "provider": "integrations/vercel-ai"
       }
     ],
     "alternatives": [
-      {
-        "capability": "storage",
-        "componentIds": ["integrations/postgresql"]
-      }
+      { "capability": "storage", "componentIds": ["integrations/postgresql"] },
+      { "capability": "model-responder", "componentIds": ["integrations/vercel-ai"] }
     ],
     "configuration": [
       {
         "key": "DATABASE_URL",
-        "description": "Connection string for the PostgreSQL database used to persist conversations.",
+        "description": "Server-only PostgreSQL connection string used by the persistence adapter.",
         "required": true,
         "secret": true
       },
       {
         "key": "AI_MODEL",
-        "description": "Default model identifier passed to the consuming application's AI provider.",
+        "description": "Optional model identifier that the application maps to its Vercel AI SDK model.",
         "required": false,
         "example": "gpt-4.1"
       }
@@ -140,40 +139,51 @@
     "setup": [
       {
         "id": "install-dependencies",
-        "title": "Install recipe dependencies",
+        "title": "Install the composed assets",
         "order": 0,
         "kind": "package",
-        "description": "Install the recipe and review the resolved source and package dependencies before applying the plan."
+        "description": "Install the recipe and review the resolved UI, logic, provider and persistence assets before applying the plan."
       },
       {
         "id": "configure-database",
         "title": "Configure database credentials",
         "order": 1,
         "kind": "configuration",
-        "description": "Set DATABASE_URL in the server environment. Do not expose it to browser code or commit it to source control."
+        "description": "Set DATABASE_URL in the server environment. Keep it out of browser bundles and source control."
       },
       {
-        "id": "apply-database-schema",
-        "title": "Prepare the conversation schema",
+        "id": "prepare-database",
+        "title": "Prepare conversation storage",
         "order": 2,
         "kind": "manual",
-        "description": "Apply the PostgreSQL schema required by the selected integration and verify the application database role has only the required permissions."
+        "description": "Run the adapter's explicit schema setup from a trusted server context and grant only the required database permissions."
+      },
+      {
+        "id": "configure-model",
+        "title": "Configure the model provider",
+        "order": 3,
+        "kind": "configuration",
+        "description": "Create a provider model with the AI SDK and pass it to the Vercel AI responder. Keep provider credentials server-side."
       }
     ]
   },
   "recipeDocumentation": {
-    "overview": "Agent Chat Postgres combines a reusable chat interface, conversation controller, and PostgreSQL adapter into a ready-to-configure capability. The consuming application remains responsible for authentication, authorization, AI provider credentials, and its data-retention policy.",
-    "architecture": "The chat block delegates conversation operations to the framework-independent chat controller. The controller uses the storage capability supplied by the PostgreSQL integration. The recipe binds these contracts explicitly; it does not copy or fork the component implementations.",
-    "included": "The independently versioned Agent Chat block, Chat Controller logic asset, and PostgreSQL integration. Each component retains its own manifest, release history, and installation mode.",
-    "prerequisites": "Node.js, a supported React application, PostgreSQL, and an AI provider integration configured by the consuming application.",
-    "installation": "Install recipes/agent-chat-postgres and inspect the resolved component versions, package dependencies, source mappings, and setup instructions before applying the installation plan. The recipe does not execute registry-provided scripts.",
-    "configuration": "Set DATABASE_URL as a server-only environment variable. AI_MODEL is optional and is passed to the application's provider configuration; the recipe does not provision provider credentials.",
-    "interactions": "The chat interface submits user input through the conversation controller. The controller manages conversation state and delegates persistence through the storage capability. The application supplies the AI provider and request authorization.",
-    "usage": "Render the Agent Chat block in an authenticated application surface, connect it to the chat controller, and provide the application-owned AI provider adapter. Keep server-only persistence operations behind the application's authorization boundary.",
-    "customization": "Replace the chat presentation while retaining the controller contract, or adapt the controller to the application's conversation lifecycle. Keep the capability bindings explicit when replacing storage or runtime components.",
-    "replacement": "A compatible storage provider can replace PostgreSQL when it implements the declared storage capability. Update the recipe binding and review any provider-specific schema, migration, and operational requirements.",
-    "troubleshooting": "Check DATABASE_URL availability in the server runtime, database connectivity, schema permissions, and the storage adapter's error output. Verify that the resolved component versions satisfy the recipe constraints.",
-    "security": "Never expose DATABASE_URL or provider credentials to browser bundles. Enforce conversation ownership and authorization in the consuming application. Apply least-privilege database permissions and define retention and deletion policies at the application boundary.",
-    "upgrades": "Review the recipe's selected component versions and each component's changelog before updating. Re-run the installation plan, inspect changed files and configuration, and apply database migrations through the application's normal deployment process."
+    "overview": "Agent Chat Postgres composes a controlled React chat interface, framework-independent conversation orchestration, a provider-neutral persistence contract, PostgreSQL storage and a Vercel AI SDK responder. It provides a reusable starting point while leaving application authentication, authorization and retention policy with the consuming application.",
+    "architecture": "The browser-facing Agent Chat block submits messages through an application-owned endpoint. The server-side chat controller loads and persists conversation messages, then streams response chunks from the Vercel AI responder. The PostgreSQL adapter implements the conversation store contract. Capability bindings make each relationship explicit without copying component source into the recipe.",
+    "included": "Agent Chat block, Chat Controller logic, Conversation Store Contract logic, PostgreSQL persistence integration and Vercel AI SDK integration. The block also resolves its Button and Input UI dependencies. Each asset keeps its own manifest, version and source files.",
+    "prerequisites": "Node.js, React 19, PostgreSQL, the Vercel AI SDK 3.x and a provider package that supplies a compatible language model. The consuming application must provide an authenticated server endpoint and enforce conversation ownership.",
+    "installation": "Install recipes/agent-chat-postgres in source mode. Review the complete dependency graph, selected versions, source mappings, peer dependencies and setup sequence before applying the plan. The recipe does not execute registry-provided scripts or create database resources automatically.",
+    "configuration": "Set DATABASE_URL only in the server runtime. Map AI_MODEL to a provider model object in server code. Provider credentials, endpoint authorization and conversation ownership remain application-owned configuration.",
+    "interactions": "The Agent Chat block renders controlled message state and submits user input through an application callback. The server endpoint invokes the chat controller. The controller stores the user message, passes conversation history to the Vercel AI responder, stores the completed assistant response and returns the updated conversation. PostgreSQL implements the persistence contract.",
+    "usage": "Render AgentChat with messages loaded from an authenticated endpoint and provide an onSend callback that posts to that endpoint. In the server handler, create the PostgreSQL store and Vercel AI responder, then pass both to createChatController. Do not import server integration files into browser bundles.",
+    "customization": "Replace the chat presentation while preserving its controlled props, or adapt the controller's responder to a different model transport. The storage contract can support another database adapter without changing the controller or UI.",
+    "replacement": "A different persistence provider must implement ConversationStore and declare the conversation-store-contract capability. A different model provider must return an async iterable of text chunks and provide the model-responder capability. Update the recipe bindings and inspect the resolved dependency graph after replacing either adapter.",
+    "troubleshooting": "Verify that DATABASE_URL is available to the server process, the PostgreSQL schema exists, the database role can read and insert conversation messages, the model provider is configured, and the server endpoint returns the expected message payload. Check the selected asset versions when an interface and controller contract are incompatible.",
+    "security": "Never expose DATABASE_URL or model-provider credentials to browser code. Authenticate every chat request, verify conversation ownership before reading or writing messages, apply least-privilege database permissions and define retention/deletion policies in the consuming application. The example endpoint is a wiring reference, not an authorization implementation.",
+    "upgrades": "Review the recipe and each component's selected version before upgrading. Re-run dependency resolution, inspect source mappings and peer dependency changes, review database schema changes, and apply any required migration through the consuming application's controlled deployment process."
+  },
+  "preview": {
+    "entry": "preview/agent-chat-postgres-preview.tsx",
+    "scenarios": ["empty", "conversation", "streaming", "persistence-error"]
   }
 }

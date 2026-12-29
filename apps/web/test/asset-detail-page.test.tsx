@@ -54,9 +54,8 @@ const manifest = (version: string, heading: string) => ({
     examples: ['examples/basic.md'],
   },
   preview: {
-    type: 'interactive',
     entry: 'preview.tsx',
-    scenarios: [{ title: 'Empty conversation' }],
+    scenarios: ['empty-conversation', 'streaming'],
   },
   heading,
 });
@@ -147,7 +146,9 @@ describe('public asset detail page', () => {
 
     expect(screen.getByRole('heading', { name: 'Latest release documentation' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Release history notes' })).toBeTruthy();
-    expect(screen.getByText('Empty conversation')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Source preview' })).toBeTruthy();
+    expect(screen.getByText('Empty Conversation')).toBeTruthy();
+    expect(screen.getByText('Streaming')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Copy immutable release inspection command' }),
     ).toBeTruthy();

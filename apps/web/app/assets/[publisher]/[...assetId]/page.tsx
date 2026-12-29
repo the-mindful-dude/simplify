@@ -145,14 +145,11 @@ export default async function AssetDetailPage({
     return content === undefined ? [] : [{ path, content }];
   });
   const preview = record(manifest.preview);
-  const previewType = valueText(preview?.type);
-  const previewEntry = valueText(preview?.entry) ?? valueText(preview?.path);
+  const previewEntry = valueText(preview?.entry);
   const previewScenarios = Array.isArray(preview?.scenarios)
-    ? preview.scenarios.flatMap((scenario) => {
-        const value = record(scenario);
-        const title = valueText(value?.title) ?? valueText(value?.name);
-        return title ? [title] : [];
-      })
+    ? preview.scenarios
+        .filter((scenario): scenario is string => typeof scenario === 'string')
+        .map(titleCase)
     : [];
   const dependencies = record(manifest.dependencies);
   const registryDependencies = Array.isArray(dependencies?.registry) ? dependencies.registry : [];
@@ -468,7 +465,7 @@ export default async function AssetDetailPage({
           ) : null}
           <section className={styles.sidePanel}>
             <div className={styles.kicker}>PREVIEW</div>
-            <h2>{previewType ? titleCase(previewType) : 'Preview not declared'}</h2>
+            <h2>{previewEntry ? 'Source preview' : 'Preview not declared'}</h2>
             {previewEntry ? (
               <div className={styles.provenance}>
                 <span>Version-bound entry</span>
