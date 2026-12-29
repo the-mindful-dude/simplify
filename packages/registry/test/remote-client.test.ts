@@ -168,6 +168,41 @@ describe('RemoteRegistryClient', () => {
     });
   });
 
+  it('requests a specific catalog page and returns its opaque next cursor', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        assets: [],
+        nextCursor: 'next-page',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    const page = await client.searchAssetsPage({
+      query: 'agent chat',
+      category: 'blocks',
+      publisher: 'mindful',
+      limit: 10,
+      cursor: 'previous-page',
+    });
+
+    expect(page).toEqual({ items: [], nextCursor: 'next-page' });
+    expect(fetchMock.mock.calls[0]?.[0]?.toString()).toContain(
+      'q=agent+chat&category=blocks&publisher=mindful&limit=10&cursor=previous-page',
+    );
+  });
+
+  it('rejects malformed catalog cursors before making a request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.searchAssetsPage({ cursor: 'invalid cursor' })).rejects.toMatchObject({
+      code: 'REGISTRY_INVALID_RESPONSE',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('loads a publisher-qualified asset manifest and validates the returned identity', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse({
