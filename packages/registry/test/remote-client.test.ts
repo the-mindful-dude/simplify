@@ -154,7 +154,7 @@ describe('RemoteRegistryClient', () => {
   });
 
   it('rejects a repeated cursor while resolving an unqualified asset identity', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockImplementation(() =>
       jsonResponse({
         assets: [{ id: 'blocks/agent-chat', publisher: 'mindful' }],
         nextCursor: 'repeated-page',
