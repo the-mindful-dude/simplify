@@ -199,6 +199,69 @@ describe('DependencyResolver', () => {
       ).rejects.toMatchObject({ code: 'CYCLE_DETECTED' });
     });
 
+    it('includes optional consumers explicitly selected by capability bindings', async () => {
+      const recipe = createAssetManifest({
+        id: 'recipes/optional-consumer-stack',
+        category: 'recipes',
+        installation: { modes: [{ mode: 'source' }] },
+        composition: {
+          purpose: 'Compose an optional chat consumer.',
+          outcome: 'A chat consumer connected to storage.',
+          audience: 'Application developers.',
+          components: [
+            {
+              id: 'integrations/storage',
+              version: '1.0.0',
+              role: 'provider',
+              order: 0,
+              provides: ['persistence'],
+            },
+            {
+              id: 'blocks/optional-chat',
+              version: '1.0.0',
+              role: 'consumer',
+              order: 1,
+              optional: true,
+              requires: ['persistence'],
+            },
+          ],
+          bindings: [
+            {
+              capability: 'persistence',
+              consumer: 'blocks/optional-chat',
+              provider: 'integrations/storage',
+            },
+          ],
+          alternatives: [],
+          configuration: [],
+          setup: [],
+        },
+      });
+      const storage = createAssetManifest({
+        id: 'integrations/storage',
+        category: 'integrations',
+      });
+      const chat = createAssetManifest({
+        id: 'blocks/optional-chat',
+        category: 'blocks',
+      });
+      const resolver = new DependencyResolver(
+        createLoader({
+          'recipes/optional-consumer-stack': recipe,
+          'integrations/storage': storage,
+          'blocks/optional-chat': chat,
+        }),
+      );
+
+      const result = await resolver.resolve(
+        ['recipes/optional-consumer-stack'],
+        projectConfiguration,
+      );
+
+      expect(result.assets.map((asset) => asset.id)).toContain('blocks/optional-chat');
+      expect(result.assets.map((asset) => asset.id)).toContain('integrations/storage');
+    });
+
     it('does not install optional recipe components unless a binding selects them', async () => {
       const recipe = createAssetManifest({
         id: 'recipes/optional-stack',
@@ -371,7 +434,7 @@ describe('DependencyResolver', () => {
       });
     });
 
-    it('handles prerelease constraints without treating prereleases as stable releases', async () => {
+    it('handles prerelease ranges without treating prereleases as stable', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
         category: 'blocks',
@@ -994,7 +1057,7 @@ describe('DependencyResolver', () => {
       });
     });
 
-    it('uses the root version only for the root and each nested range for its own dependency', async () => {
+    it('uses the root version and each nested dependency range independently', async () => {
       const root = createAssetManifest({
         id: 'blocks/root',
         category: 'blocks',

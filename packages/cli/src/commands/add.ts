@@ -237,10 +237,21 @@ function printPlanSummary(plan: InstallationPlan, json: boolean): void {
       json,
     );
     if (plan.recipe.configuration.length > 0) {
-      info(
-        `  Recipe configuration: ${plan.recipe.configuration.map((input) => input.key).join(', ')}`,
-        json,
-      );
+      info('  Recipe configuration inputs:', json);
+      for (const input of plan.recipe.configuration) {
+        const requirement = input.required ? 'required' : 'optional';
+        const sensitivity = input.secret ? ', secret' : '';
+        info(
+          `    ${input.key} (${requirement}${sensitivity}): ${input.description}`,
+          json,
+        );
+      }
+    }
+    if (plan.recipe.setup.length > 0) {
+      info('  Recipe setup instructions:', json);
+      for (const step of [...plan.recipe.setup].sort((a, b) => a.order - b.order)) {
+        info(`    ${step.order + 1}. [${step.kind}] ${step.title}: ${step.description}`, json);
+      }
     }
   }
   info(
