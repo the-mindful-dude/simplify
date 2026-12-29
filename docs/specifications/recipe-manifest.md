@@ -1,6 +1,6 @@
 # Recipe Manifest
 
-Status: target contract. Schema and composition behavior are tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
+Status: partially implemented. The common asset schema validates recipe composition metadata and structured documentation; graph resolution, capability satisfiability and unified installation remain tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
 
 A recipe is a first-class Simplify asset that documents and coordinates a composition of other independently identifiable assets. It is not just a list of dependencies, a copied source bundle or a separate category of opaque code.
 
@@ -55,6 +55,15 @@ A complete AI-agent recipe could reference:
 - `recipes/agent-chat-postgres` — documented composition and configuration of the assets above.
 
 Each dependency is independently discoverable and installable where its own manifest permits. The recipe describes the complete working system and the exact way the assets connect without duplicating their source files.
+
+## Implemented manifest shape
+
+Recipe manifests use the common asset identity and add two required properties when `category` is `recipes`:
+
+- `composition`: purpose, outcome, audience, ordered independently published components, capability bindings, alternatives, configuration inputs and declarative setup steps.
+- `recipeDocumentation`: machine-readable sections for overview, architecture, included assets, prerequisites, installation, configuration, interactions, usage, customization, replacement, troubleshooting, security and upgrades.
+
+These properties are rejected on non-recipe assets. The schema validates structure only; it does not yet prove that referenced assets exist, that bindings are satisfiable, or that the graph is cycle-free.
 
 ## Validation
 

@@ -91,6 +91,70 @@ describe('asset manifest validation', () => {
     );
   });
 
+  it('validates a recipe composition and its structured documentation', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/agent-chat',
+      category: 'recipes',
+      name: 'Agent Chat Recipe',
+      composition: {
+        purpose: 'Compose a complete agent chat capability.',
+        outcome: 'A chat interface with durable conversations.',
+        audience: 'Application developers',
+        components: [
+          { id: 'blocks/agent-chat', version: '^1.0.0', role: 'interface', order: 0, provides: ['chat-ui'] },
+          { id: 'logic/durable-conversation', version: '^2.0.0', role: 'state', order: 1, requires: ['storage'] },
+          { id: 'integrations/postgresql', version: '^1.0.0', role: 'storage', order: 2, provides: ['storage'] },
+        ],
+        bindings: [
+          { capability: 'storage', consumer: 'logic/durable-conversation', provider: 'integrations/postgresql' },
+        ],
+        alternatives: [{ capability: 'storage', componentIds: ['integrations/postgresql'] }],
+        configuration: [
+          { key: 'DATABASE_URL', description: 'Database connection string.', required: true, secret: true, example: 'postgres://user:password@localhost/app' },
+        ],
+        setup: [
+          { id: 'database', title: 'Configure database', order: 0, kind: 'configuration', description: 'Provide the database connection string.' },
+        ],
+      },
+      recipeDocumentation: {
+        overview: 'A complete agent chat experience.',
+        architecture: 'The UI delegates to runtime logic and storage.',
+        included: 'Chat UI, durable state and PostgreSQL adapter.',
+        prerequisites: 'Node.js and PostgreSQL.',
+        installation: 'Install the recipe and review the resolved plan.',
+        configuration: 'Set DATABASE_URL in the consuming application.',
+        interactions: 'The UI sends messages to the runtime.',
+        usage: 'Render the chat block and connect the runtime.',
+        customization: 'Replace the chat presentation as needed.',
+        replacement: 'Use another compatible storage adapter.',
+        troubleshooting: 'Check connectivity and schema permissions.',
+        security: 'Keep credentials in application secrets.',
+        upgrades: 'Review dependency changes before updating.',
+      },
+    });
+    expect(result.valid).toBe(true);
+    expect(result.issues).toHaveLength(0);
+  });
+
+  it('requires composition and structured documentation for recipe assets', () => {
+    const result = validateAssetManifest({ ...validAsset, id: 'recipes/incomplete', category: 'recipes' });
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(expect.objectContaining({ keyword: 'required' }));
+  });
+
+  it('rejects recipe-only metadata on non-recipe assets', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      composition: {
+        purpose: 'Not a recipe', outcome: 'Invalid category use', audience: 'Developers',
+        components: [{ id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 }],
+        bindings: [], alternatives: [], configuration: [], setup: [],
+      },
+    });
+    expect(result.valid).toBe(false);
+  });
+
   it('rejects an asset whose ID category does not match its category', () => {
     const result = validateAssetManifest({ ...validAsset, category: 'blocks' });
     expect(result.valid).toBe(false);
