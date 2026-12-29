@@ -195,9 +195,9 @@ describe('DependencyResolver', () => {
         createLoader({ 'recipes/cyclic-stack': recipe, 'blocks/bridge': bridge }),
       );
 
-      await expect(resolver.resolve(['recipes/cyclic-stack'], projectConfiguration)).rejects.toMatchObject({
-        code: 'CYCLE_DETECTED',
-      });
+      await expect(
+        resolver.resolve(['recipes/cyclic-stack'], projectConfiguration),
+      ).rejects.toMatchObject({ code: 'CYCLE_DETECTED' });
     });
 
     it('does not install optional recipe components unless a binding selects them', async () => {
