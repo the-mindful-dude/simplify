@@ -40,10 +40,7 @@ const referenceAssetPaths = new Map<string, string>([
   ['ui/input', 'ui/input/@1.0.0/asset.json'],
   ['blocks/agent-chat', 'blocks/agent-chat/@1.0.0/asset.json'],
   ['logic/chat-controller', 'logic/chat-controller/@1.0.0/asset.json'],
-  [
-    'logic/conversation-state-management',
-    'logic/conversation-state-management/@1.0.0/asset.json',
-  ],
+  ['logic/conversation-state-management', 'logic/conversation-state-management/@1.0.0/asset.json'],
   ['integrations/vercel-ai', 'integrations/vercel-ai/@1.0.0/asset.json'],
   ['integrations/postgresql', 'integrations/postgresql/@1.0.0/asset.json'],
   ['recipes/agent-chat-postgres', 'recipes/agent-chat-postgres/@1.0.0/asset.json'],
@@ -130,7 +127,7 @@ describe('registry index', () => {
     expect(result.value!.libraries.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('has required fields on every index asset entry', () => {
+  it(ghas required fields on every index asset entry', () => {
     const index = readJsonFile(join(registryRoot, 'index.json'));
     const result = validateRegistryIndex(index);
     expect(result.valid).toBe(true);
@@ -218,58 +215,49 @@ describe('integrity hash verification', () => {
     }
   });
 
-  it(
-    'resolves the complete reference recipe and all independently installable assets',
-    async () => {
-      const resolver = new DependencyResolver(
-        async (id, version) => {
-          const relative = referenceAssetPaths.get(id);
-          if (!relative) return undefined;
-          const manifest = readJsonFile(join(registryRoot, relative)) as AssetManifest;
-          return version && manifest.version !== version ? undefined : manifest;
-        },
-        {
-          listVersions: async (id) => (referenceAssetPaths.has(id) ? ['1.0.0'] : []),
-        },
-      );
+  it('resolves the complete reference recipe and all independently installable assets', async () => {
+    const resolver = new DependencyResolver(
+      async (id, version) => {
+        const relative = referenceAssetPaths.get(id);
+        if (!relative) return undefined;
+        const manifest = readJsonFile(join(registryRoot, relative)) as AssetManifest;
+        return version && manifest.version !== version ? undefined : manifest;
+      },
+      {
+        listVersions: async (id) => (referenceAssetPaths.has id) ? ['1.0.0'] : []),
+      },
+    );
 
-      const result = await resolver.resolve(
-        ['recipes/agent-chat-postgres'],
-        projectConfiguration,
-      );
-      const resolvedIds = new Set(result.assets.map((asset) => asset.id));
-      expect(resolvedIds).toEqual(
-        new Set([
-          'recipes/agent-chat-postgres',
-          'blocks/agent-chat',
-          'ui/button',
-          'ui/input',
-          'logic/chat-controller',
-          'logic/conversation-state-management',
-          'integrations/postgresql',
-          'integrations/vercel-ai',
-        ]),
-      );
-
-      const packageNames = new Set(result.packageDependencies.map((dependency) => dependency.name));
-      expect(packageNames).toContain('react');
-      expect(packageNames).toContain('pg');
-      expect(packageNames).toContain('ai');
-      expect(result.fileMappings.length).toBeGreaterThanOrEqual(10);
-
-      const graph = await resolver.resolveAssetGraph(
+    const result = await resolver.resolve(['recipes/agent-chat-postgres'], projectConfiguration);
+    const resolvedIds = new Set(result.assets.map((asset) => asset.id));
+    expect(resolvedIds).toEqual(
+      new Set([
         'recipes/agent-chat-postgres',
-        '1.0.0',
-      );
-      expect(resolver.detectCycles(graph)).toBe(false);
-      expect(graph.nodes).toHaveLength(8);
-      expect(graph.edges).toContainEqual({
-        from: 'recipes/agent-chat-postgres',
-        to: 'integrations/vercel-ai',
-        versionConstraint: '^1.0.0',
-      });
-    },
-  );
+        'blocks/agent-chat',
+        'ui/button',
+        'ui/input',
+        'logic/chat-controller',
+        'logic/conversation-state-management',
+        'integrations/postgresql',
+        'integrations/vercel-ai',
+      ]),
+    );
+
+    const packageNames = new Set(result.packageDependencies.map((dependency) => dependency.name));
+    expect(packageNames).toContain('react');
+    expect(packageNames).toContain('pg');
+    expect(packageNames).toContain('ai');
+    expect(result.fileMappings.length).toBeGreaterThanOrEqual(10);
+
+    const graph = await resolver.resolveAssetGraph('recipes/agent-chat-postgres', '1.0.0');
+    expect(resolver.detectCycles(graph)).toBe(false);
+    expect(graph.nodes).toHaveLength(8);
+    expect(graph.edges).toContainEqual({
+      from: 'recipes/agent-chat-postgres',
+      to: 'integrations/vercel-ai',
+      versionConstraint: '^1.0.0',
+    });
+  });
 
   it('verifies a recorded integrity hash matches the file', () => {
     const path = join(registryRoot, 'ui/button/@1.0.0/asset.json');

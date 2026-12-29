@@ -20,20 +20,11 @@ export function AgentChatExample() {
       const result = (await response.json()) as { messages: AgentChatMessage[] };
       setMessages(result.messages);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'The conversation request failed.',
-      );
+      setError(cause instanceof Error ? cause.message : 'The conversation request failed.');
     } finally {
       setIsLoading(false);
     }
   }
 
-  return (
-    <AgentChat
-      messages={messages}
-      onSend={sendMessage}
-      isLoading={isLoading}
-      error={error}
-    />
-  );
+  return <AgentChat messages={messages} onSend={sendMessage} isLoading={isLoading} error={error} />;
 }

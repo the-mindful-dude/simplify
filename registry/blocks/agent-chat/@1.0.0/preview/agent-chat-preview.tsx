@@ -14,11 +14,5 @@ const messages = [
 ];
 
 export default function AgentChatPreview() {
-  return (
-    <AgentChat
-      messages={messages}
-      onSend={async () => undefined}
-      title="Project assistant"
-    />
-  );
+  return <AgentChat messages={messages} onSend={async () => undefined} title="Project assistant" />;
 }

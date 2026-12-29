@@ -15,23 +15,23 @@ export interface PostgresConversationStore extends ConversationStore {
   close(): Promise<void>;
 }
 
-export function createPostgresConversationStore(
-  config: PoolConfig,
-): PostgresConversationStore {
+export function createPostgresConversationStore(config: PoolConfig): PostgresConversationStore {
   const pool = new Pool(config);
 
   return {
     async ensureSchema() {
-      await pool.query([
-        'CREATE TABLE IF NOT EXISTS simplify_conversation_messages (',
-        '  conversation_id text NOT NULL,',
-        '  id text NOT NULL,',
-        "  role text NOT NULL CHECK (role IN ('user', 'assistant')),",
-        '  content text NOT NULL,',
-        '  created_at timestamptz NOT NULL,',
-        '  PRIMARY KEY (conversation_id, id)',
-        ')',
-      ].join('\n'));
+      await pool.query(
+        [
+          'CREATE TABLE IF NOT EXISTS simplify_conversation_messages (',
+          '  conversation_id text NOT NULL,',
+          '  id text NOT NULL,',
+          "  role text NOT NULL CHECK (role IN ('user', 'assistant')),",
+          '  content text NOT NULL,',
+          '  created_at timestamptz NOT NULL,',
+          '  PRIMARY KEY (conversation_id, id)',
+          ')',
+        ].join('\n'),
+      );
     },
     async listMessages(conversationId) {
       const result = await pool.query<ConversationRow>(
@@ -54,13 +54,7 @@ export function createPostgresConversationStore(
         'INSERT INTO simplify_conversation_messages ' +
           '(conversation_id, id, role, content, created_at) ' +
           'VALUES ($1, $2, $3, $4, $5) ON CONFLICT (conversation_id, id) DO NOTHING',
-        [
-          message.conversationId,
-          message.id,
-          message.role,
-          message.content,
-          message.createdAt,
-        ],
+        [message.conversationId, message.id, message.role, message.content, message.createdAt],
       );
     },
     async close() {
