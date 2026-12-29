@@ -127,7 +127,7 @@ describe('registry index', () => {
     expect(result.value!.libraries.length).toBeGreaterThanOrEqual(1);
   });
 
-  it(`has required fields on every index asset entry', () => {
+  it('has required fields on every index asset entry', () => {
     const index = readJsonFile(join(registryRoot, 'index.json'));
     const result = validateRegistryIndex(index);
     expect(result.valid).toBe(true);
