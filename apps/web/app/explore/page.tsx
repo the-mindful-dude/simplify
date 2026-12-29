@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { Button, InputField, Select } from '@simplify-dev/ui';
 import type { Metadata } from 'next';
 
 import { getPublicCatalog, PublicRegistryError } from '../../lib/public-registry';
-import { buildExploreHref, EXPLORE_CATEGORIES, parseExploreQuery } from '../../lib/explore-query';
+import { buildExploreHref, parseExploreQuery } from '../../lib/explore-query';
+import { ExploreFilters } from '../../components/explore/explore-filters';
+import { ExploreResults } from '../../components/explore/explore-results';
 import styles from '../../styles/explore.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -92,59 +93,7 @@ export default async function ExplorePage({
           ) : null}
         </div>
 
-        <form className={styles.filters} action="/explore" method="get">
-          <InputField
-            label="Search"
-            type="search"
-            name="q"
-            placeholder="Search by name, publisher or capability"
-            defaultValue={query}
-            maxLength={100}
-            size="md"
-            slots={{
-              root: styles.searchField!,
-              label: styles.filterLabel!,
-              control: styles.formControl!,
-              input: styles.formInput!,
-            }}
-          />
-          <div className={styles.categoryField}>
-            <span id="category-filter-label">Category</span>
-            <Select name="category" defaultValue={category ?? 'all'}>
-              <Select.Trigger
-                aria-labelledby="category-filter-label"
-                className={styles.categoryTrigger!}
-              >
-                <Select.Value placeholder="All categories" />
-                <Select.Icon />
-              </Select.Trigger>
-              <Select.Content>
-                {EXPLORE_CATEGORIES.map((item) => (
-                  <Select.Item key={item.value || 'all'} value={item.value || 'all'}>
-                    {item.label}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select>
-          </div>
-          <InputField
-            label="Publisher"
-            name="publisher"
-            placeholder="Any publisher"
-            defaultValue={publisher}
-            maxLength={256}
-            size="md"
-            slots={{
-              root: styles.publisherField!,
-              label: styles.filterLabel!,
-              control: styles.formControl!,
-              input: styles.formInput!,
-            }}
-          />
-          <Button type="submit" variant="primary" size="md" trailing="↗">
-            Search
-          </Button>
-        </form>
+        <ExploreFilters query={query} publisher={publisher} category={category} />
 
         {errorMessage ? (
           <div className={styles.notice} role="alert">
@@ -156,50 +105,7 @@ export default async function ExplorePage({
           </div>
         ) : null}
 
-        {page && page.assets.length > 0 ? (
-          <div className={styles.assetGrid}>
-            {page.assets.map((asset) => {
-              const assetHref = `/assets/${encodeURIComponent(asset.publisher)}/${asset.id.split('/').map(encodeURIComponent).join('/')}`;
-              return (
-                <Link className={styles.assetCard} href={assetHref} key={asset.id}>
-                  <div className={styles.cardMeta}>
-                    <span className={styles.category}>{asset.category}</span>
-                    <span className={styles.status}>{asset.status}</span>
-                  </div>
-                  <div className={styles.assetIdentity}>
-                    <h3>{asset.name}</h3>
-                    <span className={styles.version}>v{asset.version}</span>
-                  </div>
-                  <p className={styles.description}>{asset.description}</p>
-                  <div className={styles.targetList}>
-                    {asset.targets.slice(0, 3).map((target) => (
-                      <span
-                        key={`${target.language}-${target.framework ?? ''}-${target.platform ?? ''}`}
-                      >
-                        {[target.language, target.framework].filter(Boolean).join(' · ')}
-                      </span>
-                    ))}
-                  </div>
-                  <div className={styles.cardFooter}>
-                    <span>
-                      by <b>{asset.publisher}</b>
-                    </span>
-                    <span className={styles.inspect}>Inspect asset ↗</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
-
-        {page && page.assets.length === 0 ? (
-          <div className={styles.emptyState}>
-            <span className={styles.emptyGlyph}>⌕</span>
-            <h3>No assets match those filters.</h3>
-            <p>Try a broader search or clear one of the filters.</p>
-            <Link href="/explore">Clear filters</Link>
-          </div>
-        ) : null}
+        {page ? <ExploreResults assets={page.assets} /> : null}
 
         {page?.nextCursor ? (
           <div className={styles.pagination}>
