@@ -173,9 +173,7 @@ describe('DependencyResolver', () => {
           purpose: 'A cyclic test composition.',
           outcome: 'A cycle must be rejected.',
           audience: 'Registry maintainers.',
-          components: [
-            { id: 'blocks/bridge', version: '1.0.0', role: 'bridge', order: 0 },
-          ],
+          components: [{ id: 'blocks/bridge', version: '1.0.0', role: 'bridge', order: 0 }],
           bindings: [],
           alternatives: [],
           configuration: [],
