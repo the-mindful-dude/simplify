@@ -224,7 +224,7 @@ describe('integrity hash verification', () => {
         return version && manifest.version !== version ? undefined : manifest;
       },
       {
-        listVersions: async (id) => (referenceAssetPaths.has id) ? ['1.0.0'] : []),
+        listVersions: async (id) => (referenceAssetPaths.has(id) ? ['1.0.0'] : []),
       },
     );
 
