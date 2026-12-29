@@ -6,7 +6,12 @@ import type {
   RegistryAssetSummary,
 } from '@simplify-dev/schemas';
 import { validateAssetManifest } from '../validation.js';
-import { RegistryClient, RegistryClientError, type RegistryClientOptions } from './index.js';
+import {
+  RegistryClient,
+  RegistryClientError,
+  type RegistryAssetPage,
+  type RegistryClientOptions,
+} from './index.js';
 
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES = 10 * 1024 * 1024;
@@ -280,6 +285,50 @@ export class RemoteRegistryClient extends RegistryClient {
     return payload as T;
   }
 
+  override async searchAssetsPage(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+      readonly cursor?: string;
+    } = {},
+  ): Promise<RegistryAssetPage> {
+    if (
+      options.cursor !== undefined &&
+      !/^[A-Za-z0-9_-]{1,2048}$/.test(options.cursor)
+    ) {
+      throw new RegistryClientError(
+        'Registry catalog cursor is invalid.',
+        'REGISTRY_INVALID_RESPONSE',
+      );
+    }
+
+    const query = new URLSearchParams();
+    if (options.query) query.set('q', options.query);
+    if (options.category) query.set('category', options.category);
+    if (options.publisher) query.set('publisher', options.publisher);
+    query.set('limit', String(options.limit ?? 24));
+    if (options.cursor) query.set('cursor', options.cursor);
+
+    const result = await this.request<PublicCatalogResponse>(
+      `/v1/public/assets?${query.toString()}`,
+    );
+    if (
+      !Array.isArray(result.assets) ||
+      (result.nextCursor !== null &&
+        result.nextCursor !== undefined &&
+        (typeof result.nextCursor !== 'string' ||
+          !/^[A-Za-z0-9_-]{1,2048}$/.test(result.nextCursor)))
+    ) {
+      throw new RegistryClientError(
+        'Registry catalog response contains an invalid page.',
+        'REGISTRY_INVALID_RESPONSE',
+      );
+    }
+    return { items: result.assets, nextCursor: result.nextCursor ?? null };
+  }
+
   override async searchAssets(
     options: {
       readonly query?: string;
@@ -288,21 +337,8 @@ export class RemoteRegistryClient extends RegistryClient {
       readonly limit?: number;
     } = {},
   ): Promise<RegistryAssetSummary[]> {
-    const query = new URLSearchParams();
-    if (options.query) query.set('q', options.query);
-    if (options.category) query.set('category', options.category);
-    if (options.publisher) query.set('publisher', options.publisher);
-    query.set('limit', String(options.limit ?? 24));
-    const result = await this.request<PublicCatalogResponse>(
-      `/v1/public/assets?${query.toString()}`,
-    );
-    if (!Array.isArray(result.assets)) {
-      throw new RegistryClientError(
-        'Registry catalog response is missing its assets collection.',
-        'REGISTRY_INVALID_RESPONSE',
-      );
-    }
-    return result.assets;
+    const page = await this.searchAssetsPage(options);
+    return [...page.items];
   }
 
   private async findExactPublicAssets(assetId: string): Promise<RegistryAssetSummary[]> {
@@ -311,20 +347,13 @@ export class RemoteRegistryClient extends RegistryClient {
     let cursor: string | undefined;
 
     for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
-      const query = new URLSearchParams({ q: assetId, limit: '50' });
-      if (cursor) query.set('cursor', cursor);
+      const page = await this.searchAssetsPage({
+        query: assetId,
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+      });
 
-      const page = await this.request<PublicCatalogResponse>(
-        `/v1/public/assets?${query.toString()}`,
-      );
-      if (!Array.isArray(page.assets)) {
-        throw new RegistryClientError(
-          'Registry catalog response is missing its assets collection.',
-          'REGISTRY_INVALID_RESPONSE',
-        );
-      }
-
-      for (const asset of page.assets) {
+      for (const asset of page.items) {
         if (asset.id === assetId) {
           matches.push(asset);
           if (matches.length > 1) return matches;
@@ -332,7 +361,7 @@ export class RemoteRegistryClient extends RegistryClient {
       }
 
       const nextCursor = page.nextCursor;
-      if (nextCursor === null || nextCursor === undefined) return matches;
+      if (nextCursor === null) return matches;
       if (
         typeof nextCursor !== 'string' ||
         nextCursor.length === 0 ||
