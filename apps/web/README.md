@@ -26,7 +26,7 @@ The authenticated AppShell must not wrap public pages globally.
 ## Current implementation
 
 - `/` is a standalone public product homepage. It is not wrapped in the authenticated AppShell and does not read from the local registry adapter.
-- `/explore` reads the anonymous public catalog from the registry API. Search, category and publisher filters are server-rendered; pagination uses the API's opaque keyset cursor.
+- `/explore` reads the anonymous public catalog from the registry API. Search, category and publisher filters are server-rendered; pagination uses the API's opaque keyset cursor. The route validates catalog records before rendering, omits the UI-only `all` category from requests, and provides dedicated loading and error boundaries. Production web deployments must set `REGISTRY_API_URL` to a reachable registry API endpoint; the web container must not use its own loopback address for the API.
 - `/assets/{publisher}/{assetId}` renders the latest explicitly public immutable version, including its persisted README, changelog and examples. The page verifies the version artifact and each file's SHA-256 integrity before rendering, and supports a `?version=` selector backed by public version history. Markdown is rendered through a safe subset: raw HTML remains text and only HTTP(S) links become anchors.
 - Asset details expose declared preview metadata and scenarios for the selected version, but do not execute preview code. Isolated preview sessions remain future work.
 - A copyable terminal command retrieves the exact immutable version payload for inspection. It is not presented as an installation command: remote CLI installation and dependency resolution are not implemented yet.
