@@ -19,7 +19,8 @@ export const searchCommand: Command = {
   options: [
     { name: 'category', type: 'string', description: 'Filter by asset category.' },
     { name: 'publisher', type: 'string', description: 'Filter by publisher.' },
-    { name: 'limit', type: 'string', description: 'Maximum number of results (1–50).' },
+    { name: 'limit', type: 'string', description: 'Number of results on this page (1–50).' },
+    { name: 'cursor', type: 'string', description: 'Opaque cursor returned by the previous search page.' },
   ],
   handler: async (context) => {
     const query = context.args.join(' ').trim();
@@ -49,28 +50,43 @@ export const searchCommand: Command = {
       throw new CliError('Limit must be an integer between 1 and 50.', 'INVALID_LIMIT');
     }
 
+    const cursor = parseOptionalString(context.options.cursor);
+    if (cursor && !/^[A-Za-z0-9_-]{1,2048}$/.test(cursor)) {
+      throw new CliError('Cursor must be a valid registry pagination token.', 'INVALID_CURSOR');
+    }
+
     const client = createConfiguredRegistryClient();
-    const results = await client.searchAssets({
+    const page = await client.searchAssetsPage({
       query,
       ...(categoryValue ? { category: categoryValue as AssetCategory } : {}),
       ...(publisher ? { publisher } : {}),
       limit: Number(rawLimit),
+      ...(cursor ? { cursor } : {}),
     });
+    const results = page.items;
 
     if (context.json) {
-      console.log(JSON.stringify({ query, count: results.length, assets: results }, null, 2));
+      console.log(
+        JSON.stringify(
+          { query, count: results.length, assets: results, nextCursor: page.nextCursor },
+          null,
+          2,
+        ),
+      );
       return;
     }
     if (results.length === 0) {
       info(`No public assets matched "${query}".`, false);
-      return;
+    } else {
+      info(`Found ${results.length} public asset(s) for "${query}":`, false);
+      for (const asset of results) {
+        info(`  @${asset.publisher}/${asset.id}  ${asset.version}  ${asset.status}`, false);
+        info(`    ${asset.name} — ${asset.description}`, false);
+      }
+      info('Install with: simplify add @publisher/category/name', false);
     }
-
-    info(`Found ${results.length} public asset(s) for "${query}":`, false);
-    for (const asset of results) {
-      info(`  @${asset.publisher}/${asset.id}  ${asset.version}  ${asset.status}`, false);
-      info(`    ${asset.name} — ${asset.description}`, false);
+    if (page.nextCursor) {
+      info(`More results are available. Continue with --cursor ${page.nextCursor}`, false);
     }
-    info('Install with: simplify add @publisher/category/name', false);
   },
 };
