@@ -73,6 +73,7 @@ Tracking: [#16 — Make recipes first-class composable assets with structured us
 - [x] Define the required structured recipe documentation sections. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [x] Add schema-validated recipe composition metadata for ordered asset roles, capability bindings, alternatives, configuration inputs and declarative setup. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [x] Require structured documentation sections on recipe manifests and reject recipe-only metadata on other asset kinds. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [x] Validate recipe-local component references, capability bindings and alternatives, duplicate configuration/setup declarations, and secret example safety. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [ ] Extend dependency resolution to validate compatible recipe graphs. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [ ] Generate one installation plan for the recipe and its resolved assets. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [ ] Render structured documentation and architecture relationships in public asset pages. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
