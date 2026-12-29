@@ -22,9 +22,7 @@ export function createVercelAIResponder(options: VercelAIResponderOptions) {
         content: message.content,
       })),
       ...(options.systemPrompt ? { system: options.systemPrompt } : {}),
-      ...(options.temperature !== undefined
-        ? { temperature: options.temperature }
-        : {}),
+      ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
     });
 
     for await (const chunk of result.textStream) {

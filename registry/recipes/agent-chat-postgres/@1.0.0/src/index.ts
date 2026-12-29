@@ -1,5 +1,9 @@
 export { createChatController } from '../chat-controller';
-export type { ChatController, ChatResponder, CreateChatControllerOptions } from '../chat-controller';
+export type {
+  ChatController,
+  ChatResponder,
+  CreateChatControllerOptions,
+} from '../chat-controller';
 export type {
   ConversationMessage,
   ConversationRole,

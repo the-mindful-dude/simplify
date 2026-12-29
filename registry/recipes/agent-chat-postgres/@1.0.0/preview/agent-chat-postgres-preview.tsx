@@ -9,17 +9,12 @@ const messages = [
   {
     id: 'assistant-1',
     role: 'assistant' as const,
-    content:
-      'The release adds durable conversation history and a provider adapter.',
+    content: 'The release adds durable conversation history and a provider adapter.',
   },
 ];
 
 export default function AgentChatPostgresPreview() {
   return (
-    <AgentChat
-      messages={messages}
-      onSend={async () => undefined}
-      title="Agent Chat Postgres"
-    />
+    <AgentChat messages={messages} onSend={async () => undefined} title="Agent Chat Postgres" />
   );
 }

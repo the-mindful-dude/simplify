@@ -15,9 +15,7 @@ export interface ChatController {
   sendMessage(content: string): Promise<readonly ConversationMessage[]>;
 }
 
-export function createChatController(
-  options: CreateChatControllerOptions,
-): ChatController {
+export function createChatController(options: CreateChatControllerOptions): ChatController {
   let sending = false;
   const createId = options.createId ?? (() => crypto.randomUUID());
   const now = options.now ?? (() => new Date());
