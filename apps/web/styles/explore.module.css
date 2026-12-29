@@ -670,3 +670,8 @@
     animation: none;
   }
 }
+
+
+.hiddenField {
+  display: none;
+}
