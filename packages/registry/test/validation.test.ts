@@ -137,6 +137,75 @@ describe('asset manifest validation', () => {
     expect(result.issues).toHaveLength(0);
   });
 
+  it('rejects recipe bindings that reference unknown components or unsupported capabilities', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/invalid-bindings',
+      category: 'recipes',
+      composition: {
+        purpose: 'Compose a service.',
+        outcome: 'A connected service.',
+        audience: 'Developers',
+        components: [
+          { id: 'logic/consumer', version: '^1.0.0', role: 'consumer', order: 0, requires: ['storage'] },
+          { id: 'integrations/provider', version: '^1.0.0', role: 'provider', order: 1, provides: ['logging'] },
+        ],
+        bindings: [
+          { capability: 'storage', consumer: 'logic/consumer', provider: 'integrations/provider' },
+        ],
+        alternatives: [],
+        configuration: [],
+        setup: [],
+      },
+      recipeDocumentation: {
+        overview: 'Overview', architecture: 'Architecture', included: 'Included',
+        prerequisites: 'Prerequisites', installation: 'Installation', configuration: 'Configuration',
+        interactions: 'Interactions', usage: 'Usage', customization: 'Customization',
+        replacement: 'Replacement', troubleshooting: 'Troubleshooting', security: 'Security',
+        upgrades: 'Upgrades',
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ keyword: 'capabilityNotProvided' }),
+    ]));
+  });
+
+  it('rejects duplicate recipe components and configuration keys', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/duplicates',
+      category: 'recipes',
+      composition: {
+        purpose: 'Compose a service.', outcome: 'A service.', audience: 'Developers',
+        components: [
+          { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 },
+          { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 1 },
+        ],
+        bindings: [], alternatives: [],
+        configuration: [
+          { key: 'API_TOKEN', description: 'Token.', required: true, secret: true },
+          { key: 'API_TOKEN', description: 'Duplicate token.', required: true, secret: true },
+        ],
+        setup: [],
+      },
+      recipeDocumentation: {
+        overview: 'Overview', architecture: 'Architecture', included: 'Included',
+        prerequisites: 'Prerequisites', installation: 'Installation', configuration: 'Configuration',
+        interactions: 'Interactions', usage: 'Usage', customization: 'Customization',
+        replacement: 'Replacement', troubleshooting: 'Troubleshooting', security: 'Security',
+        upgrades: 'Upgrades',
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ keyword: 'duplicateRecipeComponent' }),
+      expect.objectContaining({ keyword: 'duplicateConfigurationKey' }),
+    ]));
+  });
+
   it('requires composition and structured documentation for recipe assets', () => {
     const result = validateAssetManifest({ ...validAsset, id: 'recipes/incomplete', category: 'recipes' });
     expect(result.valid).toBe(false);
