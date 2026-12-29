@@ -17,7 +17,9 @@
       "entry": "src/input.tsx"
     }
   ],
-  "dependencies": { "packages": [{ "name": "react", "version": "^19.0.0", "kind": "peer" }] },
+  "dependencies": {
+    "packages": [{ "name": "react", "version": "^19.0.0", "kind": "peer" }]
+  },
   "installation": {
     "modes": [
       {
@@ -29,6 +31,13 @@
       }
     ]
   },
-  "documentation": { "readme": "README.md", "examples": ["examples/basic.tsx"], "changelog": "CHANGELOG.md" },
-  "preview": { "entry": "preview/input-preview.tsx", "scenarios": ["empty", "filled", "disabled"] }
+  "documentation": {
+    "readme": "README.md",
+    "examples": ["examples/basic.tsx"],
+    "changelog": "CHANGELOG.md"
+  },
+  "preview": {
+    "entry": "preview/input-preview.tsx",
+    "scenarios": ["empty", "filled", "disabled"]
+  }
 }

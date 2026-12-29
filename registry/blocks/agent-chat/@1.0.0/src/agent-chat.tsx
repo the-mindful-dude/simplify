@@ -47,7 +47,11 @@ export function AgentChat({
         <h2>{title}</h2>
         <span>{isLoading ? 'Responding' : 'Ready'}</span>
       </header>
-      <ol className="sd-agent-chat__messages" aria-live="polite" aria-relevant="additions text">
+      <ol
+        className="sd-agent-chat__messages"
+        aria-live="polite"
+        aria-relevant="additions text"
+      >
         {messages.map((message) => (
           <li
             className={'sd-agent-chat__message sd-agent-chat__message--' + message.role}

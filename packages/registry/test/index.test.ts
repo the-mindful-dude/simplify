@@ -218,7 +218,9 @@ describe('integrity hash verification', () => {
     }
   });
 
-  it('resolves the complete reference recipe and all independently installable assets', async () => {
+  it(
+    'resolves the complete reference recipe and all independently installable assets',
+    async () => {
     const resolver = new DependencyResolver(
       async (id, version) => {
         const relative = referenceAssetPaths.get(id);
@@ -249,7 +251,9 @@ describe('integrity hash verification', () => {
       ]),
     );
 
-    const packageNames = new Set(result.packageDependencies.map((dependency) => dependency.name));
+    const packageNames = new Set(
+      result.packageDependencies.map((dependency) => dependency.name),
+    );
     expect(packageNames).toContain('react');
     expect(packageNames).toContain('pg');
     expect(packageNames).toContain('ai');

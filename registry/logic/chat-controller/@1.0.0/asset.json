@@ -29,5 +29,9 @@
       }
     ]
   },
-  "documentation": { "readme": "README.md", "examples": ["examples/basic.ts"], "changelog": "CHANGELOG.md" }
+  "documentation": {
+    "readme": "README.md",
+    "examples": ["examples/basic.ts"],
+    "changelog": "CHANGELOG.md"
+  }
 }

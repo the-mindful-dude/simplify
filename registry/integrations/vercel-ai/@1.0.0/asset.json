@@ -17,7 +17,9 @@
       "entry": "src/index.ts"
     }
   ],
-  "dependencies": { "packages": [{ "name": "ai", "version": "^3.4.0", "kind": "peer" }] },
+  "dependencies": {
+    "packages": [{ "name": "ai", "version": "^3.4.0", "kind": "peer" }]
+  },
   "installation": {
     "modes": [
       {
@@ -26,5 +28,9 @@
       }
     ]
   },
-  "documentation": { "readme": "README.md", "examples": ["examples/basic.ts"], "changelog": "CHANGELOG.md" }
+  "documentation": {
+    "readme": "README.md",
+    "examples": ["examples/basic.ts"],
+    "changelog": "CHANGELOG.md"
+  }
 }

@@ -39,5 +39,8 @@
     "examples": ["examples/basic.tsx", "examples/variants.tsx"],
     "changelog": "CHANGELOG.md"
   },
-  "preview": { "entry": "preview/button-preview.tsx", "scenarios": ["default", "loading", "disabled"] }
+  "preview": {
+    "entry": "preview/button-preview.tsx",
+    "scenarios": ["default", "loading", "disabled"]
+  }
 }

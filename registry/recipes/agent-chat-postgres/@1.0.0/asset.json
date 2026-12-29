@@ -46,7 +46,11 @@
       }
     ]
   },
-  "documentation": { "readme": "README.md", "examples": ["examples/basic.tsx"], "changelog": "CHANGELOG.md" },
+  "documentation": {
+    "readme": "README.md",
+    "examples": ["examples/basic.tsx"],
+    "changelog": "CHANGELOG.md"
+  },
   "composition": {
     "purpose": "Compose a complete agent chat capability with durable PostgreSQL conversation storage.",
     "outcome": "A reusable chat interface connected to a framework-independent conversation controller and PostgreSQL persistence adapter.",
@@ -119,8 +123,14 @@
       }
     ],
     "alternatives": [
-      { "capability": "storage", "componentIds": ["integrations/postgresql"] },
-      { "capability": "model-responder", "componentIds": ["integrations/vercel-ai"] }
+      {
+        "capability": "storage",
+        "componentIds": ["integrations/postgresql"]
+      },
+      {
+        "capability": "model-responder",
+        "componentIds": ["integrations/vercel-ai"]
+      }
     ],
     "configuration": [
       {

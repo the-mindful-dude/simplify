@@ -17,12 +17,16 @@
       "entry": "src/conversation-store.ts"
     }
   ],
-  "dependencies": { "packages": [] },
+  "dependencies": {
+    "packages": []
+  },
   "installation": {
     "modes": [
       {
         "mode": "source",
-        "files": [{ "source": "src/conversation-store.ts", "target": "src/lib/conversation-store.ts" }]
+        "files": [
+          { "source": "src/conversation-store.ts", "target": "src/lib/conversation-store.ts" }
+        ]
       }
     ]
   },
