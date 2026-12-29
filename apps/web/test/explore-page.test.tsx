@@ -17,6 +17,7 @@ vi.mock('../lib/public-registry', () => ({
 }));
 
 import ExplorePage from '../app/explore/page';
+import { PublicRegistryError } from '../lib/public-registry';
 
 afterEach(() => {
   cleanup();
@@ -76,7 +77,7 @@ describe('public Explore route', () => {
 
   it('explains missing production API configuration separately from transient outages', async () => {
     getPublicCatalogMock.mockRejectedValue(
-      new (class extends Error { readonly code = 'not_configured'; })('missing configuration'),
+      new PublicRegistryError('missing configuration', 'not_configured'),
     );
 
     render(await ExplorePage({ searchParams: Promise.resolve({}) }));
