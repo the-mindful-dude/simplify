@@ -9,7 +9,8 @@ vi.mock('@simplify-dev/registry', () => {
   const getAsset = vi.fn();
   const getRegistryIndex = vi.fn();
   const searchAssets = vi.fn();
-  const client = { getAsset, getRegistryIndex, searchAssets };
+  const searchAssetsPage = vi.fn();
+  const client = { getAsset, getRegistryIndex, searchAssets, searchAssetsPage };
   const DependencyResolver = vi.fn().mockImplementation(() => ({
     resolve: vi.fn().mockResolvedValue({
       assets: [],
@@ -37,6 +38,7 @@ const sharedClient = new RegistryClient() as unknown as {
   getAsset: ReturnType<typeof vi.fn>;
   getRegistryIndex: ReturnType<typeof vi.fn>;
   searchAssets: ReturnType<typeof vi.fn>;
+  searchAssetsPage: ReturnType<typeof vi.fn>;
 };
 
 const buttonManifest = {
@@ -89,6 +91,8 @@ beforeEach(() => {
   sharedClient.getAsset.mockReset();
   sharedClient.getRegistryIndex.mockReset();
   sharedClient.searchAssets.mockReset();
+  sharedClient.searchAssetsPage.mockReset();
+  sharedClient.searchAssetsPage.mockResolvedValue({ items: [], nextCursor: null });
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   if (!existsSync(CONFIG_PATH)) {
@@ -275,18 +279,21 @@ describe('run', () => {
   });
 
   it('searches public assets with category and publisher filters', async () => {
-    sharedClient.searchAssets.mockResolvedValue([
-      {
-        id: 'blocks/agent-chat',
-        category: 'blocks',
-        name: 'Agent Chat',
-        description: 'Reusable conversation interface.',
-        version: '1.2.0',
-        publisher: 'mindful',
-        status: 'community',
-        targets: [{ language: 'typescript', framework: 'react' }],
-      },
-    ]);
+    sharedClient.searchAssetsPage.mockResolvedValue({
+      items: [
+        {
+          id: 'blocks/agent-chat',
+          category: 'blocks',
+          name: 'Agent Chat',
+          description: 'Reusable conversation interface.',
+          version: '1.2.0',
+          publisher: 'mindful',
+          status: 'community',
+          targets: [{ language: 'typescript', framework: 'react' }],
+        },
+      ],
+      nextCursor: null,
+    });
     const code = await run([
       'search',
       'agent chat',
@@ -298,13 +305,44 @@ describe('run', () => {
       '10',
     ]);
     expect(code).toBe(0);
-    expect(sharedClient.searchAssets).toHaveBeenCalledWith({
+    expect(sharedClient.searchAssetsPage).toHaveBeenCalledWith({
       query: 'agent chat',
       category: 'blocks',
       publisher: 'mindful',
       limit: 10,
     });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('@mindful/blocks/agent-chat'));
+  });
+
+  it('passes the search cursor through and exposes the next cursor in JSON output', async () => {
+    sharedClient.searchAssetsPage.mockResolvedValue({
+      items: [],
+      nextCursor: 'next-page',
+    });
+
+    const code = await run(['search', 'agent chat', '--cursor', 'previous-page', '--json']);
+
+    expect(code).toBe(0);
+    expect(sharedClient.searchAssetsPage).toHaveBeenCalledWith({
+      query: 'agent chat',
+      limit: 20,
+      cursor: 'previous-page',
+    });
+    expect(logSpy).toHaveBeenCalledWith(
+      JSON.stringify(
+        { query: 'agent chat', count: 0, assets: [], nextCursor: 'next-page' },
+        null,
+        2,
+      ),
+    );
+  });
+
+  it('rejects malformed search cursors before contacting the registry', async () => {
+    const code = await run(['search', 'agent chat', '--cursor', 'not a cursor']);
+
+    expect(code).toBe(1);
+    expect(sharedClient.searchAssetsPage).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('INVALID_CURSOR'));
   });
 
   it('displays asset info', async () => {
