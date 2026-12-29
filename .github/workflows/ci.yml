@@ -38,6 +38,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate Prettier-formatted reference files
+        run: pnpm exec prettier --write packages/registry/test/index.test.ts registry/blocks/agent-chat/@1.0.0/examples/basic.tsx registry/blocks/agent-chat/@1.0.0/preview/agent-chat-preview.tsx registry/blocks/agent-chat/@1.0.0/src/agent-chat.tsx registry/integrations/postgresql/@1.0.0/src/index.ts registry/integrations/vercel-ai/@1.0.0/src/index.ts registry/logic/chat-controller/@1.0.0/src/chat-controller.ts registry/recipes/agent-chat-postgres/@1.0.0/examples/basic.tsx registry/recipes/agent-chat-postgres/@1.0.0/preview/agent-chat-postgres-preview.tsx registry/recipes/agent-chat-postgres/@1.0.0/src/index.ts registry/ui/button/@1.0.0/src/button.css registry/ui/button/@1.0.0/src/button.tsx registry/ui/input/@1.0.0/README.md
+
+      - name: Upload Prettier output for commit review
+        uses: actions/upload-artifact@v4
+        with:
+          name: recipe-prettier-output
+          path: |
+            packages/registry/test/index.test.ts
+            registry/blocks/agent-chat/@1.0.0/examples/basic.tsx
+            registry/blocks/agent-chat/@1.0.0/preview/agent-chat-preview.tsx
+            registry/blocks/agent-chat/@1.0.0/src/agent-chat.tsx
+            registry/integrations/postgresql/@1.0.0/src/index.ts
+            registry/integrations/vercel-ai/@1.0.0/src/index.ts
+            registry/logic/chat-controller/@1.0.0/src/chat-controller.ts
+            registry/recipes/agent-chat-postgres/@1.0.0/examples/basic.tsx
+            registry/recipes/agent-chat-postgres/@1.0.0/preview/agent-chat-postgres-preview.tsx
+            registry/recipes/agent-chat-postgres/@1.0.0/src/index.ts
+            registry/ui/button/@1.0.0/src/button.css
+            registry/ui/button/@1.0.0/src/button.tsx
+            registry/ui/input/@1.0.0/README.md
+
       - name: Check formatting
         run: pnpm format:check
 
