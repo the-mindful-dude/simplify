@@ -69,6 +69,19 @@ describe('public Explore route', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('Catalog unavailable');
     expect(screen.getByText(/could not be loaded/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retry catalog request' }).getAttribute('href')).toBe(
+      '/explore',
+    );
+  });
+
+  it('explains missing production API configuration separately from transient outages', async () => {
+    getPublicCatalogMock.mockRejectedValue(
+      new (class extends Error { readonly code = 'not_configured'; })('missing configuration'),
+    );
+
+    render(await ExplorePage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText(/REGISTRY_API_URL/)).toBeTruthy();
   });
 
   it('renders a clear empty state for a successful empty catalog response', async () => {
