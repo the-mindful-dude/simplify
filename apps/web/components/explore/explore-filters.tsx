@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+
 import { Button, InputField, Select } from '@simplify-dev/ui';
 
 import { EXPLORE_CATEGORIES } from '../../lib/explore-query';
@@ -13,8 +17,15 @@ export function ExploreFilters({
   readonly publisher: string;
   readonly category: PublicAssetCategory | undefined;
 }) {
+  const [selectedCategory, setSelectedCategory] = useState(category ?? 'all');
+
   return (
     <form className={styles.filters} action="/explore" method="get">
+      <input
+        type="hidden"
+        name="category"
+        value={selectedCategory === 'all' ? '' : selectedCategory}
+      />
       <InputField
         label="Search"
         type="search"
@@ -32,7 +43,7 @@ export function ExploreFilters({
       />
       <div className={styles.categoryField}>
         <span id="category-filter-label">Category</span>
-        <Select name="category" defaultValue={category ?? 'all'}>
+        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
           <Select.Trigger
             aria-labelledby="category-filter-label"
             className={styles.categoryTrigger!}
