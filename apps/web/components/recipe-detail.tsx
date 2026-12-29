@@ -16,11 +16,15 @@ function stringValue(value: unknown): string | undefined {
 }
 
 function records(value: unknown): RecordValue[] {
-  return Array.isArray(value) ? value.map(record).filter((item): item is RecordValue => Boolean(item)) : [];
+  return Array.isArray(value)
+    ? value.map(record).filter((item): item is RecordValue => Boolean(item))
+    : [];
 }
 
 function strings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
 }
 
 function componentHref(id: string, fallbackPublisher: string): string | undefined {
@@ -33,10 +37,16 @@ function componentHref(id: string, fallbackPublisher: string): string | undefine
     assetId = id.slice(separator + 1);
   }
   const segments = assetId.split('/');
-  if (!publisher || segments.length < 2 || segments.some((part) => !/^[a-z0-9][a-z0-9-]*$/i.test(part))) {
+  if (
+    !publisher ||
+    segments.length < 2 ||
+    segments.some((part) => !/^[a-z0-9][a-z0-9-]*$/i.test(part))
+  ) {
     return undefined;
   }
-  return `/assets/${encodeURIComponent(publisher)}/${segments.map(encodeURIComponent).join('/')}`;
+  return `/assets/${encodeURIComponent(publisher)}/${segments
+    .map(encodeURIComponent)
+    .join('/')}`;
 }
 
 const DOCUMENTATION_SECTIONS = [
@@ -120,11 +130,22 @@ export function RecipeDetail({
                     {href ? <Link href={href}>{id}</Link> : <code>{id}</code>}
                     <span>{role}</span>
                   </div>
-                  <p>Version constraint: <code>{stringValue(component.version) ?? 'Not specified'}</code></p>
+                  <p>
+                    Version constraint:{' '}
+                    <code>{stringValue(component.version) ?? 'Not specified'}</code>
+                  </p>
                   {provides.length > 0 || requires.length > 0 ? (
                     <div className={styles.capabilities}>
-                      {provides.map((capability) => <span key={`provides-${capability}`}>Provides · {capability}</span>)}
-                      {requires.map((capability) => <span key={`requires-${capability}`}>Requires · {capability}</span>)}
+                      {provides.map((capability) => (
+                        <span key={`provides-${capability}`}>
+                          Provides · {capability}
+                        </span>
+                      ))}
+                      {requires.map((capability) => (
+                        <span key={`requires-${capability}`}>
+                          Requires · {capability}
+                        </span>
+                      ))}
                     </div>
                   ) : null}
                   {component.optional === true ? <small>Optional component</small> : null}
@@ -154,9 +175,16 @@ export function RecipeDetail({
           <div className={styles.relationships}>
             <h3>Supported alternatives</h3>
             {alternatives.map((alternative, index) => (
-              <div className={styles.alternative} key={`${String(alternative.capability)}-${index}`}>
+              <div
+                className={styles.alternative}
+                key={`${String(alternative.capability)}-${index}`}
+              >
                 <b>{stringValue(alternative.capability) ?? 'Capability'}</b>
-                <span>{strings(alternative.componentIds).map((id) => componentNames.get(id) ?? id).join(' · ')}</span>
+                <span>
+                  {strings(alternative.componentIds)
+                    .map((id) => componentNames.get(id) ?? id)
+                    .join(' · ')}
+                </span>
               </div>
             ))}
           </div>
@@ -188,7 +216,10 @@ export function RecipeDetail({
             <ol className={styles.setupList}>
               {setup.map((step, index) => (
                 <li key={stringValue(step.id) ?? index}>
-                  <div><b>{stringValue(step.title) ?? 'Setup step'}</b><span>{stringValue(step.kind) ?? 'manual'}</span></div>
+                  <div>
+                    <b>{stringValue(step.title) ?? 'Setup step'}</b>
+                    <span>{stringValue(step.kind) ?? 'manual'}</span>
+                  </div>
                   <p>{stringValue(step.description) ?? 'No instructions provided.'}</p>
                 </li>
               ))}
@@ -214,7 +245,9 @@ export function RecipeDetail({
                 {content ? (
                   <MarkdownDocument content={content} />
                 ) : (
-                  <p className={styles.missing}>No {title.toLowerCase()} documentation was provided.</p>
+                  <p className={styles.missing}>
+                    No {title.toLowerCase()} documentation was provided.
+                  </p>
                 )}
               </section>
             );

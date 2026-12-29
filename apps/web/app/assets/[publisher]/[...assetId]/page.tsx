@@ -245,7 +245,9 @@ export default async function AssetDetailPage({
               </p>
             </section>
           ) : null}
-          {category === 'recipes' ? <RecipeDetail publisher={asset.publisher} manifest={manifest} /> : null}
+          {category === 'recipes' ? (
+            <RecipeDetail publisher={asset.publisher} manifest={manifest} />
+          ) : null}
           <section className={styles.panel} id="documentation">
             <div className={styles.panelHeading}>
               <div>

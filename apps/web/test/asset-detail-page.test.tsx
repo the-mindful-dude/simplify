@@ -137,7 +137,7 @@ describe('public asset detail page', () => {
     );
   });
 
-  it('renders documentation, preview declarations and a copyable exact-version artifact command', async () => {
+  it('renders docs, preview declarations and an exact-version command', async () => {
     render(
       await AssetDetailPage({
         params: Promise.resolve({ publisher: 'demo', assetId: ['blocks', 'agent-chat'] }),
@@ -155,7 +155,7 @@ describe('public asset detail page', () => {
     expect(screen.getByText(/Isolated preview execution is not enabled yet/)).toBeTruthy();
   });
 
-  it('renders recipe documentation, ordered composition relationships, and safe configuration metadata', async () => {
+  it('renders structured recipe composition and documentation', async () => {
     const recipeManifest = {
       ...manifest('1.2.0', 'Agent Chat Recipe'),
       id: 'recipes/agent-chat',
@@ -165,17 +165,60 @@ describe('public asset detail page', () => {
         outcome: 'A working chat interface with persisted conversations.',
         audience: 'Application developers',
         components: [
-          { id: 'blocks/chat-ui', version: '^1.0.0', role: 'interface', order: 0, provides: ['chat-ui'] },
-          { id: '@storage/logic/conversation', version: '^2.0.0', role: 'state', order: 1, requires: ['storage'] },
-          { id: 'integrations/postgresql', version: '^1.0.0', role: 'storage', order: 2, provides: ['storage'] },
+          {
+            id: 'blocks/chat-ui',
+            version: '^1.0.0',
+            role: 'interface',
+            order: 0,
+            provides: ['chat-ui'],
+          },
+          {
+            id: '@storage/logic/conversation',
+            version: '^2.0.0',
+            role: 'state',
+            order: 1,
+            requires: ['storage'],
+          },
+          {
+            id: 'integrations/postgresql',
+            version: '^1.0.0',
+            role: 'storage',
+            order: 2,
+            provides: ['storage'],
+          },
         ],
-        bindings: [{ capability: 'storage', consumer: '@storage/logic/conversation', provider: 'integrations/postgresql' }],
+        bindings: [
+          {
+            capability: 'storage',
+            consumer: '@storage/logic/conversation',
+            provider: 'integrations/postgresql',
+          },
+        ],
         alternatives: [{ capability: 'storage', componentIds: ['integrations/postgresql'] }],
         configuration: [
-          { key: 'DATABASE_URL', description: 'Database connection string.', required: true, secret: true, example: 'postgres://should-not-render' },
-          { key: 'CHAT_MODEL', description: 'Model identifier.', required: false, example: 'gpt-example' },
+          {
+            key: 'DATABASE_URL',
+            description: 'Database connection string.',
+            required: true,
+            secret: true,
+            example: 'postgres://should-not-render',
+          },
+          {
+            key: 'CHAT_MODEL',
+            description: 'Model identifier.',
+            required: false,
+            example: 'gpt-example',
+          },
         ],
-        setup: [{ id: 'database', title: 'Configure database', order: 0, kind: 'configuration', description: 'Provide database credentials.' }],
+        setup: [
+          {
+            id: 'database',
+            title: 'Configure database',
+            order: 0,
+            kind: 'configuration',
+            description: 'Provide database credentials.',
+          },
+        ],
       },
       recipeDocumentation: {
         overview: 'A complete chat capability.',
@@ -217,8 +260,12 @@ describe('public asset detail page', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'How the capability is assembled' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'blocks/chat-ui' }).getAttribute('href')).toBe('/assets/demo/blocks/chat-ui');
-    expect(screen.getByRole('link', { name: '@storage/logic/conversation' }).getAttribute('href')).toBe('/assets/storage/logic/conversation');
+    expect(
+      screen.getByRole('link', { name: 'blocks/chat-ui' }).getAttribute('href'),
+    ).toBe('/assets/demo/blocks/chat-ui');
+    expect(
+      screen.getByRole('link', { name: '@storage/logic/conversation' }).getAttribute('href'),
+    ).toBe('/assets/storage/logic/conversation');
     expect(screen.getByText('A working chat interface with persisted conversations.')).toBeTruthy();
     expect(screen.getByText('Configure database')).toBeTruthy();
     expect(screen.getByText('Required')).toBeTruthy();
