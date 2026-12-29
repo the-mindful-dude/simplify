@@ -4,6 +4,8 @@ import type {
   InstallationMode,
   PackageDependency,
   ProjectConfiguration,
+  RecipeComponent,
+  RecipeComposition,
   SetupStep,
 } from '@simplify-dev/schemas';
 import type { RegistryClient } from '@simplify-dev/registry';
@@ -20,6 +22,19 @@ export interface FileChange {
   readonly exists: boolean;
 }
 
+export type RecipePlanComponent = RecipeComponent & { readonly resolvedVersion: string };
+
+export interface RecipeInstallationPlan {
+  readonly purpose: string;
+  readonly outcome: string;
+  readonly audience: string;
+  readonly components: readonly RecipePlanComponent[];
+  readonly bindings: RecipeComposition['bindings'];
+  readonly alternatives: RecipeComposition['alternatives'];
+  readonly configuration: RecipeComposition['configuration'];
+  readonly setup: RecipeComposition['setup'];
+}
+
 export interface InstallationPlan {
   readonly assetId: string;
   readonly version: string;
@@ -34,6 +49,8 @@ export interface InstallationPlan {
   readonly environmentVariables: readonly EnvironmentVariable[];
   readonly configurationChanges: readonly ConfigurationChange[];
   readonly setupSteps: readonly SetupStep[];
+  /** Present only when the requested root asset is a recipe. */
+  readonly recipe?: RecipeInstallationPlan;
   readonly dryRun: boolean;
 }
 

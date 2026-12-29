@@ -75,10 +75,10 @@ Tracking: [#16 — Make recipes first-class composable assets with structured us
 - [x] Require structured documentation sections on recipe manifests and reject recipe-only metadata on other asset kinds. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [x] Validate recipe-local component references, capability bindings and alternatives, duplicate configuration/setup declarations, and secret example safety. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [x] Resolve required recipe components and bound optional providers through the shared SemVer dependency graph, including cross-composition cycle detection. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
-- [ ] Generate one installation plan for the recipe and its resolved assets. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [x] Generate one installation plan for the recipe and its resolved assets, including selected component versions, capability bindings, configuration inputs and declarative setup. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [ ] Render structured documentation and architecture relationships in public asset pages. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 - [ ] Publish a complete reference recipe whose dependencies are independently installable. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
-- [ ] Track the recipe and exact resolved dependency versions in the project lockfile. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
+- [x] Track recipe composition, selected component versions and configuration/setup provenance in the project lockfile. ([#16](https://github.com/the-mindful-dude/simplify/issues/16))
 
 ## Phase 3 — Organization ownership and authorization
 

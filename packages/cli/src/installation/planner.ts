@@ -228,6 +228,24 @@ export async function planInstallation(
   const assetVersions = new Map(
     resolutionResult.assets.map((resolved) => [resolved.id, resolved.version] as const),
   );
+  const recipe =
+    asset.category === 'recipes' && asset.composition !== undefined
+      ? {
+          purpose: asset.composition.purpose,
+          outcome: asset.composition.outcome,
+          audience: asset.composition.audience,
+          components: asset.composition.components
+            .filter((component) => assetVersions.has(component.id))
+            .map((component) => ({
+              ...component,
+              resolvedVersion: assetVersions.get(component.id)!,
+            })),
+          bindings: asset.composition.bindings,
+          alternatives: asset.composition.alternatives,
+          configuration: asset.composition.configuration,
+          setup: asset.composition.setup,
+        }
+      : undefined;
 
   for (const mapping of resolutionResult.fileMappings) {
     if (!isSafeRelativePath(mapping.source)) {
@@ -279,7 +297,14 @@ export async function planInstallation(
     packageDependencies: resolutionResult.packageDependencies,
     environmentVariables: resolutionResult.environmentVariables,
     configurationChanges: resolutionResult.configurationChanges,
-    setupSteps: modeDefinition?.setup ?? [],
+    setupSteps: [
+      ...(modeDefinition?.setup ?? []),
+      ...(recipe?.setup.map((step) => ({
+        description: `${step.title}: ${step.description}`,
+        required: true,
+      })) ?? []),
+    ],
+    ...(recipe !== undefined ? { recipe } : {}),
     dryRun,
   };
 

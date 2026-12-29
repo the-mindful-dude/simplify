@@ -164,7 +164,6 @@ describe('DependencyResolver', () => {
       );
     });
 
-
     it('detects cycles that pass through recipe composition components', async () => {
       const recipe = createAssetManifest({
         id: 'recipes/cyclic-stack',

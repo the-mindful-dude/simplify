@@ -5,6 +5,8 @@ import type {
   ConfigurationChange,
   InstallationMode,
   PackageDependency,
+  RecipeComponent,
+  RecipeComposition,
 } from '@simplify-dev/schemas';
 import { safeWrite } from './safe-write.js';
 
@@ -71,6 +73,10 @@ export interface LockedConfigChange {
   readonly operation: ConfigurationChange['operation'];
 }
 
+export type LockedRecipeMetadata = Omit<RecipeComposition, 'components'> & {
+  readonly components: readonly (RecipeComponent & { readonly resolvedVersion: string })[];
+};
+
 export interface InstalledAssetRecord {
   readonly id: string;
   readonly version: string;
@@ -80,6 +86,8 @@ export interface InstalledAssetRecord {
   readonly packageDependencies: readonly LockedPackageDependency[];
   readonly registryDependencies: readonly LockedRegistryDependency[];
   readonly configChanges: readonly LockedConfigChange[];
+  /** Exact recipe composition and selected component versions, when installing a recipe. */
+  readonly recipe?: LockedRecipeMetadata;
 }
 
 export interface LockFile {
@@ -179,6 +187,135 @@ function parseConfigChange(value: unknown, index: number): LockedConfigChange {
   };
 }
 
+function parseStringArray(value: unknown, context: string): string[] {
+  if (!Array.isArray(value) || !value.every(isString)) {
+    return invalid(`Lock file ${context} must be an array of strings.`);
+  }
+  return [...value];
+}
+
+function parseRecipeMetadata(value: unknown, index: number): LockedRecipeMetadata {
+  const context = `entry assets[${index}].recipe`;
+  if (
+    !isRecord(value) ||
+    !isString(value.purpose) ||
+    !isString(value.outcome) ||
+    !isString(value.audience) ||
+    !Array.isArray(value.components) ||
+    !Array.isArray(value.bindings) ||
+    !Array.isArray(value.alternatives) ||
+    !Array.isArray(value.configuration) ||
+    !Array.isArray(value.setup)
+  ) {
+    return invalid(`Lock file ${context} is invalid.`);
+  }
+
+  const components = value.components.map((component, componentIndex) => {
+    if (
+      !isRecord(component) ||
+      !isString(component.id) ||
+      !isString(component.version) ||
+      !isString(component.resolvedVersion) ||
+      !isString(component.role) ||
+      !Number.isInteger(component.order) ||
+      (component.optional !== undefined && typeof component.optional !== 'boolean')
+    ) {
+      return invalid(`Lock file ${context}.components[${componentIndex}] is invalid.`);
+    }
+    return {
+      id: component.id,
+      version: component.version,
+      resolvedVersion: component.resolvedVersion,
+      role: component.role,
+      order: component.order as number,
+      ...(component.optional !== undefined ? { optional: component.optional } : {}),
+      ...(component.provides !== undefined
+        ? { provides: parseStringArray(component.provides, `${context}.components[${componentIndex}].provides`) }
+        : {}),
+      ...(component.requires !== undefined
+        ? { requires: parseStringArray(component.requires, `${context}.components[${componentIndex}].requires`) }
+        : {}),
+    };
+  });
+
+  const bindings = value.bindings.map((binding, bindingIndex) => {
+    if (
+      !isRecord(binding) ||
+      !isString(binding.capability) ||
+      !isString(binding.consumer) ||
+      !isString(binding.provider)
+    ) {
+      return invalid(`Lock file ${context}.bindings[${bindingIndex}] is invalid.`);
+    }
+    return { capability: binding.capability, consumer: binding.consumer, provider: binding.provider };
+  });
+
+  const alternatives = value.alternatives.map((alternative, alternativeIndex) => {
+    if (!isRecord(alternative) || !isString(alternative.capability)) {
+      return invalid(`Lock file ${context}.alternatives[${alternativeIndex}] is invalid.`);
+    }
+    return {
+      capability: alternative.capability,
+      componentIds: parseStringArray(
+        alternative.componentIds,
+        `${context}.alternatives[${alternativeIndex}].componentIds`,
+      ),
+    };
+  });
+
+  const configuration = value.configuration.map((input, inputIndex) => {
+    if (
+      !isRecord(input) ||
+      !isString(input.key) ||
+      !isString(input.description) ||
+      typeof input.required !== 'boolean' ||
+      (input.secret !== undefined && typeof input.secret !== 'boolean') ||
+      (input.example !== undefined && !isString(input.example))
+    ) {
+      return invalid(`Lock file ${context}.configuration[${inputIndex}] is invalid.`);
+    }
+    return {
+      key: input.key,
+      description: input.description,
+      required: input.required,
+      ...(input.secret !== undefined ? { secret: input.secret } : {}),
+      ...(input.example !== undefined ? { example: input.example } : {}),
+    };
+  });
+
+  const setup = value.setup.map((step, stepIndex) => {
+    if (
+      !isRecord(step) ||
+      !isString(step.id) ||
+      !isString(step.title) ||
+      !Number.isInteger(step.order) ||
+      !isString(step.kind) ||
+      !['manual', 'configuration', 'package'].includes(step.kind) ||
+      !isString(step.description)
+    ) {
+      return invalid(`Lock file ${context}.setup[${stepIndex}] is invalid.`);
+    }
+    return {
+      id: step.id,
+      title: step.title,
+      order: step.order as number,
+      kind: step.kind as 'manual' | 'configuration' | 'package',
+      description: step.description,
+    };
+  });
+
+  return {
+    purpose: value.purpose,
+    outcome: value.outcome,
+    audience: value.audience,
+    components,
+    bindings,
+    alternatives,
+    configuration,
+    setup,
+  };
+}
+
 function parseAsset(value: unknown, index: number): InstalledAssetRecord {
   if (!isRecord(value)) {
     return invalid(`Lock file entry assets[${index}] is not an object.`);
@@ -218,6 +355,7 @@ function parseAsset(value: unknown, index: number): InstalledAssetRecord {
     configChanges: value.configChanges.map((change, changeIndex) =>
       parseConfigChange(change, changeIndex),
     ),
+    ...(value.recipe !== undefined ? { recipe: parseRecipeMetadata(value.recipe, index) } : {}),
   };
 }
 
@@ -319,6 +457,27 @@ function normalizeAsset(asset: InstalledAssetRecord): InstalledAssetRecord {
     packageDependencies: sortPackageDependencies(asset.packageDependencies),
     registryDependencies: sortRegistryDependencies(asset.registryDependencies),
     configChanges: sortConfigChanges(asset.configChanges),
+    ...(asset.recipe !== undefined
+      ? {
+          recipe: {
+            ...asset.recipe,
+            components: [...asset.recipe.components].sort((a, b) => a.order - b.order),
+            bindings: [...asset.recipe.bindings].sort(
+              (a, b) =>
+                a.capability.localeCompare(b.capability) ||
+                a.consumer.localeCompare(b.consumer) ||
+                a.provider.localeCompare(b.provider),
+            ),
+            alternatives: [...asset.recipe.alternatives].sort((a, b) =>
+              a.capability.localeCompare(b.capability),
+            ),
+            configuration: [...asset.recipe.configuration].sort((a, b) =>
+              a.key.localeCompare(b.key),
+            ),
+            setup: [...asset.recipe.setup].sort((a, b) => a.order - b.order),
+          },
+        }
+      : {}),
   };
 }
 

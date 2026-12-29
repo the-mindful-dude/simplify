@@ -230,6 +230,19 @@ function printPlanSummary(plan: InstallationPlan, json: boolean): void {
   ).length;
 
   info(`  Mode: ${plan.installationMode}`, json);
+  if (plan.recipe !== undefined) {
+    info(`  Recipe outcome: ${plan.recipe.outcome}`, json);
+    info(
+      `  Composed assets: ${plan.recipe.components.map((component) => `${component.id}@${component.resolvedVersion}`).join(', ')}`,
+      json,
+    );
+    if (plan.recipe.configuration.length > 0) {
+      info(
+        `  Recipe configuration: ${plan.recipe.configuration.map((input) => input.key).join(', ')}`,
+        json,
+      );
+    }
+  }
   info(
     `  Files: ${plan.fileChanges.length} (${newFiles} new, ${conflicts} existing conflict${conflicts === 1 ? '' : 's'})`,
     json,
@@ -320,6 +333,7 @@ export async function buildInstalledRecord(
       format: change.format,
       operation: change.operation,
     })),
+    ...(plan.recipe !== undefined ? { recipe: plan.recipe } : {}),
   };
 }
 

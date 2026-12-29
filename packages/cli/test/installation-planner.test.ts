@@ -276,6 +276,117 @@ describe('planInstallation', () => {
       expect(plan.setupSteps[0]!.description).toBe('Configure API key');
     });
 
+    it('includes selected recipe components, configuration, bindings, and setup in one plan', async () => {
+      const recipeAsset = {
+        id: 'recipes/chat-stack',
+        version: '1.2.0',
+        category: 'recipes',
+        name: 'Chat Stack',
+        publisher: 'simplify-dev',
+        schemaVersion: 1,
+        description: 'A composable chat stack',
+        status: 'official' as const,
+        license: 'MIT',
+        targets: [{ language: 'typescript', framework: 'react' }],
+        implementations: [
+          {
+            id: 'recipes/chat-stack',
+            target: { language: 'typescript', framework: 'react' },
+            mode: 'source' as const,
+            entry: './recipe.ts',
+          },
+        ],
+        installation: { modes: [{ mode: 'source' as const }] },
+        composition: {
+          purpose: 'Provide a persistent chat experience.',
+          outcome: 'A chat interface backed by durable storage.',
+          audience: 'Application developers.',
+          components: [
+            {
+              id: 'blocks/chat-ui',
+              version: '^1.0.0',
+              role: 'interface',
+              order: 0,
+              provides: ['chat-ui'],
+            },
+            {
+              id: 'integrations/storage',
+              version: '^2.0.0',
+              role: 'persistence',
+              order: 1,
+              optional: true,
+              provides: ['persistence'],
+            },
+          ],
+          bindings: [
+            {
+              capability: 'persistence',
+              consumer: 'blocks/chat-ui',
+              provider: 'integrations/storage',
+            },
+          ],
+          alternatives: [],
+          configuration: [
+            {
+              key: 'DATABASE_URL',
+              description: 'Connection string for application-owned storage.',
+              required: true,
+              secret: true,
+            },
+          ],
+          setup: [
+            {
+              id: 'configure-storage',
+              title: 'Configure storage',
+              order: 0,
+              kind: 'configuration' as const,
+              description: 'Provide the database connection string.',
+            },
+          ],
+        },
+      };
+      mockGetAsset.mockResolvedValue(recipeAsset);
+      mockResolve.mockResolvedValue({
+        assets: [
+          { id: 'recipes/chat-stack', version: '1.2.0', category: 'recipes' },
+          { id: 'blocks/chat-ui', version: '1.4.2', category: 'blocks' },
+          { id: 'integrations/storage', version: '2.3.1', category: 'integrations' },
+        ],
+        registryDependencies: [],
+        packageDependencies: [],
+        installationModes: [{ assetId: 'recipes/chat-stack', mode: 'source' }],
+        fileMappings: [],
+        environmentVariables: [],
+        configurationChanges: [],
+      });
+
+      const plan = await planInstallation(
+        { ...baseOptions, assetId: 'recipes/chat-stack', mode: 'source' },
+        baseProjectConfig,
+        baseDetectionResult,
+      );
+
+      expect(plan.recipe).toMatchObject({
+        purpose: 'Provide a persistent chat experience.',
+        components: [
+          { id: 'blocks/chat-ui', version: '^1.0.0', resolvedVersion: '1.4.2' },
+          { id: 'integrations/storage', version: '^2.0.0', resolvedVersion: '2.3.1' },
+        ],
+        bindings: [
+          {
+            capability: 'persistence',
+            consumer: 'blocks/chat-ui',
+            provider: 'integrations/storage',
+          },
+        ],
+        configuration: [{ key: 'DATABASE_URL', required: true, secret: true }],
+      });
+      expect(plan.setupSteps).toContainEqual({
+        description: 'Configure storage: Provide the database connection string.',
+        required: true,
+      });
+    });
+
     it('should generate a plan for a hybrid-mode asset', async () => {
       const options: PlannerOptions = {
         ...baseOptions,
