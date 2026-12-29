@@ -44,9 +44,7 @@ function componentHref(id: string, fallbackPublisher: string): string | undefine
   ) {
     return undefined;
   }
-  return `/assets/${encodeURIComponent(publisher)}/${segments
-    .map(encodeURIComponent)
-    .join('/')}`;
+  return `/assets/${encodeURIComponent(publisher)}/${segments.map(encodeURIComponent).join('/')}`;
 }
 
 const DOCUMENTATION_SECTIONS = [
@@ -137,14 +135,10 @@ export function RecipeDetail({
                   {provides.length > 0 || requires.length > 0 ? (
                     <div className={styles.capabilities}>
                       {provides.map((capability) => (
-                        <span key={`provides-${capability}`}>
-                          Provides · {capability}
-                        </span>
+                        <span key={`provides-${capability}`}>Provides · {capability}</span>
                       ))}
                       {requires.map((capability) => (
-                        <span key={`requires-${capability}`}>
-                          Requires · {capability}
-                        </span>
+                        <span key={`requires-${capability}`}>Requires · {capability}</span>
                       ))}
                     </div>
                   ) : null}
@@ -203,7 +197,9 @@ export function RecipeDetail({
                   </div>
                   <p>{stringValue(input.description) ?? 'No description provided.'}</p>
                   {input.secret !== true && stringValue(input.example) ? (
-                    <small>Example: <code>{stringValue(input.example)}</code></small>
+                    <small>
+                      Example: <code>{stringValue(input.example)}</code>
+                    </small>
                   ) : null}
                 </div>
               );

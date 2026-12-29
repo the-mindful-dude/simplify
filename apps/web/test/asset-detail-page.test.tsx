@@ -260,9 +260,9 @@ describe('public asset detail page', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'How the capability is assembled' })).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'blocks/chat-ui' }).getAttribute('href'),
-    ).toBe('/assets/demo/blocks/chat-ui');
+    expect(screen.getByRole('link', { name: 'blocks/chat-ui' }).getAttribute('href')).toBe(
+      '/assets/demo/blocks/chat-ui',
+    );
     expect(
       screen.getByRole('link', { name: '@storage/logic/conversation' }).getAttribute('href'),
     ).toBe('/assets/storage/logic/conversation');
