@@ -608,7 +608,6 @@
   }
 }
 
-
 .skeletonLine,
 .skeletonTitle {
   display: block;
@@ -660,7 +659,9 @@
 }
 
 @keyframes catalog-pulse {
-  50% { opacity: 0.45; }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

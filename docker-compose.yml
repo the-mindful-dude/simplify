@@ -124,6 +124,5 @@ services:
       - /app/packages/tokens/node_modules
       - /app/packages/ui/node_modules
 
-
 volumes:
   simplify-postgres-data:

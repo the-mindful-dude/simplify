@@ -44,9 +44,7 @@ export default async function ExplorePage({
     errorMessage = catalogErrorMessage(error);
   }
 
-  const nextHref = page?.nextCursor
-    ? buildExploreHref(filters, page.nextCursor)
-    : '/explore';
+  const nextHref = page?.nextCursor ? buildExploreHref(filters, page.nextCursor) : '/explore';
 
   return (
     <main id="main" className={styles.page}>

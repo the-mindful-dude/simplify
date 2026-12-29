@@ -41,7 +41,9 @@ export function ExploreResults({ assets }: { readonly assets: readonly PublicAss
               ))}
             </div>
             <div className={styles.cardFooter}>
-              <span>by <b>{asset.publisher}</b></span>
+              <span>
+                by <b>{asset.publisher}</b>
+              </span>
               <span className={styles.inspect}>Inspect asset ↗</span>
             </div>
           </Link>

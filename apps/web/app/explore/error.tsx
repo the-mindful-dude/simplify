@@ -19,11 +19,18 @@ export default function ExploreError({
   return (
     <main id="main" className={styles.page}>
       <section className={styles.emptyState} role="alert">
-        <span className={styles.emptyGlyph} aria-hidden="true">!</span>
+        <span className={styles.emptyGlyph} aria-hidden="true">
+          !
+        </span>
         <h1>The registry could not be opened.</h1>
-        <p>An unexpected error interrupted this page. Your filters and account data have not been changed.</p>
+        <p>
+          An unexpected error interrupted this page. Your filters and account data have not been
+          changed.
+        </p>
         <div className={styles.errorActions}>
-          <button type="button" onClick={reset}>Try again</button>
+          <button type="button" onClick={reset}>
+            Try again
+          </button>
           <Link href="/">Return home</Link>
         </div>
         {error.digest ? <small>Reference: {error.digest}</small> : null}

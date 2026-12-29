@@ -7,7 +7,10 @@ const { getPublicCatalogMock } = vi.hoisted(() => ({ getPublicCatalogMock: vi.fn
 vi.mock('../lib/public-registry', () => ({
   getPublicCatalog: getPublicCatalogMock,
   PublicRegistryError: class PublicRegistryError extends Error {
-    constructor(message: string, readonly code: string) {
+    constructor(
+      message: string,
+      readonly code: string,
+    ) {
       super(message);
     }
   },

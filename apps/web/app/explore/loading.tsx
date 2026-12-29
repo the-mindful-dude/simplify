@@ -5,7 +5,9 @@ export default function ExploreLoading() {
     <main id="main" className={styles.page} aria-busy="true" aria-label="Loading public registry">
       <div className={styles.intro}>
         <div className={styles.kicker}>PUBLIC REGISTRY</div>
-        <h1>Find software worth <em>reusing.</em></h1>
+        <h1>
+          Find software worth <em>reusing.</em>
+        </h1>
         <p>Loading the public asset catalog…</p>
       </div>
       <section className={styles.catalog} aria-label="Loading assets">

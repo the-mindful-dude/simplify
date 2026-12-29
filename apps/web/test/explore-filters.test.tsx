@@ -8,9 +8,7 @@ afterEach(cleanup);
 
 describe('ExploreFilters', () => {
   it('submits no category for the All categories selection', () => {
-    const { container } = render(
-      <ExploreFilters query="" publisher="" category={undefined} />,
-    );
+    const { container } = render(<ExploreFilters query="" publisher="" category={undefined} />);
     const form = container.querySelector('form');
     expect(form).not.toBeNull();
     expect(new FormData(form!).get('category')).toBe('');
