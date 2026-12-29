@@ -230,10 +230,20 @@ function parseRecipeMetadata(value: unknown, index: number): LockedRecipeMetadat
       order: component.order as number,
       ...(component.optional !== undefined ? { optional: component.optional } : {}),
       ...(component.provides !== undefined
-        ? { provides: parseStringArray(component.provides, `${context}.components[${componentIndex}].provides`) }
+        ? {
+            provides: parseStringArray(
+              component.provides,
+              `${context}.components[${componentIndex}].provides`,
+            ),
+          }
         : {}),
       ...(component.requires !== undefined
-        ? { requires: parseStringArray(component.requires, `${context}.components[${componentIndex}].requires`) }
+        ? {
+            requires: parseStringArray(
+              component.requires,
+              `${context}.components[${componentIndex}].requires`,
+            ),
+          }
         : {}),
     };
   });
@@ -247,7 +257,11 @@ function parseRecipeMetadata(value: unknown, index: number): LockedRecipeMetadat
     ) {
       return invalid(`Lock file ${context}.bindings[${bindingIndex}] is invalid.`);
     }
-    return { capability: binding.capability, consumer: binding.consumer, provider: binding.provider };
+    return {
+      capability: binding.capability,
+      consumer: binding.consumer,
+      provider: binding.provider,
+    };
   });
 
   const alternatives = value.alternatives.map((alternative, alternativeIndex) => {

@@ -576,7 +576,6 @@ describe('Phase 9 lock/metadata primitives', () => {
   });
 });
 
-
 describe('Recipe lockfile provenance', () => {
   it('round-trips selected recipe component versions and declarative setup metadata', async () => {
     const root = createProject();
@@ -682,5 +681,33 @@ describe('Recipe lockfile provenance', () => {
     const lock = await readLockFile(root);
     expect(lock.assets[0]?.id).toBe('blocks/chat');
     expect(lock.assets[0]?.recipe).toBeUndefined();
+  });
+});
+
+describe('Malformed recipe lockfile metadata', () => {
+  it('rejects malformed recipe provenance instead of silently dropping it', async () => {
+    const root = createProject();
+    mkdirSync(join(root, '.simplify'), { recursive: true });
+    writeFileSync(
+      join(root, '.simplify/lock.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        assets: [
+          {
+            id: 'recipes/broken',
+            version: '1.0.0',
+            mode: 'source',
+            installedAt: '2026-12-29T00:00:00.000Z',
+            files: [],
+            packageDependencies: [],
+            registryDependencies: [],
+            configChanges: [],
+            recipe: { purpose: 'Missing the rest of the recipe metadata.' },
+          },
+        ],
+      }),
+    );
+
+    await expect(readLockFile(root)).rejects.toMatchObject({ code: 'LOCK_INVALID' });
   });
 });
