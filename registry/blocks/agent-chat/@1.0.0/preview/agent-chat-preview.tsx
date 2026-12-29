@@ -1,7 +1,11 @@
 import { AgentChat } from '../src/agent-chat';
 
 const messages = [
-  { id: '1', role: 'user' as const, content: 'Summarize the latest project activity.' },
+  {
+    id: '1',
+    role: 'user' as const,
+    content: 'Summarize the latest project activity.',
+  },
   {
     id: '2',
     role: 'assistant' as const,

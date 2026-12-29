@@ -5,11 +5,7 @@ A native text input primitive that preserves browser form behavior and accepts s
 ## Usage
 
 ```tsx
-<Input
-  aria-label="Project name"
-  name="projectName"
-  placeholder="Enter a project name"
-/>
+<Input aria-label="Project name" name="projectName" placeholder="Enter a project name" />
 ```
 
 The component consumes Simplify semantic CSS variables. Include the mapped stylesheet in the same build pipeline.

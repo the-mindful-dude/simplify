@@ -9,9 +9,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = 'primary', className, ...props }: ButtonProps) {
-  const classes = ['sd-button', 'sd-button--' + variant, className]
-    .filter(Boolean)
-    .join(' ');
+  const classes = ['sd-button', 'sd-button--' + variant, className].filter(Boolean).join(' ');
 
   return <button className={classes} {...props} />;
 }

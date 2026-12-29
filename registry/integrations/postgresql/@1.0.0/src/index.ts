@@ -1,9 +1,6 @@
 import { Pool, type PoolConfig } from 'pg';
 
-import type {
-  ConversationMessage,
-  ConversationStore,
-} from '../lib/conversation-store';
+import type { ConversationMessage, ConversationStore } from '../lib/conversation-store';
 
 interface ConversationRow {
   readonly id: string;

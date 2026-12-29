@@ -62,7 +62,11 @@ export function AgentChat({
           </li>
         ))}
       </ol>
-      {error ? <p className="sd-agent-chat__error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="sd-agent-chat__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <form className="sd-agent-chat__composer" onSubmit={handleSubmit}>
         <Input
           aria-label="Message"

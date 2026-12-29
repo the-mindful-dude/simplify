@@ -14,9 +14,7 @@ export interface VercelAIMessage {
 }
 
 export function createVercelAIResponder(options: VercelAIResponderOptions) {
-  return async function* respond(
-    messages: readonly VercelAIMessage[],
-  ): AsyncIterable<string> {
+  return async function* respond(messages: readonly VercelAIMessage[]): AsyncIterable<string> {
     const result = streamText({
       model: options.model,
       messages: messages.map((message) => ({

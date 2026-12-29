@@ -1,11 +1,6 @@
-import type {
-  ConversationMessage,
-  ConversationStore,
-} from './conversation-store';
+import type { ConversationMessage, ConversationStore } from './conversation-store';
 
-export type ChatResponder = (
-  messages: readonly ConversationMessage[],
-) => AsyncIterable<string>;
+export type ChatResponder = (messages: readonly ConversationMessage[]) => AsyncIterable<string>;
 
 export interface CreateChatControllerOptions {
   readonly conversationId: string;
@@ -31,9 +26,7 @@ export function createChatController(
     return options.store.listMessages(options.conversationId);
   }
 
-  async function sendMessage(
-    content: string,
-  ): Promise<readonly ConversationMessage[]> {
+  async function sendMessage(content: string): Promise<readonly ConversationMessage[]> {
     const normalized = content.trim();
     if (!normalized) {
       throw new Error('A message cannot be empty.');
