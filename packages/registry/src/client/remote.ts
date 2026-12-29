@@ -305,10 +305,57 @@ export class RemoteRegistryClient extends RegistryClient {
     return result.assets;
   }
 
+  private async findExactPublicAssets(assetId: string): Promise<RegistryAssetSummary[]> {
+    const matches: RegistryAssetSummary[] = [];
+    const seenCursors = new Set<string>();
+    let cursor: string | undefined;
+
+    for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
+      const query = new URLSearchParams({ q: assetId, limit: '50' });
+      if (cursor) query.set('cursor', cursor);
+
+      const page = await this.request<PublicCatalogResponse>(
+        `/v1/public/assets?${query.toString()}`,
+      );
+      if (!Array.isArray(page.assets)) {
+        throw new RegistryClientError(
+          'Registry catalog response is missing its assets collection.',
+          'REGISTRY_INVALID_RESPONSE',
+        );
+      }
+
+      for (const asset of page.assets) {
+        if (asset.id === assetId) {
+          matches.push(asset);
+          if (matches.length > 1) return matches;
+        }
+      }
+
+      const nextCursor = page.nextCursor;
+      if (nextCursor === null || nextCursor === undefined) return matches;
+      if (
+        typeof nextCursor !== 'string' ||
+        nextCursor.length === 0 ||
+        seenCursors.has(nextCursor)
+      ) {
+        throw new RegistryClientError(
+          'Registry returned an invalid or repeated catalog cursor.',
+          'REGISTRY_INVALID_RESPONSE',
+        );
+      }
+      seenCursors.add(nextCursor);
+      cursor = nextCursor;
+    }
+
+    throw new RegistryClientError(
+      'Registry catalog lookup exceeded the pagination safety limit.',
+      'REGISTRY_RESPONSE_TOO_LARGE',
+    );
+  }
+
   private async resolvePublisher(reference: ParsedAssetReference): Promise<string> {
     if (reference.publisher) return reference.publisher;
-    const matches = await this.searchAssets({ query: reference.assetId, limit: 50 });
-    const exact = matches.filter((asset) => asset.id === reference.assetId);
+    const exact = await this.findExactPublicAssets(reference.assetId);
     if (exact.length === 0) {
       throw new RegistryClientError(
         `Asset "${reference.assetId}" was not found in the public registry.`,
@@ -321,8 +368,7 @@ export class RemoteRegistryClient extends RegistryClient {
         'AMBIGUOUS_ASSET_REFERENCE',
       );
     }
-    const publisher = exact[0]!.publisher;
-    return publisher;
+    return exact[0]!.publisher;
   }
 
   private async loadPublication(
