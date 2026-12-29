@@ -155,6 +155,80 @@ describe('public asset detail page', () => {
     expect(screen.getByText(/Isolated preview execution is not enabled yet/)).toBeTruthy();
   });
 
+  it('renders recipe documentation, ordered composition relationships, and safe configuration metadata', async () => {
+    const recipeManifest = {
+      ...manifest('1.2.0', 'Agent Chat Recipe'),
+      id: 'recipes/agent-chat',
+      category: 'recipes',
+      composition: {
+        purpose: 'Compose a durable agent chat capability.',
+        outcome: 'A working chat interface with persisted conversations.',
+        audience: 'Application developers',
+        components: [
+          { id: 'blocks/chat-ui', version: '^1.0.0', role: 'interface', order: 0, provides: ['chat-ui'] },
+          { id: '@storage/logic/conversation', version: '^2.0.0', role: 'state', order: 1, requires: ['storage'] },
+          { id: 'integrations/postgresql', version: '^1.0.0', role: 'storage', order: 2, provides: ['storage'] },
+        ],
+        bindings: [{ capability: 'storage', consumer: '@storage/logic/conversation', provider: 'integrations/postgresql' }],
+        alternatives: [{ capability: 'storage', componentIds: ['integrations/postgresql'] }],
+        configuration: [
+          { key: 'DATABASE_URL', description: 'Database connection string.', required: true, secret: true, example: 'postgres://should-not-render' },
+          { key: 'CHAT_MODEL', description: 'Model identifier.', required: false, example: 'gpt-example' },
+        ],
+        setup: [{ id: 'database', title: 'Configure database', order: 0, kind: 'configuration', description: 'Provide database credentials.' }],
+      },
+      recipeDocumentation: {
+        overview: 'A complete chat capability.',
+        architecture: 'The interface delegates to reusable logic.',
+        included: 'Chat UI, conversation state and storage adapter.',
+        prerequisites: 'Node.js and PostgreSQL.',
+        installation: 'Install the recipe and review the plan.',
+        configuration: 'Set DATABASE_URL securely.',
+        interactions: 'The interface calls the conversation controller.',
+        usage: 'Render the chat interface.',
+        customization: 'Replace the interface when needed.',
+        replacement: 'Use another compatible storage adapter.',
+        troubleshooting: 'Check database connectivity.',
+        security: 'Never expose credentials to browser code.',
+        upgrades: 'Review component version changes.',
+      },
+    };
+    getPublicAssetMock.mockResolvedValue({
+      assetId: 'recipes/agent-chat',
+      publisher: 'demo',
+      latestVersion: '1.2.0',
+      manifestPath: 'assets/recipes/agent-chat/asset.json',
+      manifest: recipeManifest,
+      artifactIntegrity: 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+      artifactSize: 1024,
+      publishedAt: '2026-12-20T10:00:00.000Z',
+    });
+    getPublicVersionMock.mockResolvedValue({
+      ...versionPayload('1.2.0', 'Agent Chat Recipe'),
+      assetId: 'recipes/agent-chat',
+      manifest: recipeManifest,
+    });
+
+    render(
+      await AssetDetailPage({
+        params: Promise.resolve({ publisher: 'demo', assetId: ['recipes', 'agent-chat'] }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByRole('heading', { name: 'How the capability is assembled' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'blocks/chat-ui' }).getAttribute('href')).toBe('/assets/demo/blocks/chat-ui');
+    expect(screen.getByRole('link', { name: '@storage/logic/conversation' }).getAttribute('href')).toBe('/assets/storage/logic/conversation');
+    expect(screen.getByText('A working chat interface with persisted conversations.')).toBeTruthy();
+    expect(screen.getByText('Configure database')).toBeTruthy();
+    expect(screen.getByText('Required')).toBeTruthy();
+    expect(screen.getByText('Secret')).toBeTruthy();
+    expect(screen.queryByText('postgres://should-not-render')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Using this recipe' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Troubleshooting' })).toBeTruthy();
+    expect(screen.getByText('Never expose credentials to browser code.')).toBeTruthy();
+  });
+
   it('loads the selected historical version instead of silently showing the latest release', async () => {
     render(
       await AssetDetailPage({

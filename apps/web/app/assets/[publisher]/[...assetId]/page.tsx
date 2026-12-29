@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 
 import { CopyCommand } from '../../../../components/copy-command';
 import { MarkdownDocument } from '../../../../components/markdown-document';
+import { RecipeDetail } from '../../../../components/recipe-detail';
 import {
   getPublicAsset,
   getPublicVersion,
@@ -244,6 +245,7 @@ export default async function AssetDetailPage({
               </p>
             </section>
           ) : null}
+          {category === 'recipes' ? <RecipeDetail publisher={asset.publisher} manifest={manifest} /> : null}
           <section className={styles.panel} id="documentation">
             <div className={styles.panelHeading}>
               <div>

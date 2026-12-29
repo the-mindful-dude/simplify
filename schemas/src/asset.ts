@@ -131,10 +131,35 @@ export const assetManifestSchema = {
   },
   allOf: [
     {
-      if: { properties: { category: { const: 'recipes' } }, required: ['category'] },
-      then: { required: ['composition', 'recipeDocumentation'] },
+      if: {
+        type: 'object',
+        properties: { category: { const: 'recipes' } },
+        required: ['category'],
+      },
+      then: {
+        type: 'object',
+        properties: {
+          composition: {},
+          recipeDocumentation: {},
+        },
+        required: ['composition', 'recipeDocumentation'],
+      },
       else: {
-        not: { anyOf: [{ required: ['composition'] }, { required: ['recipeDocumentation'] }] },
+        type: 'object',
+        not: {
+          anyOf: [
+            {
+              type: 'object',
+              properties: { composition: {} },
+              required: ['composition'],
+            },
+            {
+              type: 'object',
+              properties: { recipeDocumentation: {} },
+              required: ['recipeDocumentation'],
+            },
+          ],
+        },
       },
     },
   ],
