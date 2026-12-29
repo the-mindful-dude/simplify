@@ -237,8 +237,10 @@ describe('DependencyResolver', () => {
           setup: [],
         },
       });
-      const storage = createAssetManifest({ id: 'integrations/storage', category: 'integrations' });
-      const chat = createAssetManifest({ id: 'blocks/optional-chat', category: 'blocks' });
+      const storageId = 'integrations/storage';
+      const chatId = 'blocks/optional-chat';
+      const storage = createAssetManifest({ id: storageId, category: 'integrations' });
+      const chat = createAssetManifest({ id: chatId, category: 'blocks' });
       const resolver = new DependencyResolver(
         createLoader({
           'recipes/optional-consumer-stack': recipe,

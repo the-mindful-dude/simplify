@@ -241,10 +241,7 @@ function printPlanSummary(plan: InstallationPlan, json: boolean): void {
       for (const input of plan.recipe.configuration) {
         const requirement = input.required ? 'required' : 'optional';
         const sensitivity = input.secret ? ', secret' : '';
-        info(
-          `    ${input.key} (${requirement}${sensitivity}): ${input.description}`,
-          json,
-        );
+        info(`    ${input.key} (${requirement}${sensitivity}): ${input.description}`, json);
       }
     }
     if (plan.recipe.setup.length > 0) {
