@@ -38,11 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Verify formatting of recipe detail changes
-        run: |
-          pnpm exec prettier --write apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx registry/recipes/agent-chat-postgres/@1.0.0/asset.json
-          git diff -- apps/web/components/recipe-detail.tsx apps/web/test/asset-detail-page.test.tsx registry/recipes/agent-chat-postgres/@1.0.0/asset.json
-
       - name: Check formatting
         run: pnpm format:check
 

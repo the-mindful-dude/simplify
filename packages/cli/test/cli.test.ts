@@ -160,6 +160,18 @@ describe('structured output', () => {
     expect(errorSpy).toHaveBeenCalledWith('✗ failed');
   });
 
+  it('formats coded errors for human-readable output', () => {
+    error('failed', false, 'BAD_CODE');
+    expect(errorSpy).toHaveBeenCalledWith('✗ [BAD_CODE] failed');
+  });
+
+  it('includes error codes in machine-readable output', () => {
+    error('failed', true, 'BAD_CODE');
+    expect(errorSpy).toHaveBeenCalledWith(
+      JSON.stringify({ level: 'error', message: 'failed', code: 'BAD_CODE' }),
+    );
+  });
+
   it('formats json', () => {
     success('ok', true);
     expect(logSpy).toHaveBeenCalledWith(JSON.stringify({ level: 'success', message: 'ok' }));

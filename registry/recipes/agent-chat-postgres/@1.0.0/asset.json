@@ -73,9 +73,7 @@
   },
   "documentation": {
     "readme": "README.md",
-    "examples": [
-      "examples/basic.tsx"
-    ],
+    "examples": ["examples/basic.tsx"],
     "changelog": "CHANGELOG.md"
   },
   "composition": {
@@ -88,33 +86,23 @@
         "version": "1.0.0",
         "role": "interface",
         "order": 0,
-        "provides": [
-          "chat-interface"
-        ],
-        "requires": [
-          "conversation-runtime"
-        ]
+        "provides": ["chat-interface"],
+        "requires": ["conversation-runtime"]
       },
       {
         "id": "logic/chat-controller",
         "version": "1.0.0",
         "role": "conversation-runtime",
         "order": 1,
-        "provides": [
-          "conversation-runtime"
-        ],
-        "requires": [
-          "storage"
-        ]
+        "provides": ["conversation-runtime"],
+        "requires": ["storage"]
       },
       {
         "id": "integrations/postgresql",
         "version": "1.0.0",
         "role": "storage",
         "order": 2,
-        "provides": [
-          "storage"
-        ]
+        "provides": ["storage"]
       }
     ],
     "bindings": [
@@ -132,9 +120,7 @@
     "alternatives": [
       {
         "capability": "storage",
-        "componentIds": [
-          "integrations/postgresql"
-        ]
+        "componentIds": ["integrations/postgresql"]
       }
     ],
     "configuration": [
