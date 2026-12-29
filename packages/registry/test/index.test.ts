@@ -66,7 +66,7 @@ const projectConfiguration: ProjectConfiguration = {
 };
 
 const expectedIntegrity: Record<string, string> = {
-  'ui/button': 'sha256-fdIbNW9TIFlNjhNwXPr0C9ciLsLyJCdRxR8ESHKnipk=',
+  'ui/button': 'sha256-FqFF/HWFY05EpWhvVbWUyhdtV0RxpAPa6mdViadhDZY=',
 };
 
 const requiredAssetFields = [
