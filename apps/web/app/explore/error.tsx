@@ -29,9 +29,9 @@ export default function ExploreError({
           changed.
         </p>
         <div className={styles.errorActions}>
-          <button type="button" onClick={reset}>
+          <Button type="button" variant="outline" onClick={reset}>
             Try again
-          </button>
+          </Button>
           <Link href="/">Return home</Link>
         </div>
         {error.digest ? <small>Reference: {error.digest}</small> : null}
