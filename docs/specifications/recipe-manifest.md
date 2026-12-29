@@ -1,6 +1,6 @@
 # Recipe Manifest
 
-Status: partially implemented. The common asset schema validates recipe composition metadata and structured documentation; graph resolution, capability satisfiability and unified installation remain tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
+Status: partially implemented. The common asset schema and registry semantic validator enforce recipe composition structure, component references, capability bindings/alternatives, and structured documentation. External asset resolution, version compatibility, cycle detection and unified installation remain tracked in [#16](https://github.com/the-mindful-dude/simplify/issues/16).
 
 A recipe is a first-class Simplify asset that documents and coordinates a composition of other independently identifiable assets. It is not just a list of dependencies, a copied source bundle or a separate category of opaque code.
 
@@ -63,7 +63,7 @@ Recipe manifests use the common asset identity and add two required properties w
 - `composition`: purpose, outcome, audience, ordered independently published components, capability bindings, alternatives, configuration inputs and declarative setup steps.
 - `recipeDocumentation`: machine-readable sections for overview, architecture, included assets, prerequisites, installation, configuration, interactions, usage, customization, replacement, troubleshooting, security and upgrades.
 
-These properties are rejected on non-recipe assets. The schema validates structure only; it does not yet prove that referenced assets exist, that bindings are satisfiable, or that the graph is cycle-free.
+These properties are rejected on non-recipe assets. Registry semantic validation additionally checks duplicate component identities and installation orders, declared binding consumers/providers, required/provided capability agreement, duplicate bindings, capability coverage through bindings or declared alternatives, duplicate configuration keys, safe secret examples, and unique setup IDs/orders. It validates references within the recipe declaration only; it does not yet resolve referenced assets from the registry, verify their published versions or target compatibility, or detect cycles across external dependency manifests.
 
 ## Validation
 
@@ -84,6 +84,6 @@ Installing a recipe produces one reviewable installation plan containing the res
 
 The lockfile records the recipe and the resolved versions of its component assets so updates can be planned and audited.
 
-## Implementation note
+## Implementation boundary
 
-This document defines the target contract. The current schema implementation does not yet include the full composition and structured documentation model; it must be introduced through an explicit schema revision and compatibility tests.
+The schema and semantic validator establish a declarative recipe contract. They do not yet constitute a dependency resolver or installer. External asset existence/version checks, target-aware graph resolution, cycle detection, a unified installation plan, lockfile recording and composed previews remain separate implementation stages.
