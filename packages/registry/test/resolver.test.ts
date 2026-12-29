@@ -256,7 +256,9 @@ describe('DependencyResolver', () => {
           modes: [
             {
               mode: 'source',
-              files: [{ source: 'src/chat.tsx', target: 'src/components/blocks/optional-chat.tsx' }],
+              files: [
+                { source: 'src/chat.tsx', target: 'src/components/blocks/optional-chat.tsx' },
+              ],
             },
           ],
         },
