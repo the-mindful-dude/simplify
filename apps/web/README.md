@@ -31,7 +31,7 @@ The authenticated AppShell must not wrap public pages globally.
 - Asset details expose declared preview metadata and scenarios for the selected version, but do not execute preview code. Isolated preview sessions remain future work.
 - A copyable terminal command retrieves the exact immutable version payload for inspection. It is not presented as an installation command: remote CLI installation and dependency resolution are not implemented yet.
 - The authenticated AppShell is scoped to `/studio`; sign-in remains a separate public route.
-- The catalog and detail pages use `REGISTRY_API_URL` to reach the registry API. The default local development URL is `http://127.0.0.1:3002`.
+- The catalog and detail pages use the server-only `REGISTRY_API_URL` to reach the registry API. Host-run development defaults to `http://127.0.0.1:3002`; Docker Compose explicitly routes web containers to `http://registry-api:3002`. The Compose stack includes PostgreSQL for public catalog persistence. Run the database migrations explicitly before expecting catalog reads to succeed.
 - The public asset detail page does not claim that remote installation is available. The CLI remote client, copyable install workflow and preview execution are separate implementation work.
 
 The older filesystem registry adapter remains isolated in the registry domain's server-only compatibility path and is not used by the public homepage, Explore page or public asset detail route.
