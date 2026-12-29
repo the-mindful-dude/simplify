@@ -127,6 +127,47 @@ describe('RemoteRegistryClient', () => {
     );
   });
 
+  it('detects unqualified asset ambiguity when the second publisher is on a later catalog page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          assets: [{ id: 'blocks/agent-chat', publisher: 'mindful' }],
+          nextCursor: 'second-page',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          assets: [{ id: 'blocks/agent-chat', publisher: 'another-publisher' }],
+          nextCursor: null,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.getAsset('blocks/agent-chat')).rejects.toMatchObject({
+      code: 'AMBIGUOUS_ASSET_REFERENCE',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]?.[0]?.toString()).toContain('cursor=second-page');
+  });
+
+  it('rejects a repeated cursor while resolving an unqualified asset identity', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        assets: [{ id: 'blocks/agent-chat', publisher: 'mindful' }],
+        nextCursor: 'repeated-page',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new RemoteRegistryClient({ registryRoot: 'https://registry.example.test' });
+    await expect(client.getAsset('blocks/agent-chat')).rejects.toMatchObject({
+      code: 'REGISTRY_INVALID_RESPONSE',
+    });
+  });
+
   it('loads a publisher-qualified asset manifest and validates the returned identity', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse({
