@@ -83,7 +83,7 @@ export function validateRecipeComposition(composition: RecipeComposition): Valid
         ),
       );
     }
-    const requirementKey = `${binding.consumer}\\0${binding.capability}`;
+    const requirementKey = `${binding.consumer}\0${binding.capability}`;
     if (boundRequirements.has(requirementKey)) {
       issues.push(
         issue(
@@ -106,7 +106,7 @@ export function validateRecipeComposition(composition: RecipeComposition): Valid
             return candidate?.provides?.includes(capability) === true;
           }),
       );
-      if (!boundRequirements.has(`${component.id}\\0${capability}`) && !hasAlternative) {
+      if (!boundRequirements.has(`${component.id}\0${capability}`) && !hasAlternative) {
         issues.push(
           issue(
             `/composition/components/${index}/requires`,
