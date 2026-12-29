@@ -120,6 +120,11 @@ describe('asset manifests', () => {
       const result = validateAssetManifest(manifest);
       expect(result.valid).toBe(true);
       expect(result.issues).toHaveLength(0);
+      if (id === 'recipes/agent-chat-postgres') {
+        expect(result.value?.composition?.components).toHaveLength(3);
+        expect(result.value?.composition?.bindings).toHaveLength(2);
+        expect(result.value?.recipeDocumentation?.security).toContain('credentials');
+      }
     });
 
     it(`has all required fields for ${id}`, () => {

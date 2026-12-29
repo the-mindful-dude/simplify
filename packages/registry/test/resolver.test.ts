@@ -237,8 +237,30 @@ describe('DependencyResolver', () => {
       });
       const storageId = 'integrations/storage';
       const chatId = 'blocks/optional-chat';
-      const storage = createAssetManifest({ id: storageId, category: 'integrations' });
-      const chat = createAssetManifest({ id: chatId, category: 'blocks' });
+      const storage = createAssetManifest({
+        id: storageId,
+        category: 'integrations',
+        installation: {
+          modes: [
+            {
+              mode: 'source',
+              files: [{ source: 'src/storage.ts', target: 'src/integrations/storage.ts' }],
+            },
+          ],
+        },
+      });
+      const chat = createAssetManifest({
+        id: chatId,
+        category: 'blocks',
+        installation: {
+          modes: [
+            {
+              mode: 'source',
+              files: [{ source: 'src/chat.tsx', target: 'src/components/blocks/optional-chat.tsx' }],
+            },
+          ],
+        },
+      });
       const resolver = new DependencyResolver(
         createLoader({
           'recipes/optional-consumer-stack': recipe,
