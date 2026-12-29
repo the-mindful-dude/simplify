@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { parsePublicAssetSummary } from './public-catalog-validation';
+
 import 'server-only';
 
 export type PublicAssetCategory =
@@ -152,8 +154,15 @@ export async function getPublicCatalog(
       'invalid_response',
     );
   }
+  const assets = payload.assets.map(parsePublicAssetSummary);
+  if (assets.some((asset) => asset === null)) {
+    throw new PublicRegistryError(
+      'The public registry returned an invalid asset record.',
+      'invalid_response',
+    );
+  }
   return {
-    assets: payload.assets as PublicAssetSummary[],
+    assets: assets as PublicAssetSummary[],
     nextCursor: payload.nextCursor as string | null,
   };
 }
