@@ -93,7 +93,14 @@ export class PublicRegistryError extends Error {
 }
 
 function registryApiUrl(path: string): URL {
-  const configured = process.env.REGISTRY_API_URL?.trim() || 'http://127.0.0.1:3002';
+  const configuredValue = process.env.REGISTRY_API_URL?.trim();
+  if (!configuredValue && process.env.NODE_ENV === 'production') {
+    throw new PublicRegistryError(
+      'REGISTRY_API_URL must be configured for the production web application.',
+      'unavailable',
+    );
+  }
+  const configured = configuredValue || 'http://127.0.0.1:3002';
   try {
     return new URL(path, configured.endsWith('/') ? configured : `${configured}/`);
   } catch {
