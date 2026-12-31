@@ -88,11 +88,11 @@ export const themeCss = Object.entries(themes)
     );
     const selector =
       themeName === defaultTheme
-        ? `:root,\\n[data-sd-theme='${themeName}']`
+        ? `:root,\n[data-sd-theme='${themeName}']`
         : `[data-sd-theme='${themeName}']`;
-    return `${selector} {\\n${declarations.join('\\n')}\\n}`;
+    return `${selector} {\n${declarations.join('\n')}\n}`;
   })
-  .join('\\n\\n') + '\\n';
+  .join('\n\n') + '\n';
 
 /** Backwards-compatible stylesheet export, now containing every theme. */
 export const tokenCss = themeCss;
