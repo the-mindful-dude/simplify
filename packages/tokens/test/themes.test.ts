@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  colors,
-  defaultTheme,
-  getThemeColors,
-  themeCss,
-  themeNames,
-  themes,
-} from '../src';
+import { colors, defaultTheme, getThemeColors, themeCss, themeNames, themes } from '../src';
 import source from '../src/source/themes.json';
 
 function luminance(hex: string): number {
@@ -20,9 +13,7 @@ function luminance(hex: string): number {
 }
 
 function contrast(foreground: string, background: string): number {
-  const [lighter, darker] = [luminance(foreground), luminance(background)].sort(
-    (a, b) => b - a,
-  );
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
 
   return (lighter + 0.05) / (darker + 0.05);
 }
