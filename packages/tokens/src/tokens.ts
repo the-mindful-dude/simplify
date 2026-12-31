@@ -78,22 +78,23 @@ export const cssVariables: Readonly<Record<string, string>> = Object.freeze(
  * Complete stylesheet for every named theme. The default theme is also applied
  * to :root so server-rendered pages have a deterministic palette before JS.
  */
-export const themeCss = Object.entries(themes)
-  .map(([themeName, theme]) => {
-    const themeGroups: TokenGroups = { ...tokenSource, color: theme.colors };
-    const declarations = Object.entries(themeGroups).flatMap(([group, values]) =>
-      Object.entries(values).map(
-        ([key, value]) => `  --sd-${toKebabCase(group)}-${toKebabCase(key)}: ${value};`,
-      ),
-    );
-    const selector =
-      themeName === defaultTheme
-        ? `:root,\n[data-sd-theme='${themeName}']`
-        : `[data-sd-theme='${themeName}']`;
+export const themeCss =
+  Object.entries(themes)
+    .map(([themeName, theme]) => {
+      const themeGroups: TokenGroups = { ...tokenSource, color: theme.colors };
+      const declarations = Object.entries(themeGroups).flatMap(([group, values]) =>
+        Object.entries(values).map(
+          ([key, value]) => `  --sd-${toKebabCase(group)}-${toKebabCase(key)}: ${value};`,
+        ),
+      );
+      const selector =
+        themeName === defaultTheme
+          ? `:root,\n[data-sd-theme='${themeName}']`
+          : `[data-sd-theme='${themeName}']`;
 
-    return `${selector} {\n${declarations.join('\n')}\n}`;
-  })
-  .join('\n\n') + '\n';
+      return `${selector} {\n${declarations.join('\n')}\n}`;
+    })
+    .join('\n\n') + '\n';
 
 /** Backwards-compatible stylesheet export, now containing every theme. */
 export const tokenCss = themeCss;
