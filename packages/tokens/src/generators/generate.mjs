@@ -25,36 +25,56 @@ function toKebabCase(key) {
 function serialize(value, level = 0) {
   const pad = '  '.repeat(level);
   const childPad = '  '.repeat(level + 1);
+
   if (Array.isArray(value)) {
     if (value.length === 0) return '[]';
-    return `[\n${value.map((item) => `${childPad}${serialize(item, level + 1)},`).join('\n')}\n${pad}]`;
+    return `[\n${value
+      .map((item) => `${childPad}${serialize(item, level + 1)},`)
+      .join('\n')}\n${pad}]`;
   }
+
   if (value !== null && typeof value === 'object') {
     const keys = Object.keys(value);
     if (keys.length === 0) return '{}';
-    return `{\n${keys.map((key) => {
-      const name = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : `'${key}'`;
-      return `${childPad}${name}: ${serialize(value[key], level + 1)},`;
-    }).join('\n')}\n${pad}}`;
+    return `{\n${keys
+      .map((key) => {
+        const name = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : `'${key}'`;
+        return `${childPad}${name}: ${serialize(value[key], level + 1)},`;
+      })
+      .join('\n')}\n${pad}}`;
   }
-  if (typeof value === 'string') return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+  if (typeof value === 'string') {
+    return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  }
+
   return JSON.stringify(value);
 }
 
 const baseColorKeys = Object.keys(source.color).sort();
 const themeNames = Object.keys(themeSource.themes ?? {});
+
 if (!themeNames.length || !themeNames.includes(themeSource.defaultTheme)) {
   throw new Error('Theme source must define themes and a valid defaultTheme.');
 }
+
 for (const [name, theme] of Object.entries(themeSource.themes)) {
-  if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`Invalid theme identifier: ${name}`);
+  if (!/^[a-z][a-z0-9-]*$/.test(name)) {
+    throw new Error(`Invalid theme identifier: ${name}`);
+  }
+
   if (typeof theme.name !== 'string' || typeof theme.description !== 'string') {
     throw new Error(`Theme "${name}" requires a name and description.`);
   }
+
   const keys = Object.keys(theme.colors ?? {}).sort();
-  if (keys.length !== baseColorKeys.length || keys.some((key, index) => key !== baseColorKeys[index])) {
+  if (
+    keys.length !== baseColorKeys.length ||
+    keys.some((key, index) => key !== baseColorKeys[index])
+  ) {
     throw new Error(`Theme "${name}" must define exactly the canonical semantic color roles.`);
   }
+
   for (const [role, value] of Object.entries(theme.colors)) {
     if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) {
       throw new Error(`Invalid color value for ${name}.${role}: ${value}`);
@@ -65,13 +85,15 @@ for (const [name, theme] of Object.entries(themeSource.themes)) {
 const cssBlocks = Object.entries(themeSource.themes).map(([name, theme]) => {
   const groups = { ...source, color: theme.colors };
   const lines = Object.entries(groups).flatMap(([group, values]) =>
-    Object.entries(values).map(([key, value]) =>
-      `  --sd-${toKebabCase(group)}-${toKebabCase(key)}: ${value};`,
+    Object.entries(values).map(
+      ([key, value]) => `  --sd-${toKebabCase(group)}-${toKebabCase(key)}: ${value};`,
     ),
   );
-  const selector = name === themeSource.defaultTheme
-    ? `:root,\n[data-sd-theme='${name}']`
-    : `[data-sd-theme='${name}']`;
+  const selector =
+    name === themeSource.defaultTheme
+      ? `:root,\n[data-sd-theme='${name}']`
+      : `[data-sd-theme='${name}']`;
+
   return `${selector} {\n${lines.join('\n')}\n}`;
 });
 const css = `${cssBlocks.join('\n\n')}\n`;
@@ -86,4 +108,6 @@ const typescript = [
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(resolve(outputDir, 'tokens.css'), css, 'utf8');
 writeFileSync(resolve(outputDir, 'tokens.generated.ts'), typescript, 'utf8');
-process.stdout.write(`Generated ${themeNames.length} themes and ${cssBlocks.length} CSS scopes.\n`);
+process.stdout.write(
+  `Generated ${themeNames.length} themes and ${cssBlocks.length} CSS scopes.\n`,
+);
