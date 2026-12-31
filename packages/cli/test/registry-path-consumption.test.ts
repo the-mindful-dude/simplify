@@ -100,6 +100,13 @@ describe('CLI consumption of the checked-in registry asset', () => {
         status: 'new',
         exists: false,
       },
+      {
+        source: 'src/button.css',
+        target: 'src/components/ui/button.css',
+        assetId: 'ui/button',
+        status: 'new',
+        exists: false,
+      },
     ]);
   });
 
