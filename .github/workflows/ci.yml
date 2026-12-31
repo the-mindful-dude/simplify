@@ -38,10 +38,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Diagnose token formatting
-        run: |
-          pnpm exec prettier --write packages/tokens/src/generators/generate.mjs packages/tokens/src/tokens.ts packages/tokens/test/themes.test.ts
-          git diff -- packages/tokens/src/generators/generate.mjs packages/tokens/src/tokens.ts packages/tokens/test/themes.test.ts
       - name: Check formatting
         run: pnpm format:check
 
