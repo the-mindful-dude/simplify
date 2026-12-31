@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   colors,
   defaultTheme,
@@ -14,18 +15,32 @@ function luminance(hex: string): number {
     const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
+
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
 function contrast(foreground: string, background: string): number {
-  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort(
+    (a, b) => b - a,
+  );
+
   return (lighter + 0.05) / (darker + 0.05);
 }
 
 const surfaces = [
-  'background', 'backgroundSubtle', 'surface', 'surfaceRaised', 'surfaceHover',
-  'surfaceOverlay', 'surfaceInset', 'accentMuted', 'dangerSurface', 'successSurface',
-  'warningSurface', 'infoSurface', 'overlay',
+  'background',
+  'backgroundSubtle',
+  'surface',
+  'surfaceRaised',
+  'surfaceHover',
+  'surfaceOverlay',
+  'surfaceInset',
+  'accentMuted',
+  'dangerSurface',
+  'successSurface',
+  'warningSurface',
+  'infoSurface',
+  'overlay',
 ] as const;
 
 describe('named theme contract', () => {
@@ -89,7 +104,13 @@ describe('named theme contract', () => {
   it('keeps foreground-on-accent readable across interactive and status colors', () => {
     for (const [name, theme] of Object.entries(themes)) {
       for (const role of [
-        'accent', 'accentHover', 'accentPressed', 'success', 'warning', 'danger', 'info',
+        'accent',
+        'accentHover',
+        'accentPressed',
+        'success',
+        'warning',
+        'danger',
+        'info',
       ] as const) {
         expect(
           contrast(theme.colors.foregroundOnAccent, theme.colors[role]),
@@ -100,7 +121,7 @@ describe('named theme contract', () => {
   });
 
   it('generates a deterministic selector scope for each theme', () => {
-    expect(themeCss).toContain(':root,\n[data-sd-theme=\'cocoa\']');
-    expect(themeCss).toContain('[data-sd-theme=\'graphite\']');
+    expect(themeCss).toContain(":root,\n[data-sd-theme='cocoa']");
+    expect(themeCss).toContain("[data-sd-theme='graphite']");
   });
 });
