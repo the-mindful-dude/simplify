@@ -108,6 +108,4 @@ const typescript = [
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(resolve(outputDir, 'tokens.css'), css, 'utf8');
 writeFileSync(resolve(outputDir, 'tokens.generated.ts'), typescript, 'utf8');
-process.stdout.write(
-  `Generated ${themeNames.length} themes and ${cssBlocks.length} CSS scopes.\n`,
-);
+process.stdout.write(`Generated ${themeNames.length} themes and ${cssBlocks.length} CSS scopes.\n`);
