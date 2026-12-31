@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-sd-theme="dark">
+    <html lang="en" data-sd-theme="cocoa" data-sd-mode="dark">
       <head>
         <style>{tokenCss}</style>
       </head>

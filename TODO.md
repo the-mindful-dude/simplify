@@ -214,8 +214,8 @@ Tracking: [#23 — Introduce multiple named themes with Cocoa as the default](ht
 
 - [x] Preserve Cocoa / Burnt Apricot as the default platform theme. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
 - [x] Define theme identity separately from light/dark appearance mode. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
-- [ ] Implement canonical theme token data and deterministic generation. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
-- [ ] Add at least one additional complete named theme. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [x] Implement canonical theme token data and deterministic generation with generated CSS and typed theme exports. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
+- [x] Add a complete Graphite palette alongside the default Cocoa theme, with shared semantic status roles. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
 - [ ] Ensure all components consume semantic tokens only. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
 - [ ] Add separate persistence for theme and appearance mode. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))
 - [ ] Prevent hydration flashes and preserve the user's explicit choice. ([#23](https://github.com/the-mindful-dude/simplify/issues/23))

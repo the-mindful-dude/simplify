@@ -1,42 +1,33 @@
-import { tokenSource } from './outputs/tokens.generated';
+import { themeSource, tokenSource } from './outputs/tokens.generated';
 
-/** Semantic surface, text, border, accent and state colors for the dark theme. */
-export const colors = tokenSource.color;
+/** The named semantic color palettes supported by the platform. */
+export const themes = themeSource.themes;
+export type ThemeName = keyof typeof themes;
+export type ThemeColors = (typeof themes)[ThemeName]['colors'];
 
-/** Border-radius scale. */
+/** Cocoa / Burnt Apricot remains the stable default palette. */
+export const defaultTheme: ThemeName = themeSource.defaultTheme;
+export const themeNames = Object.keys(themes) as ThemeName[];
+
+/** Resolve semantic colors for a named palette without component-level conditionals. */
+export function getThemeColors(theme: ThemeName): ThemeColors {
+  return themes[theme].colors;
+}
+
+/** Default-theme compatibility export for existing UI consumers. */
+export const colors = getThemeColors(defaultTheme);
 export const radii = tokenSource.radius;
-
-/** Spacing scale keyed by step. */
 export const spacing = tokenSource.spacing;
-
-/** Font families, sizes, line heights and weights. */
 export const typography = tokenSource.font;
-
-/** Animation durations and easing curves. */
 export const motion = tokenSource.motion;
-
-/** Stacking levels for layouts, overlays and feedback surfaces. */
 export const zIndex = tokenSource.zIndex;
-
-/** Minimum viewport widths, keyed by breakpoint name. */
 export const breakpoints = tokenSource.breakpoint;
-
-/** Structural dimensions for the application shell. */
 export const layout = tokenSource.layout;
-
-/** Opacity levels for disabled controls and modal scrims. */
 export const opacity = tokenSource.opacity;
-
-/** Control heights for the sm, md, lg and cta sizes. */
 export const controls = tokenSource.control;
-
-/** Icon dimensions keyed by their pixel size. */
 export const icons = tokenSource.icon;
-
-/** Focus-ring thickness and offset. */
 export const focus = tokenSource.focus;
 
-/** Every canonical token group, keyed by its CSS custom-property group segment. */
 export const tokens = {
   color: colors,
   radius: radii,
@@ -65,29 +56,43 @@ export type ControlToken = keyof typeof controls;
 export type IconToken = keyof typeof icons;
 export type FocusToken = keyof typeof focus;
 
-/** Convert camelCase token keys into their CSS custom-property segment. */
 function toKebabCase(key: string): string {
   return key.replace(/([A-Z])/g, '-$1').toLowerCase();
 }
 
-const groups: Readonly<Record<string, Readonly<Record<string, string>>>> = tokens;
+type TokenGroups = Readonly<Record<string, Readonly<Record<string, string>>>>;
+const groups: TokenGroups = tokens;
 
-/** Mapping of CSS custom-property name to its canonical value. */
+/** Default palette variables, retained for consumers that need to inspect them. */
 export const cssVariables: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     Object.entries(groups).flatMap(([group, values]) =>
-      Object.entries(values).map(
-        ([key, value]) => [`--sd-${toKebabCase(group)}-${toKebabCase(key)}`, value] as const,
+      Object.entries(values).map(([key, value]) =>
+        [`--sd-${toKebabCase(group)}-${toKebabCase(key)}`, value] as const,
       ),
     ),
   ),
 );
 
 /**
- * Ready-to-inject stylesheet defining all `--sd-*` custom properties on `:root`
- * and on `[data-sd-theme='dark']`. It is generated from the same canonical source
- * as the `tokens.css` artifact, so the two can never disagree.
+ * Complete stylesheet for every named theme. The default theme is also applied
+ * to :root so server-rendered pages have a deterministic palette before JS.
  */
-export const tokenCss = `:root,\n[data-sd-theme='dark'] {\n${Object.entries(cssVariables)
-  .map(([name, value]) => `  ${name}: ${value};`)
-  .join('\n')}\n}\n`;
+export const themeCss = Object.entries(themes)
+  .map(([themeName, theme]) => {
+    const themeGroups: TokenGroups = { ...tokenSource, color: theme.colors };
+    const declarations = Object.entries(themeGroups).flatMap(([group, values]) =>
+      Object.entries(values).map(
+        ([key, value]) => `  --sd-${toKebabCase(group)}-${toKebabCase(key)}: ${value};`,
+      ),
+    );
+    const selector =
+      themeName === defaultTheme
+        ? `:root,\\n[data-sd-theme='${themeName}']`
+        : `[data-sd-theme='${themeName}']`;
+    return `${selector} {\\n${declarations.join('\\n')}\\n}`;
+  })
+  .join('\\n\\n') + '\\n';
+
+/** Backwards-compatible stylesheet export, now containing every theme. */
+export const tokenCss = themeCss;
