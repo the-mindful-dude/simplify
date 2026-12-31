@@ -100,7 +100,7 @@ describe('named theme contract', () => {
   });
 
   it('generates a deterministic selector scope for each theme', () => {
-    expect(themeCss).toContain(':root,\\n[data-sd-theme=\'cocoa\']');
+    expect(themeCss).toContain(':root,\n[data-sd-theme=\'cocoa\']');
     expect(themeCss).toContain('[data-sd-theme=\'graphite\']');
   });
 });
