@@ -67,8 +67,8 @@ const groups: TokenGroups = tokens;
 export const cssVariables: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     Object.entries(groups).flatMap(([group, values]) =>
-      Object.entries(values).map(([key, value]) =>
-        [`--sd-${toKebabCase(group)}-${toKebabCase(key)}`, value] as const,
+      Object.entries(values).map(
+        ([key, value]) => [`--sd-${toKebabCase(group)}-${toKebabCase(key)}`, value] as const,
       ),
     ),
   ),
@@ -90,6 +90,7 @@ export const themeCss = Object.entries(themes)
       themeName === defaultTheme
         ? `:root,\n[data-sd-theme='${themeName}']`
         : `[data-sd-theme='${themeName}']`;
+
     return `${selector} {\n${declarations.join('\n')}\n}`;
   })
   .join('\n\n') + '\n';
