@@ -1,6 +1,7 @@
 import { Container, Stack, Text } from '@simplify-dev/ui';
 import type { Metadata } from 'next';
 
+import { AuthBackground } from '../../components/auth-background';
 import { AuthShowcase } from '../../components/auth-showcase';
 import { SignInButton } from '../../components/sign-in-button';
 import styles from '../../styles/sign-in.module.css';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function SignInPage() {
   return (
     <main className={styles.page}>
-      <div className={styles.ambient} aria-hidden="true" />
+      <AuthBackground />
       <section className={styles.authColumn} aria-labelledby="sign-in-title">
         <Container size="sm">
           <div className={styles.authContent}>

@@ -154,7 +154,8 @@ export function AuthShowcase() {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!query) return;
     const update = () => setReducedMotion(query.matches);
     update();
     query.addEventListener?.('change', update);
