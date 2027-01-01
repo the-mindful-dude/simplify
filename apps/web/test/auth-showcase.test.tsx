@@ -56,6 +56,23 @@ describe('authentication product showcase', () => {
     }
   });
 
+
+  it('keeps the selected demonstration still when reduced motion is requested', () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+
+    render(<AuthShowcase />);
+
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+
+    expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
+  });
+
   it('pauses automatic progression while the showcase is being explored', () => {
     render(<AuthShowcase />);
     const showcase = screen.getByRole('region', { name: 'How Simplify works' });

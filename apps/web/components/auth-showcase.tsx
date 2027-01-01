@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@simplify-dev/ui';
 import { useEffect, useState } from 'react';
 
 import styles from './auth-showcase.module.css';
@@ -325,13 +326,14 @@ export function AuthShowcase() {
         </div>
         <div className={styles.slideControls} aria-label="Choose a product demonstration">
           {slides.map((item, index) => (
-            <button
-              aria-label={`Show ${item.label.toLowerCase()} demonstration`}
+            <Button
               aria-current={index === active ? 'true' : undefined}
-              className={index === active ? styles.activeControl : ''}
+              className={styles.dotButton}
               key={item.kind}
+              label={`Show ${item.label.toLowerCase()} demonstration`}
               onClick={() => setActive(index)}
-              type="button"
+              size="sm"
+              variant="icon"
             />
           ))}
         </div>

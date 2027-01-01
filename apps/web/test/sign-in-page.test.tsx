@@ -2,9 +2,13 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../components/sign-in-button', () => ({
-  SignInButton: () => <button type="button">Continue with GitHub</button>,
-}));
+vi.mock('../components/sign-in-button', async () => {
+  const { Button } = await import('@simplify-dev/ui');
+
+  return {
+    SignInButton: () => <Button>Continue with GitHub</Button>,
+  };
+});
 
 import SignInPage from '../app/sign-in/page';
 

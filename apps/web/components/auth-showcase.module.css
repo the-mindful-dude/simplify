@@ -187,6 +187,26 @@
   background: #d99a78;
 }
 
+.showcase .slideControls .dotButton {
+  width: 0.4rem;
+  min-height: 0;
+  height: 0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 30%);
+  cursor: pointer;
+  transition: width 250ms ease, background 250ms ease;
+}
+
+.showcase .slideControls .dotButton[aria-current='true'] {
+  width: 1.3rem;
+  height: 0.4rem;
+  min-height: 0;
+  border-radius: 1rem;
+  background: #d99a78;
+}
+
 .showcaseCount {
   min-width: 3rem;
   text-align: right;
