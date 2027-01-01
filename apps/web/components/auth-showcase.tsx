@@ -51,26 +51,17 @@ function DiscoveryVisual() {
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeUi}>
         <span className={styles.nodeIcon}>◈</span>
-        <span>
-          <b>UI components</b>
-          <small>Accessible primitives</small>
-        </span>
+        <span><b>UI components</b><small>Accessible primitives</small></span>
         <i>12</i>
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeLogic}>
         <span className={styles.nodeIcon}>⌘</span>
-        <span>
-          <b>Logic</b>
-          <small>Reusable behaviour</small>
-        </span>
+        <span><b>Logic</b><small>Reusable behaviour</small></span>
         <i>08</i>
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeIntegration}>
         <span className={styles.nodeIcon}>↗</span>
-        <span>
-          <b>Integrations</b>
-          <small>Service adapters</small>
-        </span>
+        <span><b>Integrations</b><small>Service adapters</small></span>
         <i>05</i>
       </div>
       <div className={styles.discoveryTag}>Search · inspect · reuse</div>
@@ -264,9 +255,7 @@ export function AuthShowcase() {
       }}
     >
       <div className={styles.showcaseTop}>
-        <span className={styles.showcaseBrand}>
-          <i /> simplify.dev
-        </span>
+        <span className={styles.showcaseBrand}><i /> simplify.dev</span>
         <span className={styles.showcaseIndex}>{slide.label}</span>
       </div>
       <div className={styles.visualStage}>
@@ -283,7 +272,7 @@ export function AuthShowcase() {
       </div>
       <div
         className={styles.showcaseCopy}
-        aria-live={paused ? "polite" : "off"}
+        aria-live={paused ? 'polite' : 'off'}
         aria-atomic="true"
       >
         <span className={styles.eyebrow}>{slide.eyebrow}</span>
