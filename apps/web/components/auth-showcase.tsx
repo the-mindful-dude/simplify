@@ -291,7 +291,9 @@ export function AuthShowcase() {
       }}
     >
       <div className={styles.showcaseTop}>
-        <span className={styles.showcaseBrand}><i /> simplify.dev</span>
+        <span className={styles.showcaseBrand}>
+          <i /> simplify.dev
+        </span>
         <span className={styles.showcaseIndex}>{slide.label}</span>
       </div>
       <div className={styles.visualStage}>

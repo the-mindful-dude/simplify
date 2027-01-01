@@ -44,7 +44,6 @@
   from {
     transform: translate3d(0, 0, 0) scale(0.92);
   }
-
   to {
     transform: translate3d(4rem, 3rem, 0) scale(1.08);
   }
