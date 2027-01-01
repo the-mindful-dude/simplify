@@ -31,7 +31,7 @@ export default function SignInPage() {
                 <Stack gap="3">
                   <span className={styles.kicker}>YOUR WORKSPACE, IN REACH</span>
                   <Stack gap="2">
-                    <Text as="h1" variant="lead" weight="semibold">
+                    <Text id="sign-in-title" as="h1" variant="lead" weight="semibold">
                       Welcome back.
                     </Text>
                     <Text as="p" tone="muted">

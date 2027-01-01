@@ -197,7 +197,7 @@ function PublishingVisual() {
       <div className={styles.releaseSeal}>
         <span>RELEASE PROVENANCE</span>
         <b>agent-chat <strong>1.4.2</strong></b>
-        <small>commit 8d31f2a · 12 files sealed</small>
+        <small>commit pinned · 12 files sealed</small>
         <i>Verified release</i>
       </div>
     </div>
@@ -270,7 +270,7 @@ export function AuthShowcase() {
           </div>
         ))}
       </div>
-      <div className={styles.showcaseCopy} aria-live="polite" aria-atomic="true">
+      <div className={styles.showcaseCopy} aria-live={paused ? "polite" : "off"} aria-atomic="true">
         <span className={styles.eyebrow}>{slide.eyebrow}</span>
         <h2>{slide.title}</h2>
         <p>{slide.description}</p>
