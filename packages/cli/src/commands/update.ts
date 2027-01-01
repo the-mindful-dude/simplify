@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { AssetManifest } from '@simplify-dev/schemas';
 import type { Command } from './index.js';
 import { info, warning, success, CliError } from '../cli.js';
@@ -84,6 +84,7 @@ async function analyzeUpdate(
         mode: record.mode,
         dryRun: true,
         cwd: project.cwd,
+        client,
       },
       project.config,
       project.detection,
@@ -302,7 +303,7 @@ export const updateCommand: Command = {
     }
 
     const registryRoot = project.config.registry?.url;
-    const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     let nextLock = lock;
     let updatedCount = 0;
 
@@ -347,6 +348,7 @@ export const updateCommand: Command = {
           ? { packageManager: project.config.packageManager }
           : {}),
         ...(registryRoot !== undefined ? { registryRoot } : {}),
+        client,
       });
 
       for (const file of analysis.removedFiles) {

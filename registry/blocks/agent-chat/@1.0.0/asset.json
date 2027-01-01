@@ -32,7 +32,8 @@
       {
         "mode": "source",
         "files": [
-          { "source": "src/agent-chat.tsx", "target": "src/components/blocks/agent-chat.tsx" }
+          { "source": "src/agent-chat.tsx", "target": "src/components/blocks/agent-chat.tsx" },
+          { "source": "src/agent-chat.css", "target": "src/components/blocks/agent-chat.css" }
         ]
       }
     ]
@@ -41,5 +42,9 @@
     "readme": "README.md",
     "examples": ["examples/basic.tsx"],
     "changelog": "CHANGELOG.md"
+  },
+  "preview": {
+    "entry": "preview/agent-chat-preview.tsx",
+    "scenarios": ["empty", "conversation", "pending", "error"]
   }
 }

@@ -14,6 +14,11 @@ export type JsonSchema = {
   readonly minItems?: number;
   readonly minimum?: number;
   readonly maximum?: number;
+  readonly uniqueItems?: boolean;
+  readonly if?: JsonSchema;
+  readonly then?: JsonSchema;
+  readonly else?: JsonSchema;
+  readonly not?: JsonSchema;
   readonly oneOf?: readonly JsonSchema[];
   readonly anyOf?: readonly JsonSchema[];
   readonly allOf?: readonly JsonSchema[];

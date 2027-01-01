@@ -36,6 +36,11 @@ export interface RegistryClientOptions {
   readonly registryRoot?: string;
 }
 
+export interface RegistryAssetPage {
+  readonly items: readonly RegistryAssetSummary[];
+  readonly nextCursor: string | null;
+}
+
 export class RegistryClient {
   private readonly artifacts: RegistryArtifactResolver;
 
@@ -200,6 +205,57 @@ export class RegistryClient {
     }
   }
 
+  async searchAssetsPage(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+      readonly cursor?: string;
+    } = {},
+  ): Promise<RegistryAssetPage> {
+    if (options.cursor) {
+      throw new RegistryClientError(
+        'Cursor pagination is available only with the hosted registry API.',
+        'REGISTRY_PAGINATION_UNAVAILABLE',
+      );
+    }
+    return {
+      items: await this.searchAssets(options),
+      nextCursor: null,
+    };
+  }
+
+  async searchAssets(
+    options: {
+      readonly query?: string;
+      readonly category?: AssetCategory;
+      readonly publisher?: string;
+      readonly limit?: number;
+    } = {},
+  ): Promise<RegistryAssetSummary[]> {
+    const index = await this.getRegistryIndex();
+    const query = options.query?.trim().toLocaleLowerCase();
+    return index.assets
+      .filter((asset) => {
+        if (options.category && asset.category !== options.category) return false;
+        if (
+          options.publisher &&
+          asset.publisher.toLocaleLowerCase() !== options.publisher.toLocaleLowerCase()
+        )
+          return false;
+        if (
+          query &&
+          ![asset.id, asset.name, asset.description, asset.publisher].some((value) =>
+            value.toLocaleLowerCase().includes(query),
+          )
+        )
+          return false;
+        return true;
+      })
+      .slice(0, Math.max(1, Math.min(options.limit ?? 24, 50)));
+  }
+
   async listAssets(
     category?: AssetCategory,
     status?: AssetStatus,
@@ -219,6 +275,11 @@ export class RegistryClient {
   async listLibraries(): Promise<RegistryLibrarySummary[]> {
     const index = await this.getRegistryIndex();
     return [...index.libraries];
+  }
+
+  async listAssetVersions(assetId: string): Promise<string[]> {
+    const asset = await this.getAsset(assetId);
+    return asset ? [asset.version] : [];
   }
 
   async getAssetFile(assetId: string, version: string, sourcePath: string): Promise<Uint8Array> {

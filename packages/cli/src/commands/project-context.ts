@@ -1,8 +1,22 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createRegistryClient } from '@simplify-dev/registry';
 import type { InstallationMode, ProjectConfiguration } from '@simplify-dev/schemas';
 import { CliError } from '../cli.js';
 import { ProjectDetector } from '../detection/index.js';
 import type { ProjectDetectionResult } from '../detection/types.js';
 import { loadConfig } from '../installation/config.js';
+
+export function createConfiguredRegistryClient(cwd: string = process.cwd()) {
+  const configPath = join(cwd, 'simplify.config.json');
+  if (!existsSync(configPath)) {
+    return createRegistryClient();
+  }
+  const config = loadConfig(cwd);
+  return createRegistryClient(
+    config.registry?.url !== undefined ? { registryRoot: config.registry.url } : {},
+  );
+}
 
 export interface ProjectContext {
   readonly cwd: string;

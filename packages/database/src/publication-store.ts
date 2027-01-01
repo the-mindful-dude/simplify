@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, lt, or, sql } from 'drizzle-orm';
 
 import type { Database } from './client.js';
 import {
@@ -112,6 +112,47 @@ export interface PublicationVersionPage {
   readonly nextCursor?: PublicationVersionCursor;
 }
 
+export type PublicAssetCategory =
+  'ui' | 'blocks' | 'logic' | 'integrations' | 'recipes' | 'templates';
+
+export type PublicAssetStatus =
+  'official' | 'community' | 'verified' | 'deprecated' | 'compromised';
+
+export interface PublicAssetTarget {
+  readonly language: string;
+  readonly framework?: string;
+  readonly runtime?: 'browser' | 'server' | 'node' | 'edge';
+  readonly platform?: string;
+}
+
+export interface PublicAssetSummary {
+  readonly id: string;
+  readonly category: PublicAssetCategory;
+  readonly name: string;
+  readonly description: string;
+  readonly version: string;
+  readonly publisher: string;
+  readonly status: PublicAssetStatus;
+  readonly targets: readonly PublicAssetTarget[];
+  readonly license: string;
+  readonly artifactIntegrity: string;
+  readonly artifactSize: number;
+  readonly publishedAt: string;
+}
+
+export interface PublicAssetQuery {
+  readonly query?: string;
+  readonly category?: PublicAssetCategory;
+  readonly publisher?: string;
+  readonly limit?: number;
+  readonly cursor?: PublicationVersionCursor;
+}
+
+export interface PublicAssetPage {
+  readonly items: readonly PublicAssetSummary[];
+  readonly nextCursor?: PublicationVersionCursor;
+}
+
 export type AssetVisibilityValue = 'private' | 'public';
 
 export interface AssetVisibility {
@@ -146,6 +187,7 @@ export interface PublicationStore {
     readonly actorUserId: string;
   }): Promise<AssetVisibility | undefined>;
   getPublicAsset(publisher: string, assetId: string): Promise<PublicAssetDetail | undefined>;
+  listPublicAssets(options?: PublicAssetQuery): Promise<PublicAssetPage>;
   getPublicVersion(
     publisher: string,
     assetId: string,
@@ -498,6 +540,158 @@ export function createPostgresPublicationStore(database: Database): PublicationS
           updatedAt: current.updatedAt.toISOString(),
         };
       });
+    },
+    listPublicAssets: async (options = {}) => {
+      const limit = options.limit ?? 24;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new Error('Public catalog page size must be between 1 and 50.');
+      }
+
+      const query = options.query?.trim();
+      if (query && query.length > 100) {
+        throw new Error('Public catalog search terms must be at most 100 characters.');
+      }
+      const publisher = options.publisher
+        ? requireText(options.publisher, 'publisher', 256)
+        : undefined;
+      const latestPublicAssets = database
+        .selectDistinctOn([assetPublications.organizationId, assetPublications.assetId], {
+          id: assetPublications.id,
+          assetId: assetPublications.assetId,
+          publisher: assetPublications.publisher,
+          version: assetPublications.version,
+          category: sql<string>`${assetPublications.manifest}->>'category'`.as('category'),
+          name: sql<string>`${assetPublications.manifest}->>'name'`.as('name'),
+          description: sql<string>`${assetPublications.manifest}->>'description'`.as('description'),
+          status: sql<string>`${assetPublications.manifest}->>'status'`.as('status'),
+          license: sql<string>`${assetPublications.manifest}->>'license'`.as('license'),
+          targets: sql<unknown>`${assetPublications.manifest}->'targets'`.as('targets'),
+          artifactIntegrity: assetPublications.artifactIntegrity,
+          artifactSize: assetPublications.artifactSize,
+          publishedAt: assetPublications.publishedAt,
+        })
+        .from(assetPublications)
+        .innerJoin(
+          assetVisibility,
+          and(
+            eq(assetVisibility.organizationId, assetPublications.organizationId),
+            eq(assetVisibility.assetId, assetPublications.assetId),
+          ),
+        )
+        .where(eq(assetVisibility.visibility, 'public'))
+        .orderBy(
+          assetPublications.organizationId,
+          assetPublications.assetId,
+          desc(assetPublications.publishedAt),
+          desc(assetPublications.id),
+        )
+        .as('latest_public_assets');
+
+      const conditions = [];
+      if (options.category) conditions.push(eq(latestPublicAssets.category, options.category));
+      if (publisher) conditions.push(eq(latestPublicAssets.publisher, publisher));
+      if (query) {
+        const escapedQuery = query.replace(
+          /[\\%_]/g,
+          (character) => String.fromCharCode(92) + character,
+        );
+        const pattern = `%${escapedQuery}%`;
+        conditions.push(
+          or(
+            ilike(latestPublicAssets.assetId, pattern),
+            ilike(latestPublicAssets.name, pattern),
+            ilike(latestPublicAssets.description, pattern),
+            ilike(latestPublicAssets.publisher, pattern),
+          )!,
+        );
+      }
+      if (options.cursor) {
+        const cursorDate = new Date(options.cursor.publishedAt);
+        const cursorId = requireText(options.cursor.id, 'public catalog cursor ID', 128);
+        if (
+          Number.isNaN(cursorDate.getTime()) ||
+          cursorDate.toISOString() !== options.cursor.publishedAt
+        ) {
+          throw new Error('Invalid public catalog cursor timestamp.');
+        }
+        conditions.push(
+          or(
+            lt(latestPublicAssets.publishedAt, cursorDate),
+            and(
+              eq(latestPublicAssets.publishedAt, cursorDate),
+              lt(latestPublicAssets.id, cursorId),
+            ),
+          )!,
+        );
+      }
+
+      const rows = await database
+        .select()
+        .from(latestPublicAssets)
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(latestPublicAssets.publishedAt), desc(latestPublicAssets.id))
+        .limit(limit + 1);
+
+      const hasMore = rows.length > limit;
+      const visibleRows = rows.slice(0, limit);
+      const items: PublicAssetSummary[] = [];
+      for (const row of visibleRows) {
+        const category = row.category;
+        const status = row.status;
+        if (
+          !['ui', 'blocks', 'logic', 'integrations', 'recipes', 'templates'].includes(category) ||
+          !['official', 'community', 'verified', 'deprecated', 'compromised'].includes(status) ||
+          typeof row.name !== 'string' ||
+          typeof row.description !== 'string' ||
+          typeof row.license !== 'string'
+        ) {
+          throw new Error('A public publication contains an invalid catalog manifest projection.');
+        }
+        const targets = Array.isArray(row.targets)
+          ? row.targets.flatMap((target): PublicAssetTarget[] => {
+              if (!target || typeof target !== 'object' || Array.isArray(target)) return [];
+              const value = target as Record<string, unknown>;
+              if (typeof value.language !== 'string' || value.language.length === 0) return [];
+              const runtime =
+                value.runtime === 'browser' ||
+                value.runtime === 'server' ||
+                value.runtime === 'node' ||
+                value.runtime === 'edge'
+                  ? value.runtime
+                  : undefined;
+              return [
+                {
+                  language: value.language,
+                  ...(typeof value.framework === 'string' ? { framework: value.framework } : {}),
+                  ...(runtime ? { runtime } : {}),
+                  ...(typeof value.platform === 'string' ? { platform: value.platform } : {}),
+                },
+              ];
+            })
+          : [];
+        items.push({
+          id: row.assetId,
+          category: category as PublicAssetCategory,
+          name: row.name,
+          description: row.description,
+          version: row.version,
+          publisher: row.publisher,
+          status: status as PublicAssetStatus,
+          targets,
+          license: row.license,
+          artifactIntegrity: row.artifactIntegrity,
+          artifactSize: row.artifactSize,
+          publishedAt: row.publishedAt.toISOString(),
+        });
+      }
+
+      const last = visibleRows.at(-1);
+      return {
+        items,
+        ...(hasMore && last
+          ? { nextCursor: { publishedAt: last.publishedAt.toISOString(), id: last.id } }
+          : {}),
+      };
     },
     getPublicAsset: async (publisher, assetId) => {
       const normalizedPublisher = requireText(publisher, 'publisher', 256);

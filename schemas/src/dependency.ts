@@ -24,7 +24,14 @@ export const registryDependencySchema = {
   additionalProperties: false,
   required: ['id', 'version'],
   properties: {
-    id: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$' },
+    id: {
+      type: 'string',
+      pattern: [
+        '^(?:@(?![^/]*\\.\\.)[a-z0-9](?:[a-z0-9.-]{0,253}[a-z0-9])?\\/)?',
+        '(ui|blocks|logic|integrations|recipes|templates)\\/',
+        '[a-z0-9][a-z0-9-]*$',
+      ].join(''),
+    },
     version: { type: 'string', minLength: 1 },
     optional: { type: 'boolean' },
     reason: { type: 'string', minLength: 1 },

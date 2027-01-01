@@ -27,7 +27,13 @@ vi.mock('@simplify-dev/registry', () => {
     resolve = mockResolve;
   }
 
-  return { RegistryClient, RegistryClientError, DependencyResolver };
+  return {
+    RegistryClient,
+    RegistryClientError,
+    DependencyResolver,
+    createDependencyResolver: () => new DependencyResolver(),
+    createRegistryClient: () => new RegistryClient(),
+  };
 });
 
 vi.mock('@simplify-dev/schemas', () => ({
@@ -567,5 +573,141 @@ describe('Phase 9 lock/metadata primitives', () => {
     expect(lock.assets[0]?.files[0]?.hash).toBe(hash);
     expect(lock.assets[0]?.packageDependencies[0]?.name).toBe('react');
     expect(lock.assets[0]?.registryDependencies[0]?.id).toBe('ui/button');
+  });
+});
+
+describe('Recipe lockfile provenance', () => {
+  it('round-trips selected recipe component versions and declarative setup metadata', async () => {
+    const root = createProject();
+    const recipe = {
+      purpose: 'Compose a persistent chat.',
+      outcome: 'A chat interface with durable storage.',
+      audience: 'Application developers.',
+      components: [
+        {
+          id: 'blocks/chat-ui',
+          version: '^1.0.0',
+          resolvedVersion: '1.4.2',
+          role: 'interface',
+          order: 0,
+          provides: ['chat-ui'],
+        },
+        {
+          id: 'integrations/storage',
+          version: '^2.0.0',
+          resolvedVersion: '2.3.1',
+          role: 'persistence',
+          order: 1,
+          optional: true,
+          provides: ['persistence'],
+        },
+      ],
+      bindings: [
+        {
+          capability: 'persistence',
+          consumer: 'blocks/chat-ui',
+          provider: 'integrations/storage',
+        },
+      ],
+      alternatives: [],
+      configuration: [
+        {
+          key: 'DATABASE_URL',
+          description: 'Database connection string.',
+          required: true,
+          secret: true,
+        },
+      ],
+      setup: [
+        {
+          id: 'configure-storage',
+          title: 'Configure storage',
+          order: 0,
+          kind: 'configuration' as const,
+          description: 'Provide the database connection string.',
+        },
+      ],
+    };
+
+    await writeLockFile(
+      {
+        schemaVersion: 1,
+        assets: [
+          {
+            id: 'recipes/chat-stack',
+            version: '1.2.0',
+            mode: 'source',
+            installedAt: '2026-12-29T00:00:00.000Z',
+            files: [],
+            packageDependencies: [],
+            registryDependencies: [
+              { id: 'blocks/chat-ui', version: '1.4.2' },
+              { id: 'integrations/storage', version: '2.3.1' },
+            ],
+            configChanges: [],
+            recipe,
+          },
+        ],
+      },
+      root,
+    );
+
+    const lock = await readLockFile(root);
+    expect(lock.assets[0]?.recipe).toEqual(recipe);
+    expect(lock.assets[0]?.registryDependencies).toHaveLength(2);
+  });
+
+  it('continues to read existing non-recipe lock records unchanged', async () => {
+    const root = createProject();
+    await writeLockFile(
+      {
+        schemaVersion: 1,
+        assets: [
+          {
+            id: 'blocks/chat',
+            version: '1.0.0',
+            mode: 'source',
+            installedAt: '2026-12-29T00:00:00.000Z',
+            files: [],
+            packageDependencies: [],
+            registryDependencies: [],
+            configChanges: [],
+          },
+        ],
+      },
+      root,
+    );
+
+    const lock = await readLockFile(root);
+    expect(lock.assets[0]?.id).toBe('blocks/chat');
+    expect(lock.assets[0]?.recipe).toBeUndefined();
+  });
+});
+
+describe('Malformed recipe lockfile metadata', () => {
+  it('rejects malformed recipe provenance instead of silently dropping it', async () => {
+    const root = createProject();
+    mkdirSync(join(root, '.simplify'), { recursive: true });
+    writeFileSync(
+      join(root, '.simplify/lock.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        assets: [
+          {
+            id: 'recipes/broken',
+            version: '1.0.0',
+            mode: 'source',
+            installedAt: '2026-12-29T00:00:00.000Z',
+            files: [],
+            packageDependencies: [],
+            registryDependencies: [],
+            configChanges: [],
+            recipe: { purpose: 'Missing the rest of the recipe metadata.' },
+          },
+        ],
+      }),
+    );
+
+    await expect(readLockFile(root)).rejects.toMatchObject({ code: 'LOCK_INVALID' });
   });
 });

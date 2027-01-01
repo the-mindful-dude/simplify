@@ -65,6 +65,241 @@ describe('asset manifest validation', () => {
     expect(result.issues).toHaveLength(0);
   });
 
+  it('accepts publisher-qualified registry dependency references', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      dependencies: {
+        registry: [{ id: '@trusted/logic/shared', version: '^1.2.0' }],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.issues).toHaveLength(0);
+  });
+
+  it('rejects malformed publishers in registry dependency references', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      dependencies: {
+        registry: [{ id: '@trusted..invalid/logic/shared', version: '^1.2.0' }],
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ path: '/dependencies/registry/0/id', keyword: 'pattern' }),
+    );
+  });
+
+  it('validates a recipe composition and its structured documentation', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/agent-chat',
+      category: 'recipes',
+      name: 'Agent Chat Recipe',
+      composition: {
+        purpose: 'Compose a complete agent chat capability.',
+        outcome: 'A chat interface with durable conversations.',
+        audience: 'Application developers',
+        components: [
+          {
+            id: 'blocks/agent-chat',
+            version: '^1.0.0',
+            role: 'interface',
+            order: 0,
+            provides: ['chat-ui'],
+          },
+          {
+            id: 'logic/durable-conversation',
+            version: '^2.0.0',
+            role: 'state',
+            order: 1,
+            requires: ['storage'],
+          },
+          {
+            id: 'integrations/postgresql',
+            version: '^1.0.0',
+            role: 'storage',
+            order: 2,
+            provides: ['storage'],
+          },
+        ],
+        bindings: [
+          {
+            capability: 'storage',
+            consumer: 'logic/durable-conversation',
+            provider: 'integrations/postgresql',
+          },
+        ],
+        alternatives: [{ capability: 'storage', componentIds: ['integrations/postgresql'] }],
+        configuration: [
+          {
+            key: 'DATABASE_URL',
+            description: 'Database connection string.',
+            required: true,
+            secret: true,
+            example: 'postgres://user:password@localhost/app',
+          },
+        ],
+        setup: [
+          {
+            id: 'database',
+            title: 'Configure database',
+            order: 0,
+            kind: 'configuration',
+            description: 'Provide the database connection string.',
+          },
+        ],
+      },
+      recipeDocumentation: {
+        overview: 'A complete agent chat experience.',
+        architecture: 'The UI delegates to runtime logic and storage.',
+        included: 'Chat UI, durable state and PostgreSQL adapter.',
+        prerequisites: 'Node.js and PostgreSQL.',
+        installation: 'Install the recipe and review the resolved plan.',
+        configuration: 'Set DATABASE_URL in the consuming application.',
+        interactions: 'The UI sends messages to the runtime.',
+        usage: 'Render the chat block and connect the runtime.',
+        customization: 'Replace the chat presentation as needed.',
+        replacement: 'Use another compatible storage adapter.',
+        troubleshooting: 'Check connectivity and schema permissions.',
+        security: 'Keep credentials in application secrets.',
+        upgrades: 'Review dependency changes before updating.',
+      },
+    });
+    expect(result.valid).toBe(true);
+    expect(result.issues).toHaveLength(0);
+  });
+
+  it('rejects recipe bindings that reference unknown components or unsupported capabilities', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/invalid-bindings',
+      category: 'recipes',
+      composition: {
+        purpose: 'Compose a service.',
+        outcome: 'A connected service.',
+        audience: 'Developers',
+        components: [
+          {
+            id: 'logic/consumer',
+            version: '^1.0.0',
+            role: 'consumer',
+            order: 0,
+            requires: ['storage'],
+          },
+          {
+            id: 'integrations/provider',
+            version: '^1.0.0',
+            role: 'provider',
+            order: 1,
+            provides: ['logging'],
+          },
+        ],
+        bindings: [
+          { capability: 'storage', consumer: 'logic/consumer', provider: 'integrations/provider' },
+        ],
+        alternatives: [],
+        configuration: [],
+        setup: [],
+      },
+      recipeDocumentation: {
+        overview: 'Overview',
+        architecture: 'Architecture',
+        included: 'Included',
+        prerequisites: 'Prerequisites',
+        installation: 'Installation',
+        configuration: 'Configuration',
+        interactions: 'Interactions',
+        usage: 'Usage',
+        customization: 'Customization',
+        replacement: 'Replacement',
+        troubleshooting: 'Troubleshooting',
+        security: 'Security',
+        upgrades: 'Upgrades',
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ keyword: 'capabilityNotProvided' })]),
+    );
+  });
+
+  it('rejects duplicate recipe components and configuration keys', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/duplicates',
+      category: 'recipes',
+      composition: {
+        purpose: 'Compose a service.',
+        outcome: 'A service.',
+        audience: 'Developers',
+        components: [
+          { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 },
+          { id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 1 },
+        ],
+        bindings: [],
+        alternatives: [],
+        configuration: [
+          { key: 'API_TOKEN', description: 'Token.', required: true, secret: true },
+          { key: 'API_TOKEN', description: 'Duplicate token.', required: true, secret: true },
+        ],
+        setup: [],
+      },
+      recipeDocumentation: {
+        overview: 'Overview',
+        architecture: 'Architecture',
+        included: 'Included',
+        prerequisites: 'Prerequisites',
+        installation: 'Installation',
+        configuration: 'Configuration',
+        interactions: 'Interactions',
+        usage: 'Usage',
+        customization: 'Customization',
+        replacement: 'Replacement',
+        troubleshooting: 'Troubleshooting',
+        security: 'Security',
+        upgrades: 'Upgrades',
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ keyword: 'duplicateRecipeComponent' }),
+        expect.objectContaining({ keyword: 'duplicateConfigurationKey' }),
+      ]),
+    );
+  });
+
+  it('requires composition and structured documentation for recipe assets', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      id: 'recipes/incomplete',
+      category: 'recipes',
+    });
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(expect.objectContaining({ keyword: 'required' }));
+  });
+
+  it('rejects recipe-only metadata on non-recipe assets', () => {
+    const result = validateAssetManifest({
+      ...validAsset,
+      composition: {
+        purpose: 'Not a recipe',
+        outcome: 'Invalid category use',
+        audience: 'Developers',
+        components: [{ id: 'blocks/chat', version: '^1.0.0', role: 'interface', order: 0 }],
+        bindings: [],
+        alternatives: [],
+        configuration: [],
+        setup: [],
+      },
+    });
+    expect(result.valid).toBe(false);
+  });
+
   it('rejects an asset whose ID category does not match its category', () => {
     const result = validateAssetManifest({ ...validAsset, category: 'blocks' });
     expect(result.valid).toBe(false);

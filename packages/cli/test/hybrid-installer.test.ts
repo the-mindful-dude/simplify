@@ -22,11 +22,12 @@ vi.mock('node:fs', async (importOriginal) => {
   };
 });
 
-vi.mock('@simplify-dev/registry', () => ({
-  RegistryClient: class {
+vi.mock('@simplify-dev/registry', () => {
+  class RegistryClient {
     getAssetFile = mockGetAssetFile;
-  },
-}));
+  }
+  return { RegistryClient, createRegistryClient: () => new RegistryClient() };
+});
 
 vi.mock('../src/installation/safe-write.js', () => ({
   safeWrite: mockSafeWrite,

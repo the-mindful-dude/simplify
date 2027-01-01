@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { Command } from './index.js';
 import { info, CliError } from '../cli.js';
 import { InstallationPlanError, planInstallation } from '../installation/index.js';
@@ -270,6 +270,9 @@ export const diffCommand: Command = {
       throw new CliError(`Asset "${assetId}" is not installed.`, 'NOT_INSTALLED');
     }
 
+    const registryRoot = project.config.registry?.url;
+    const client = createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+
     let plan: InstallationPlan;
     try {
       plan = await planInstallation(
@@ -279,6 +282,7 @@ export const diffCommand: Command = {
           mode: record.mode,
           dryRun: true,
           cwd: project.cwd,
+          client,
         },
         project.config,
         project.detection,
@@ -290,8 +294,6 @@ export const diffCommand: Command = {
       throw toCliError(error, 'DIFF_PLAN_FAILED');
     }
 
-    const registryRoot = project.config.registry?.url;
-    const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
     const result = await buildDiff(record, plan, project.cwd, client);
 
     if (json) {

@@ -1,8 +1,9 @@
 import {
-  RegistryClient,
-  DependencyResolver,
+  createRegistryClient,
+  createDependencyResolver,
   type ResolutionResult,
   type InstallationMode,
+  type RegistryClient,
 } from '@simplify-dev/registry';
 import type { AssetManifest, ProjectConfiguration } from '@simplify-dev/schemas';
 import type { ProjectDetectionResult } from '../detection/types.js';
@@ -22,7 +23,8 @@ export class InstallationPlanError extends Error {
   }
 }
 
-const ASSET_ID_PATTERN = /^(ui|blocks|logic|integrations|recipes|templates)\/[a-z0-9][a-z0-9-]*$/;
+const ASSET_ID_PATTERN =
+  /^(?:@(?![^/]*\.\.)[a-z0-9](?:[a-z0-9.-]{0,253}[a-z0-9])?\/)?(ui|blocks|logic|integrations|recipes|templates)\/[a-z0-9][a-z0-9-]*$/;
 
 function isSafeRelativePath(value: string): boolean {
   if (isAbsolute(value)) {
@@ -128,6 +130,7 @@ export async function planInstallation(
     dryRun = false,
     targetPath,
     cwd,
+    client: injectedClient,
   } = options;
   const projectRoot = cwd ?? process.cwd();
 
@@ -150,7 +153,8 @@ export async function planInstallation(
   }
 
   const registryRoot = projectConfig.registry?.url;
-  const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+  const client =
+    injectedClient ?? createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
   const asset = await client.getAsset(assetId, requestedVersion);
   if (asset === null) {
     throw new InstallationPlanError(
@@ -175,8 +179,10 @@ export async function planInstallation(
 
   const loadAsset = async (id: string, version?: string) =>
     (await client.getAsset(id, version)) ?? undefined;
-  const resolver = new DependencyResolver(loadAsset, {
+  const resolver = createDependencyResolver(loadAsset, {
     defaultMode: installationMode,
+    rootVersion: asset.version,
+    listVersions: (id) => client.listAssetVersions(id),
   });
 
   let resolutionResult: ResolutionResult;
@@ -222,6 +228,24 @@ export async function planInstallation(
   const assetVersions = new Map(
     resolutionResult.assets.map((resolved) => [resolved.id, resolved.version] as const),
   );
+  const recipe =
+    asset.category === 'recipes' && asset.composition !== undefined
+      ? {
+          purpose: asset.composition.purpose,
+          outcome: asset.composition.outcome,
+          audience: asset.composition.audience,
+          components: asset.composition.components
+            .filter((component) => assetVersions.has(component.id))
+            .map((component) => ({
+              ...component,
+              resolvedVersion: assetVersions.get(component.id)!,
+            })),
+          bindings: asset.composition.bindings,
+          alternatives: asset.composition.alternatives,
+          configuration: asset.composition.configuration,
+          setup: asset.composition.setup,
+        }
+      : undefined;
 
   for (const mapping of resolutionResult.fileMappings) {
     if (!isSafeRelativePath(mapping.source)) {
@@ -273,7 +297,14 @@ export async function planInstallation(
     packageDependencies: resolutionResult.packageDependencies,
     environmentVariables: resolutionResult.environmentVariables,
     configurationChanges: resolutionResult.configurationChanges,
-    setupSteps: modeDefinition?.setup ?? [],
+    setupSteps: [
+      ...(modeDefinition?.setup ?? []),
+      ...(recipe?.setup.map((step) => ({
+        description: `${step.title}: ${step.description}`,
+        required: true,
+      })) ?? []),
+    ],
+    ...(recipe !== undefined ? { recipe } : {}),
     dryRun,
   };
 

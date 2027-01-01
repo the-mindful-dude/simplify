@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockGetRegistryIndex = vi.hoisted(() => vi.fn());
+const mockSearchAssets = vi.hoisted(() => vi.fn());
 
 vi.mock('@simplify-dev/registry', () => {
   class RegistryClient {
-    getRegistryIndex = mockGetRegistryIndex;
+    searchAssets = mockSearchAssets;
   }
-  return { RegistryClient };
+  return { RegistryClient, createRegistryClient: () => new RegistryClient() };
 });
 
 import { run } from '../src/cli.js';
@@ -86,13 +86,8 @@ function writeLock(
 }
 
 beforeEach(() => {
-  mockGetRegistryIndex.mockReset();
-  mockGetRegistryIndex.mockResolvedValue({
-    schemaVersion: 1,
-    generatedAt: '',
-    assets: [],
-    libraries: [],
-  });
+  mockSearchAssets.mockReset();
+  mockSearchAssets.mockResolvedValue([]);
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -238,7 +233,7 @@ describe('doctor extended checks', () => {
       JSON.stringify({ schemaVersion: 1, assets: [] }, null, 2),
       'utf8',
     );
-    mockGetRegistryIndex.mockRejectedValue(new Error('network unavailable'));
+    mockSearchAssets.mockRejectedValue(new Error('network unavailable'));
 
     const code = await run(['doctor', '--json']);
 

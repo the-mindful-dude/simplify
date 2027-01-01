@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import type { ProjectConfiguration } from '@simplify-dev/schemas';
 import { CONFIG_FILE_NAME, getInstallationPaths, loadConfig } from './config.js';
 import { isSafePath, validateTargetPath } from './path-safety.js';
@@ -428,7 +428,17 @@ function createAliasContext(cwd: string, warnings: string[]): AliasContext {
     }
   }
 
-  const configuredPaths = config === null ? null : toConfiguredPaths(config);
+  const configuredPaths =
+    config === null
+      ? {
+          ui: '@/components/ui',
+          blocks: '@/components/blocks',
+          logic: '@/lib',
+          integrations: '@/lib/integrations',
+          hooks: '@/hooks',
+          styles: '@/styles',
+        }
+      : toConfiguredPaths(config);
   const configuredPrefix =
     configuredPaths === null ? undefined : deriveAliasPrefix(Object.values(configuredPaths));
   const tsconfig = discoverTsconfig(cwd, warnings);
@@ -548,7 +558,8 @@ function mapTargetPath(rawTarget: string, assetId: string, context: AliasContext
 
   let target = rawTarget;
   const targetNormalized = target.replace(/\\/g, '/');
-  const category = assetId.split('/')[0] ?? '';
+  const segments = assetId.split('/');
+  const category = segments[0]?.startsWith('@') ? (segments[1] ?? '') : (segments[0] ?? '');
   const configuredPaths = context.configuredPaths;
 
   if (configuredPaths !== null) {
@@ -901,7 +912,7 @@ export class SourceInstaller {
     const client =
       options.client ??
       this.defaultClient ??
-      new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+      createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
 
     const aliasContext = createAliasContext(cwd, warnings);
     const operations: FileOperation[] = [];

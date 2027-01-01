@@ -1,0 +1,75 @@
+.sd-agent-chat {
+  display: grid;
+  min-height: 24rem;
+  grid-template-rows: auto minmax(12rem, 1fr) auto auto;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-color-surface);
+  color: var(--sd-color-foreground);
+}
+
+.sd-agent-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sd-agent-chat__header h2 {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.sd-agent-chat__header span {
+  color: var(--sd-color-foreground-subtle);
+  font-size: 0.7rem;
+}
+
+.sd-agent-chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-agent-chat__message {
+  max-width: min(88%, 42rem);
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-color-background);
+}
+
+.sd-agent-chat__message--user {
+  align-self: flex-end;
+}
+
+.sd-agent-chat__message > span {
+  color: var(--sd-color-foreground-subtle);
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.sd-agent-chat__message p {
+  margin-block-start: 0.3rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.sd-agent-chat__error {
+  color: var(--sd-color-danger);
+  font-size: 0.75rem;
+}
+
+.sd-agent-chat__composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+}

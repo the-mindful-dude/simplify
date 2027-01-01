@@ -1,5 +1,5 @@
 import type { Command } from './index.js';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createConfiguredRegistryClient } from './project-context.js';
 import { info, CliError } from '../cli.js';
 
 export const infoCommand: Command = {
@@ -17,7 +17,7 @@ export const infoCommand: Command = {
       );
     }
 
-    const client = new RegistryClient();
+    const client = createConfiguredRegistryClient();
     const asset = await client.getAsset(assetId);
 
     if (asset === null) {
@@ -47,4 +47,10 @@ export const infoCommand: Command = {
     });
     info(`Targets: ${targets.join(', ')}`, json);
   },
+};
+
+export const viewCommand: Command = {
+  ...infoCommand,
+  name: 'view',
+  description: 'View the complete metadata for a public registry asset.',
 };

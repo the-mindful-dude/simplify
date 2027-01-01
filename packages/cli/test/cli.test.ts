@@ -8,6 +8,9 @@ import { RegistryClient } from '@simplify-dev/registry';
 vi.mock('@simplify-dev/registry', () => {
   const getAsset = vi.fn();
   const getRegistryIndex = vi.fn();
+  const searchAssets = vi.fn();
+  const searchAssetsPage = vi.fn();
+  const client = { getAsset, getRegistryIndex, searchAssets, searchAssetsPage };
   const DependencyResolver = vi.fn().mockImplementation(() => ({
     resolve: vi.fn().mockResolvedValue({
       assets: [],
@@ -23,8 +26,10 @@ vi.mock('@simplify-dev/registry', () => {
     detectConflicts: vi.fn().mockReturnValue([]),
   }));
   return {
-    RegistryClient: vi.fn().mockImplementation(() => ({ getAsset, getRegistryIndex })),
+    RegistryClient: vi.fn().mockImplementation(() => client),
+    createRegistryClient: vi.fn().mockReturnValue(client),
     DependencyResolver,
+    createDependencyResolver: () => new DependencyResolver(),
     getRegistryIndex,
   };
 });
@@ -32,6 +37,8 @@ vi.mock('@simplify-dev/registry', () => {
 const sharedClient = new RegistryClient() as unknown as {
   getAsset: ReturnType<typeof vi.fn>;
   getRegistryIndex: ReturnType<typeof vi.fn>;
+  searchAssets: ReturnType<typeof vi.fn>;
+  searchAssetsPage: ReturnType<typeof vi.fn>;
 };
 
 const buttonManifest = {
@@ -53,13 +60,6 @@ const buttonManifest = {
       entry: 'src/button.tsx',
     },
   ],
-};
-
-const registryIndex = {
-  schemaVersion: 1,
-  generatedAt: '2026-01-01T00:00:00.000Z',
-  assets: [],
-  libraries: [],
 };
 
 let logSpy: ReturnType<typeof vi.spyOn>;
@@ -90,6 +90,9 @@ const TEST_CONFIG = JSON.stringify(
 beforeEach(() => {
   sharedClient.getAsset.mockReset();
   sharedClient.getRegistryIndex.mockReset();
+  sharedClient.searchAssets.mockReset();
+  sharedClient.searchAssetsPage.mockReset();
+  sharedClient.searchAssetsPage.mockResolvedValue({ items: [], nextCursor: null });
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   if (!existsSync(CONFIG_PATH)) {
@@ -155,6 +158,18 @@ describe('structured output', () => {
   it('formats error to console.error', () => {
     error('failed', false);
     expect(errorSpy).toHaveBeenCalledWith('✗ failed');
+  });
+
+  it('formats coded errors for human-readable output', () => {
+    error('failed', false, 'BAD_CODE');
+    expect(errorSpy).toHaveBeenCalledWith('✗ [BAD_CODE] failed');
+  });
+
+  it('includes error codes in machine-readable output', () => {
+    error('failed', true, 'BAD_CODE');
+    expect(errorSpy).toHaveBeenCalledWith(
+      JSON.stringify({ level: 'error', message: 'failed', code: 'BAD_CODE' }),
+    );
   });
 
   it('formats json', () => {
@@ -241,6 +256,16 @@ describe('run', () => {
     );
   });
 
+  it('accepts dotted publisher namespaces in remote asset references', async () => {
+    sharedClient.getAsset.mockResolvedValue({
+      ...buttonManifest,
+      publisher: 'simplify.dev',
+    });
+    const code = await run(['add', '@simplify.dev/ui/button', '--dry-run']);
+    expect(code).toBe(0);
+    expect(sharedClient.getAsset).toHaveBeenCalledWith('@simplify.dev/ui/button', undefined);
+  });
+
   it('adds an asset with an explicit version', async () => {
     sharedClient.getAsset.mockResolvedValue(buttonManifest);
     const code = await run(['add', 'ui/button', '--version', '1.0.0']);
@@ -265,6 +290,73 @@ describe('run', () => {
     );
   });
 
+  it('searches public assets with category and publisher filters', async () => {
+    sharedClient.searchAssetsPage.mockResolvedValue({
+      items: [
+        {
+          id: 'blocks/agent-chat',
+          category: 'blocks',
+          name: 'Agent Chat',
+          description: 'Reusable conversation interface.',
+          version: '1.2.0',
+          publisher: 'mindful',
+          status: 'community',
+          targets: [{ language: 'typescript', framework: 'react' }],
+        },
+      ],
+      nextCursor: null,
+    });
+    const code = await run([
+      'search',
+      'agent chat',
+      '--category',
+      'blocks',
+      '--publisher',
+      'mindful',
+      '--limit',
+      '10',
+    ]);
+    expect(code).toBe(0);
+    expect(sharedClient.searchAssetsPage).toHaveBeenCalledWith({
+      query: 'agent chat',
+      category: 'blocks',
+      publisher: 'mindful',
+      limit: 10,
+    });
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('@mindful/blocks/agent-chat'));
+  });
+
+  it('passes the search cursor through and exposes the next cursor in JSON output', async () => {
+    sharedClient.searchAssetsPage.mockResolvedValue({
+      items: [],
+      nextCursor: 'next-page',
+    });
+
+    const code = await run(['search', 'agent chat', '--cursor', 'previous-page', '--json']);
+
+    expect(code).toBe(0);
+    expect(sharedClient.searchAssetsPage).toHaveBeenCalledWith({
+      query: 'agent chat',
+      limit: 20,
+      cursor: 'previous-page',
+    });
+    expect(logSpy).toHaveBeenCalledWith(
+      JSON.stringify(
+        { query: 'agent chat', count: 0, assets: [], nextCursor: 'next-page' },
+        null,
+        2,
+      ),
+    );
+  });
+
+  it('rejects malformed search cursors before contacting the registry', async () => {
+    const code = await run(['search', 'agent chat', '--cursor', 'not a cursor']);
+
+    expect(code).toBe(1);
+    expect(sharedClient.searchAssetsPage).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('INVALID_CURSOR'));
+  });
+
   it('displays asset info', async () => {
     sharedClient.getAsset.mockResolvedValue(buttonManifest);
     const code = await run(['info', 'ui/button']);
@@ -272,6 +364,13 @@ describe('run', () => {
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Asset: ui/button'));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Version: 1.0.0'));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Status: official'));
+  });
+
+  it('supports the view alias for asset inspection', async () => {
+    sharedClient.getAsset.mockResolvedValue(buttonManifest);
+    const code = await run(['view', 'ui/button']);
+    expect(code).toBe(0);
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('Asset: ui/button'));
   });
 
   it('outputs json for info', async () => {
@@ -307,7 +406,7 @@ describe('run', () => {
   });
 
   it('doctor fails without a lock file', async () => {
-    sharedClient.getRegistryIndex.mockResolvedValue(registryIndex);
+    sharedClient.searchAssets.mockResolvedValue([]);
     const code = await run(['doctor']);
     expect(code).toBe(1);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('✓ registry:'));
@@ -315,7 +414,7 @@ describe('run', () => {
   });
 
   it('doctor outputs json', async () => {
-    sharedClient.getRegistryIndex.mockResolvedValue(registryIndex);
+    sharedClient.searchAssets.mockResolvedValue([]);
     const code = await run(['doctor', '--json']);
     expect(code).toBe(1);
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('"passed": false'));

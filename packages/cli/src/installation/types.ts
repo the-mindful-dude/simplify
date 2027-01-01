@@ -4,8 +4,11 @@ import type {
   InstallationMode,
   PackageDependency,
   ProjectConfiguration,
+  RecipeComponent,
+  RecipeComposition,
   SetupStep,
 } from '@simplify-dev/schemas';
+import type { RegistryClient } from '@simplify-dev/registry';
 import type { ProjectDetectionResult } from '../detection/types.js';
 
 export type FileConflictStatus =
@@ -17,6 +20,19 @@ export interface FileChange {
   readonly assetId: string;
   readonly status: FileConflictStatus;
   readonly exists: boolean;
+}
+
+export type RecipePlanComponent = RecipeComponent & { readonly resolvedVersion: string };
+
+export interface RecipeInstallationPlan {
+  readonly purpose: string;
+  readonly outcome: string;
+  readonly audience: string;
+  readonly components: readonly RecipePlanComponent[];
+  readonly bindings: RecipeComposition['bindings'];
+  readonly alternatives: RecipeComposition['alternatives'];
+  readonly configuration: RecipeComposition['configuration'];
+  readonly setup: RecipeComposition['setup'];
 }
 
 export interface InstallationPlan {
@@ -33,6 +49,8 @@ export interface InstallationPlan {
   readonly environmentVariables: readonly EnvironmentVariable[];
   readonly configurationChanges: readonly ConfigurationChange[];
   readonly setupSteps: readonly SetupStep[];
+  /** Present only when the requested root asset is a recipe. */
+  readonly recipe?: RecipeInstallationPlan;
   readonly dryRun: boolean;
 }
 
@@ -43,6 +61,8 @@ export interface PlannerOptions {
   readonly dryRun?: boolean;
   readonly targetPath?: string;
   readonly cwd?: string;
+  /** Reuse the caller's registry session across planning and artifact retrieval. */
+  readonly client?: RegistryClient;
 }
 
 export interface PlanSummary {

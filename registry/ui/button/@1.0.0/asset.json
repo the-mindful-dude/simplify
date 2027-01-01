@@ -20,15 +20,17 @@
   "dependencies": {
     "packages": [
       { "name": "react", "version": "^19.0.0", "kind": "peer" },
-      { "name": "react-dom", "version": "^19.0.0", "kind": "peer" },
-      { "name": "@radix-ui/react-button", "version": "^1.1.0", "kind": "runtime" }
+      { "name": "react-dom", "version": "^19.0.0", "kind": "peer" }
     ]
   },
   "installation": {
     "modes": [
       {
         "mode": "source",
-        "files": [{ "source": "src/button.tsx", "target": "src/components/ui/button.tsx" }]
+        "files": [
+          { "source": "src/button.tsx", "target": "src/components/ui/button.tsx" },
+          { "source": "src/button.css", "target": "src/components/ui/button.css" }
+        ]
       }
     ]
   },

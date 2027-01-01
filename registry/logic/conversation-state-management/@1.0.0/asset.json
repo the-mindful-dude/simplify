@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "logic/conversation-state-management",
+  "category": "logic",
+  "name": "Conversation Store Contract",
+  "description": "Framework-independent message and persistence contracts for conversations.",
+  "version": "1.0.0",
+  "publisher": "simplify.dev",
+  "status": "official",
+  "license": "MIT",
+  "targets": [{ "language": "typescript" }],
+  "implementations": [
+    {
+      "id": "typescript",
+      "target": { "language": "typescript" },
+      "mode": "source",
+      "entry": "src/conversation-store.ts"
+    }
+  ],
+  "dependencies": {
+    "packages": []
+  },
+  "installation": {
+    "modes": [
+      {
+        "mode": "source",
+        "files": [
+          { "source": "src/conversation-store.ts", "target": "src/lib/conversation-store.ts" }
+        ]
+      }
+    ]
+  },
+  "documentation": {
+    "readme": "README.md",
+    "examples": ["examples/in-memory-store.ts"],
+    "changelog": "CHANGELOG.md"
+  }
+}

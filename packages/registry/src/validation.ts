@@ -1,5 +1,6 @@
 import Ajv2020, { type ErrorObject } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { validateRecipeComposition } from './recipe-validation.js';
 
 import {
   assetManifestSchema,
@@ -88,6 +89,10 @@ export function validateAssetManifest(value: unknown): ValidationResult<AssetMan
 
   const manifest = result.value;
   const issues: ValidationIssue[] = [];
+
+  if (manifest.category === 'recipes' && manifest.composition) {
+    issues.push(...validateRecipeComposition(manifest.composition));
+  }
 
   if (categoryFromAssetId(manifest.id) !== manifest.category) {
     issues.push({

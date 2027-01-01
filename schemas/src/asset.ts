@@ -21,6 +21,8 @@ import {
 } from './common.js';
 import { dependencySetSchema } from './dependency.js';
 import { installationMetadataSchema } from './installation.js';
+import type { RecipeComposition, RecipeDocumentation } from './recipe.js';
+import { recipeCompositionSchema, recipeDocumentationSchema } from './recipe.js';
 
 export interface AssetImplementation {
   readonly id: string;
@@ -52,6 +54,8 @@ export interface AssetManifest extends AssetIdentity {
   readonly installation?: { readonly modes: readonly InstallationModeDefinition[] };
   readonly documentation?: DocumentationReferences;
   readonly preview?: AssetPreview;
+  readonly composition?: RecipeComposition;
+  readonly recipeDocumentation?: RecipeDocumentation;
 }
 
 export const assetImplementationSchema = {
@@ -122,7 +126,43 @@ export const assetManifestSchema = {
     installation: installationMetadataSchema,
     documentation: documentationReferencesSchema,
     preview: assetPreviewSchema,
+    composition: recipeCompositionSchema,
+    recipeDocumentation: recipeDocumentationSchema,
   },
+  allOf: [
+    {
+      if: {
+        type: 'object',
+        properties: { category: { const: 'recipes' } },
+        required: ['category'],
+      },
+      then: {
+        type: 'object',
+        properties: {
+          composition: {},
+          recipeDocumentation: {},
+        },
+        required: ['composition', 'recipeDocumentation'],
+      },
+      else: {
+        type: 'object',
+        not: {
+          anyOf: [
+            {
+              type: 'object',
+              properties: { composition: {} },
+              required: ['composition'],
+            },
+            {
+              type: 'object',
+              properties: { recipeDocumentation: {} },
+              required: ['recipeDocumentation'],
+            },
+          ],
+        },
+      },
+    },
+  ],
 } satisfies JsonSchema;
 
 export type AssetManifestCategory = AssetCategory;

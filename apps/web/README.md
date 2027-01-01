@@ -25,7 +25,16 @@ The authenticated AppShell must not wrap public pages globally.
 
 ## Current implementation
 
-The current Next.js route tree is still minimal and does not yet provide the complete public landing/discovery route set or authenticated Studio. The current root page renders the registry browser backed by a local repository adapter. This is a development implementation, not the target production experience.
+- `/` is a standalone public product homepage. It is not wrapped in the authenticated AppShell and does not read from the local registry adapter.
+- `/explore` reads the anonymous public catalog from the registry API. Search, category and publisher filters are server-rendered; pagination uses the API's opaque keyset cursor. The route validates catalog records before rendering, omits the UI-only `all` category from requests, and provides dedicated loading and error boundaries. Production web deployments must set `REGISTRY_API_URL` to a reachable registry API endpoint; the web container must not use its own loopback address for the API.
+- `/assets/{publisher}/{assetId}` renders the latest explicitly public immutable version, including its persisted README, changelog and examples. The page verifies the version artifact and each file's SHA-256 integrity before rendering, and supports a `?version=` selector backed by public version history. Markdown is rendered through a safe subset: raw HTML remains text and only HTTP(S) links become anchors.
+- Asset details expose declared preview metadata and scenarios for the selected version, but do not execute preview code. Isolated preview sessions remain future work.
+- A copyable terminal command retrieves the exact immutable version payload for inspection. It is not presented as an installation command: remote CLI installation and dependency resolution are not implemented yet.
+- The authenticated AppShell is scoped to `/studio`; sign-in remains a separate public route.
+- The catalog and detail pages use the server-only `REGISTRY_API_URL` to reach the registry API. Host-run development defaults to `http://127.0.0.1:3002`; Docker Compose explicitly routes web containers to `http://registry-api:3002`. The Compose stack includes PostgreSQL for public catalog persistence. Run the database migrations explicitly before expecting catalog reads to succeed.
+- The public asset detail page does not claim that remote installation is available. The CLI remote client, copyable install workflow and preview execution are separate implementation work.
+
+The older filesystem registry adapter remains isolated in the registry domain's server-only compatibility path and is not used by the public homepage, Explore page or public asset detail route.
 
 ## Tracking
 

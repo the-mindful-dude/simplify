@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient } from '@simplify-dev/registry';
 import type { Command } from './index.js';
 import { info, CliError } from '../cli.js';
 import { ProjectDetector } from '../detection/index.js';
@@ -235,14 +235,14 @@ async function checkInstalledAssets(cwd: string): Promise<DoctorCheck> {
 
 async function checkRegistry(registryUrl?: string): Promise<DoctorCheck> {
   try {
-    const client = new RegistryClient(
+    const client = createRegistryClient(
       registryUrl !== undefined ? { registryRoot: registryUrl } : {},
     );
-    await client.getRegistryIndex();
+    await client.searchAssets({ limit: 1 });
     return makeCheck(
       'registry',
       'healthy',
-      'Registry index is reachable.',
+      'Registry search endpoint is reachable.',
       registryUrl !== undefined ? { registryUrl } : undefined,
     );
   } catch (error) {

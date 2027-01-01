@@ -7,7 +7,7 @@ import {
   type PackageInstallResult,
   type SupportedPackageManager,
 } from './package-installer.js';
-import { RegistryClient } from '@simplify-dev/registry';
+import { createRegistryClient, type RegistryClient } from '@simplify-dev/registry';
 import { assertSafePath } from './path-safety.js';
 import { validateInstallationPlan } from './planner.js';
 import {
@@ -49,6 +49,7 @@ export interface HybridInstallerOptions {
   readonly conflictPolicy?: 'overwrite' | 'skip-modified';
   readonly packageManager?: SupportedPackageManager | 'bun' | 'unknown' | string;
   readonly registryRoot?: string;
+  readonly client?: RegistryClient;
 }
 
 export interface HybridInstallResult {
@@ -208,6 +209,7 @@ export class HybridInstaller {
       conflictPolicy = 'overwrite',
       packageManager,
       registryRoot,
+      client: providedClient,
     } = options;
 
     const filesInstalled: string[] = [];
@@ -252,7 +254,9 @@ export class HybridInstaller {
     try {
       // 1) Source/hybrid file installation
       if (plan.fileChanges.length > 0) {
-        const client = new RegistryClient(registryRoot !== undefined ? { registryRoot } : {});
+        const client =
+          providedClient ??
+          createRegistryClient(registryRoot !== undefined ? { registryRoot } : {});
         const assetVersions = new Map(
           plan.resolvedAssets.map((resolved) => [resolved.id, resolved.version] as const),
         );

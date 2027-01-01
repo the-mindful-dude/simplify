@@ -8,3 +8,4 @@ export * from './repository.js';
 export * from './publication.js';
 export * from './configuration.js';
 export * from './registry.js';
+export * from './recipe.js';

@@ -31,11 +31,16 @@ const OUTPUT_PREFIXES: Readonly<Record<OutputLevel, string>> = {
   info: 'ℹ',
 };
 
-export function formatOutput(level: OutputLevel, message: string, json: boolean): string {
+export function formatOutput(
+  level: OutputLevel,
+  message: string,
+  json: boolean,
+  code?: string,
+): string {
   if (json) {
-    return JSON.stringify({ level, message });
+    return JSON.stringify({ level, message, ...(code ? { code } : {}) });
   }
-  return `${OUTPUT_PREFIXES[level]} ${message}`;
+  return `${OUTPUT_PREFIXES[level]} ${code ? `[${code}] ` : ''}${message}`;
 }
 
 export function success(message: string, json: boolean): void {
@@ -46,8 +51,8 @@ export function warning(message: string, json: boolean): void {
   console.log(formatOutput('warning', message, json));
 }
 
-export function error(message: string, json: boolean): void {
-  console.error(formatOutput('error', message, json));
+export function error(message: string, json: boolean, code?: string): void {
+  console.error(formatOutput('error', message, json, code));
 }
 
 export function info(message: string, json: boolean): void {
@@ -250,7 +255,7 @@ async function run(argv: readonly string[]): Promise<number> {
     return 0;
   } catch (err) {
     if (err instanceof CliError) {
-      error(err.message, json);
+      error(err.message, json, err.code);
       return 1;
     }
     if (err instanceof Error) {
