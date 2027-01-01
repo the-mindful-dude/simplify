@@ -260,7 +260,9 @@ function SlideVisual({ kind }: { kind: SlideKind }) {
 
 export function AuthShowcase() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -280,18 +282,18 @@ export function AuthShowcase() {
     return () => window.clearInterval(timer);
   }, [paused, reducedMotion]);
 
-  const slide = slides[active];
+  const slide = slides[active] ?? slides[0];
 
   return (
     <section
       className={styles.showcase}
       aria-label="How Simplify works"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setPaused(false);
+          setFocused(false);
         }
       }}
     >

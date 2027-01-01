@@ -95,6 +95,30 @@ describe('authentication product showcase', () => {
     ).toBeTruthy();
   });
 
+
+  it('keeps autoplay paused when the pointer leaves a focused control', () => {
+    render(<AuthShowcase />);
+    const showcase = screen.getByRole('region', { name: 'How Simplify works' });
+    const control = screen.getByRole('button', { name: 'Show 01 / discover demonstration' });
+
+    fireEvent.focus(control);
+    fireEvent.mouseEnter(showcase);
+    fireEvent.mouseLeave(showcase);
+
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
+
+    fireEvent.blur(control);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(
+      screen.getByRole('heading', { name: /bring independent capabilities together/i }),
+    ).toBeTruthy();
+  });
+
   it('allows direct selection of each demonstration', () => {
     render(<AuthShowcase />);
 
