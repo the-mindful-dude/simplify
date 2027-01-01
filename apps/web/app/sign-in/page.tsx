@@ -21,7 +21,9 @@ export default function SignInPage() {
         <Container size="sm">
           <div className={styles.authContent}>
             <Link className={styles.brand} href="/" aria-label="Simplify home">
-              <span className={styles.mark} aria-hidden="true">s.</span>
+              <span className={styles.mark} aria-hidden="true">
+                s.
+              </span>
               <span>simplify<span className={styles.brandDot}>.</span>dev</span>
             </Link>
             <div className={styles.card}>

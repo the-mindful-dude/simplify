@@ -22,12 +22,16 @@ describe('authentication product showcase', () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByRole('heading', { name: /bring independent capabilities together/i })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: /bring independent capabilities together/i }),
+    ).toBeTruthy();
 
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByRole('heading', { name: /understand what enters your project/i })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: /understand what enters your project/i }),
+    ).toBeTruthy();
 
     act(() => {
       vi.advanceTimersByTime(2000);

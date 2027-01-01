@@ -83,11 +83,30 @@ function CompositionVisual() {
         <small>composed recipe</small>
         <span className={styles.recipeReady}><i /> 5 assets connected</span>
       </div>
-      <div className={styles.recipeNode + ' ' + styles.recipeChat}><span>◫</span><b>Chat block</b><small>Interface</small></div>
-      <div className={styles.recipeNode + ' ' + styles.recipeRuntime}><span>⌘</span><b>Agent logic</b><small>Orchestration</small></div>
-      <div className={styles.recipeNode + ' ' + styles.recipeProvider}><span>↗</span><b>Model adapter</b><small>Provider</small></div>
-      <div className={styles.recipeNode + ' ' + styles.recipeStorage}><span>▤</span><b>Persistence</b><small>Durable state</small></div>
-      <div className={styles.bindingNote}><span>CAPABILITY BINDING</span><b>conversation.store → postgres</b></div>
+      <div className={styles.recipeNode + ' ' + styles.recipeChat}>
+        <span>◫</span>
+        <b>Chat block</b>
+        <small>Interface</small>
+      </div>
+      <div className={styles.recipeNode + ' ' + styles.recipeRuntime}>
+        <span>⌘</span>
+        <b>Agent logic</b>
+        <small>Orchestration</small>
+      </div>
+      <div className={styles.recipeNode + ' ' + styles.recipeProvider}>
+        <span>↗</span>
+        <b>Model adapter</b>
+        <small>Provider</small>
+      </div>
+      <div className={styles.recipeNode + ' ' + styles.recipeStorage}>
+        <span>▤</span>
+        <b>Persistence</b>
+        <small>Durable state</small>
+      </div>
+      <div className={styles.bindingNote}>
+        <span>CAPABILITY BINDING</span>
+        <b>conversation.store → postgres</b>
+      </div>
     </div>
   );
 }
@@ -96,15 +115,50 @@ function InstallationVisual() {
   return (
     <div className={styles.installation} aria-hidden="true">
       <div className={styles.planWindow}>
-        <div className={styles.windowBar}><span /><span /><span /><b>Installation plan</b><i>review</i></div>
-        <div className={styles.planHeading}><div><small>RECIPE · VERIFIED PLAN</small><b>agent-chat-postgres</b></div><span className={styles.planVersion}>v1.4.2</span></div>
-        <div className={styles.planStats}><span><b>05</b><small>assets</small></span><span><b>12</b><small>files</small></span><span><b>03</b><small>packages</small></span></div>
-        <div className={styles.planFile}><span className={styles.fileIcon}>TS</span><span><b>agent-chat.tsx</b><small>src/components/</small></span><em>New file</em></div>
-        <div className={styles.planFile}><span className={styles.fileIcon}>TS</span><span><b>conversation-store.ts</b><small>src/lib/agent/</small></span><em>New file</em></div>
-        <div className={styles.planFile}><span className={styles.fileIcon}>ENV</span><span><b>DATABASE_URL</b><small>Configuration input</small></span><em className={styles.required}>Required</em></div>
-        <div className={styles.planFooter}><span><i /> Integrity verified</span><b>Review changes <span>↗</span></b></div>
+        <div className={styles.windowBar}>
+          <span />
+          <span />
+          <span />
+          <b>Installation plan</b>
+          <i>review</i>
+        </div>
+        <div className={styles.planHeading}>
+          <div>
+            <small>RECIPE · VERIFIED PLAN</small>
+            <b>agent-chat-postgres</b>
+          </div>
+          <span className={styles.planVersion}>v1.4.2</span>
+        </div>
+        <div className={styles.planStats}>
+          <span><b>05</b><small>assets</small></span>
+          <span><b>12</b><small>files</small></span>
+          <span><b>03</b><small>packages</small></span>
+        </div>
+        <div className={styles.planFile}>
+          <span className={styles.fileIcon}>TS</span>
+          <span><b>agent-chat.tsx</b><small>src/components/</small></span>
+          <em>New file</em>
+        </div>
+        <div className={styles.planFile}>
+          <span className={styles.fileIcon}>TS</span>
+          <span><b>conversation-store.ts</b><small>src/lib/agent/</small></span>
+          <em>New file</em>
+        </div>
+        <div className={styles.planFile}>
+          <span className={styles.fileIcon}>ENV</span>
+          <span><b>DATABASE_URL</b><small>Configuration input</small></span>
+          <em className={styles.required}>Required</em>
+        </div>
+        <div className={styles.planFooter}>
+          <span><i /> Integrity verified</span>
+          <b>Review changes <span>↗</span></b>
+        </div>
       </div>
-      <div className={styles.planFloating}><span>LOCKFILE</span><b>Exact versions pinned</b><i>✓</i></div>
+      <div className={styles.planFloating}>
+        <span>LOCKFILE</span>
+        <b>Exact versions pinned</b>
+        <i>✓</i>
+      </div>
     </div>
   );
 }
@@ -121,9 +175,24 @@ function PublishingVisual() {
         <span /><span /><span />
       </div>
       <div className={styles.publishStages}>
-        <div><span className={styles.stageIcon}>✓</span><b>Manifest validation</b><small>Schema and file paths</small><em>Passed</em></div>
-        <div><span className={styles.stageIcon}>✓</span><b>Source integrity</b><small>SHA-256 verified</small><em>Passed</em></div>
-        <div><span className={styles.stageIcon}>✓</span><b>Release artifact</b><small>Immutable version</small><em>Published</em></div>
+        <div>
+          <span className={styles.stageIcon}>✓</span>
+          <b>Manifest validation</b>
+          <small>Schema and file paths</small>
+          <em>Passed</em>
+        </div>
+        <div>
+          <span className={styles.stageIcon}>✓</span>
+          <b>Source integrity</b>
+          <small>SHA-256 verified</small>
+          <em>Passed</em>
+        </div>
+        <div>
+          <span className={styles.stageIcon}>✓</span>
+          <b>Release artifact</b>
+          <small>Immutable version</small>
+          <em>Published</em>
+        </div>
       </div>
       <div className={styles.releaseSeal}>
         <span>RELEASE PROVENANCE</span>
@@ -180,7 +249,9 @@ export function AuthShowcase() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setPaused(false);
+        }
       }}
     >
       <div className={styles.showcaseTop}>
@@ -222,7 +293,9 @@ export function AuthShowcase() {
             />
           ))}
         </div>
-        <span className={styles.showcaseCount}>{String(active + 1).padStart(2, '0')} <i>/</i> 04</span>
+        <span className={styles.showcaseCount}>
+          {String(active + 1).padStart(2, '0')} <i>/</i> 04
+        </span>
       </div>
     </section>
   );

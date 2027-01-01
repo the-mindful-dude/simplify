@@ -27,6 +27,8 @@ describe('sign-in page composition', () => {
   it('explains that GitHub identity and repository authorization are separate', () => {
     render(<SignInPage />);
 
-    expect(screen.getByText(/repository access is separately authorized through the GitHub App/i)).toBeTruthy();
+    expect(
+      screen.getByText(/repository access is separately authorized through the GitHub App/i),
+    ).toBeTruthy();
   });
 });
