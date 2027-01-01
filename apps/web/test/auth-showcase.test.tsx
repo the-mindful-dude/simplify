@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AuthShowcase } from '../components/auth-showcase';
+
+describe('authentication product showcase', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('renders the discovery demonstration and advances through product-specific slides', () => {
+    render(<AuthShowcase />);
+
+    expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('heading', { name: /bring independent capabilities together/i })).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('heading', { name: /understand what enters your project/i })).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('heading', { name: /every release has a source/i })).toBeTruthy();
+  });
+
+  it('pauses automatic progression while the showcase is being explored', () => {
+    render(<AuthShowcase />);
+    const showcase = screen.getByRole('region', { name: 'How Simplify works' });
+
+    fireEvent.mouseEnter(showcase);
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
+
+    fireEvent.mouseLeave(showcase);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('heading', { name: /bring independent capabilities together/i })).toBeTruthy();
+  });
+
+  it('allows direct selection of each demonstration', () => {
+    render(<AuthShowcase />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 03 / install demonstration' }));
+    expect(screen.getByRole('heading', { name: /understand what enters your project/i })).toBeTruthy();
+  });
+});
