@@ -835,6 +835,292 @@
   font-style: normal;
 }
 
+
+/* Each active illustration has its own motion language. */
+.visualLayer[data-active='true'] [data-motion='discover'] .discoveryOrbit {
+  animation: discovery-orbit 28s linear infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='discover'] .discoveryCore {
+  animation: discovery-core-breathe 4.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='discover'] .assetNode {
+  animation: discovery-node-float 5.2s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='discover'] .nodeLogic {
+  animation-delay: -1.7s;
+}
+
+.visualLayer[data-active='true'] [data-motion='discover'] .nodeIntegration {
+  animation-delay: -3.2s;
+}
+
+.visualLayer[data-active='true'] [data-motion='discover'] .discoveryTag {
+  animation: discovery-tag-glow 3.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .connections path {
+  animation: composition-flow 5.5s linear infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .recipeCenter {
+  animation: composition-center-pulse 4.2s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .recipeNode {
+  animation: composition-node-float 4.6s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .recipeRuntime {
+  animation-delay: -1.1s;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .recipeProvider {
+  animation-delay: -2.3s;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .recipeStorage {
+  animation-delay: -3.4s;
+}
+
+.visualLayer[data-active='true'] [data-motion='compose'] .bindingNote {
+  animation: composition-binding-glow 3.4s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planWindow {
+  position: relative;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planWindow::after {
+  position: absolute;
+  z-index: 2;
+  top: -30%;
+  right: 0;
+  left: 0;
+  height: 24%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgb(224 166 131 / 9%),
+    rgb(224 166 131 / 3%),
+    transparent
+  );
+  content: '';
+  pointer-events: none;
+  animation: installation-scan 5.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planFile {
+  animation: installation-file-focus 5.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planFile:nth-of-type(5) {
+  animation-delay: 0.35s;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planFile:nth-of-type(6) {
+  animation-delay: 0.7s;
+}
+
+.visualLayer[data-active='true'] [data-motion='install'] .planFloating {
+  animation: installation-lock-float 4.4s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .publishRail span {
+  background-size: 100% 200%;
+  animation: publishing-rail-flow 2.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .publishRail span:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .publishRail span:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .stageIcon {
+  animation: publishing-stage-pulse 3.6s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .publishStages > div:nth-child(2) .stageIcon {
+  animation-delay: 0.5s;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .publishStages > div:nth-child(3) .stageIcon {
+  animation-delay: 1s;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .releaseSeal {
+  position: relative;
+  overflow: hidden;
+  animation: publishing-seal-arrive 4.8s ease-in-out infinite;
+}
+
+.visualLayer[data-active='true'] [data-motion='publish'] .releaseSeal::after {
+  position: absolute;
+  inset: -40% auto -40% -35%;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, rgb(255 226 204 / 12%), transparent);
+  content: '';
+  transform: skewX(-18deg);
+  animation: publishing-seal-sheen 5.2s ease-in-out infinite;
+}
+
+@keyframes discovery-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes discovery-core-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(225 185 160 / 0%), inset 0 1px 0 rgb(255 255 255 / 11%);
+  }
+  50% {
+    box-shadow: 0 0 2.2rem rgb(225 185 160 / 13%), inset 0 1px 0 rgb(255 255 255 / 16%);
+  }
+}
+
+@keyframes discovery-node-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.55rem;
+  }
+}
+
+@keyframes discovery-tag-glow {
+  0%,
+  100% {
+    border-color: rgb(255 255 255 / 9%);
+    background: rgb(255 255 255 / 4%);
+  }
+  50% {
+    border-color: rgb(224 166 131 / 30%);
+    background: rgb(224 166 131 / 8%);
+  }
+}
+
+@keyframes composition-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes composition-center-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 0 0 rgb(223 166 133 / 0%);
+  }
+  50% {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 0 2rem rgb(223 166 133 / 12%);
+  }
+}
+
+@keyframes composition-node-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.4rem;
+  }
+}
+
+@keyframes composition-binding-glow {
+  0%,
+  100% {
+    border-color: rgb(224 172 139 / 16%);
+    box-shadow: 0 0 0 rgb(224 172 139 / 0%);
+  }
+  50% {
+    border-color: rgb(224 172 139 / 35%);
+    box-shadow: 0 0 1.2rem rgb(224 172 139 / 10%);
+  }
+}
+
+@keyframes installation-scan {
+  0% {
+    translate: 0 -100%;
+  }
+  70%,
+  100% {
+    translate: 0 620%;
+  }
+}
+
+@keyframes installation-file-focus {
+  0%,
+  12%,
+  100% {
+    background: transparent;
+  }
+  5% {
+    background: rgb(222 166 131 / 9%);
+  }
+}
+
+@keyframes installation-lock-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.45rem;
+  }
+}
+
+@keyframes publishing-rail-flow {
+  0%,
+  100% {
+    background-position: 0 100%;
+    opacity: 0.45;
+  }
+  50% {
+    background-position: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes publishing-stage-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(142 185 154 / 0%);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 0.45rem rgb(142 185 154 / 8%);
+    transform: scale(1.06);
+  }
+}
+
+@keyframes publishing-seal-arrive {
+  0%,
+  100% {
+    border-color: rgb(218 158 124 / 24%);
+  }
+  50% {
+    border-color: rgb(218 158 124 / 42%);
+  }
+}
+
+@keyframes publishing-seal-sheen {
+  0%,
+  35% {
+    translate: -20rem 0;
+  }
+  75%,
+  100% {
+    translate: 35rem 0;
+  }
+}
+
 @media (max-width: 1100px) {
   .showcase {
     min-height: 43rem;
@@ -910,5 +1196,11 @@
   .visualLayer,
   .slideControls button {
     transition: none;
+  }
+
+  .visualLayer[data-active='true'] [data-motion] *,
+  .visualLayer[data-active='true'] [data-motion] *::before,
+  .visualLayer[data-active='true'] [data-motion] *::after {
+    animation: none !important;
   }
 }

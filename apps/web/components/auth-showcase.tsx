@@ -43,7 +43,7 @@ type SlideKind = (typeof slides)[number]['kind'];
 
 function DiscoveryVisual() {
   return (
-    <div className={styles.discovery} aria-hidden="true">
+    <div className={styles.discovery} data-motion="discover" aria-hidden="true">
       <div className={styles.discoveryOrbit} />
       <div className={styles.discoveryCore}>
         <span className={styles.coreGlyph}>s.</span>
@@ -51,17 +51,26 @@ function DiscoveryVisual() {
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeUi}>
         <span className={styles.nodeIcon}>◈</span>
-        <span><b>UI components</b><small>Accessible primitives</small></span>
+        <span>
+          <b>UI components</b>
+          <small>Accessible primitives</small>
+        </span>
         <i>12</i>
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeLogic}>
         <span className={styles.nodeIcon}>⌘</span>
-        <span><b>Logic</b><small>Reusable behaviour</small></span>
+        <span>
+          <b>Logic</b>
+          <small>Reusable behaviour</small>
+        </span>
         <i>08</i>
       </div>
       <div className={styles.assetNode + ' ' + styles.nodeIntegration}>
         <span className={styles.nodeIcon}>↗</span>
-        <span><b>Integrations</b><small>Service adapters</small></span>
+        <span>
+          <b>Integrations</b>
+          <small>Service adapters</small>
+        </span>
         <i>05</i>
       </div>
       <div className={styles.discoveryTag}>Search · inspect · reuse</div>
@@ -71,7 +80,7 @@ function DiscoveryVisual() {
 
 function CompositionVisual() {
   return (
-    <div className={styles.composition} aria-hidden="true">
+    <div className={styles.composition} data-motion="compose" aria-hidden="true">
       <svg className={styles.connections} viewBox="0 0 560 360" fill="none">
         <path d="M280 180 112 82M280 180 448 82M280 180 112 278M280 180 448 278" />
         <path d="M112 82 448 82M112 278 448 278" className={styles.secondaryPath} />
@@ -113,7 +122,7 @@ function CompositionVisual() {
 
 function InstallationVisual() {
   return (
-    <div className={styles.installation} aria-hidden="true">
+    <div className={styles.installation} data-motion="install" aria-hidden="true">
       <div className={styles.planWindow}>
         <div className={styles.windowBar}>
           <span />
@@ -165,7 +174,7 @@ function InstallationVisual() {
 
 function PublishingVisual() {
   return (
-    <div className={styles.publishing} aria-hidden="true">
+    <div className={styles.publishing} data-motion="publish" aria-hidden="true">
       <div className={styles.publishSource}>
         <div className={styles.githubMark}>⌘</div>
         <span><b>GitHub source</b><small>simplify/agent-kit</small></span>

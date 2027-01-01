@@ -39,6 +39,24 @@ describe('authentication product showcase', () => {
     expect(screen.getByRole('heading', { name: /every release has a source/i })).toBeTruthy();
   });
 
+
+  it('activates a distinct motion scene for each product demonstration', () => {
+    const { container } = render(<AuthShowcase />);
+    const scenes = [
+      ['discover', 'Show 02 / compose demonstration'],
+      ['compose', 'Show 03 / install demonstration'],
+      ['install', 'Show 04 / publish demonstration'],
+      ['publish', 'Show 01 / discover demonstration'],
+    ] as const;
+
+    for (const [kind, nextSlide] of scenes) {
+      const visual = container.querySelector(`[data-motion="${kind}"]`);
+      expect(visual).toBeTruthy();
+      expect(visual?.parentElement?.getAttribute('data-active')).toBe('true');
+      fireEvent.click(screen.getByRole('button', { name: nextSlide }));
+    }
+  });
+
   it('pauses automatic progression while the showcase is being explored', () => {
     render(<AuthShowcase />);
     const showcase = screen.getByRole('region', { name: 'How Simplify works' });
