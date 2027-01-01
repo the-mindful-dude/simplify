@@ -95,7 +95,6 @@ describe('authentication product showcase', () => {
     ).toBeTruthy();
   });
 
-
   it('keeps autoplay paused when the pointer leaves a focused control', () => {
     render(<AuthShowcase />);
     const showcase = screen.getByRole('region', { name: 'How Simplify works' });
