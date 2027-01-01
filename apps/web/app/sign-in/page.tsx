@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { Container, Stack, Text } from '@simplify-dev/ui';
 import type { Metadata } from 'next';
 
@@ -18,10 +20,10 @@ export default function SignInPage() {
       <section className={styles.authColumn} aria-labelledby="sign-in-title">
         <Container size="sm">
           <div className={styles.authContent}>
-            <a className={styles.brand} href="/" aria-label="Simplify home">
+            <Link className={styles.brand} href="/" aria-label="Simplify home">
               <span className={styles.mark} aria-hidden="true">s.</span>
               <span>simplify<span className={styles.brandDot}>.</span>dev</span>
-            </a>
+            </Link>
             <div className={styles.card}>
               <Stack gap="6">
                 <Stack gap="3">

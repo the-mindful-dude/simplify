@@ -11,6 +11,13 @@
     var(--sd-color-background);
 }
 
+
+.authColumn,
+.visualColumn {
+  position: relative;
+  z-index: 1;
+}
+
 .authColumn {
   display: grid;
   min-width: 0;
