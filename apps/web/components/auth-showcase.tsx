@@ -182,7 +182,9 @@ function InstallationVisual() {
           <span>
             <i /> Integrity verified
           </span>
-          <b>Review changes <span>↗</span></b>
+          <b>
+            Review changes <span>↗</span>
+          </b>
         </div>
       </div>
       <div className={styles.planFloating}>
@@ -232,7 +234,9 @@ function PublishingVisual() {
       </div>
       <div className={styles.releaseSeal}>
         <span>RELEASE PROVENANCE</span>
-        <b>agent-chat <strong>1.4.2</strong></b>
+        <b>
+          agent-chat <strong>1.4.2</strong>
+        </b>
         <small>commit pinned · 12 files sealed</small>
         <i>Verified release</i>
       </div>
@@ -308,11 +312,7 @@ export function AuthShowcase() {
           </div>
         ))}
       </div>
-      <div
-        className={styles.showcaseCopy}
-        aria-live={paused ? 'polite' : 'off'}
-        aria-atomic="true"
-      >
+      <div className={styles.showcaseCopy} aria-live={paused ? 'polite' : 'off'} aria-atomic="true">
         <span className={styles.eyebrow}>{slide.eyebrow}</span>
         <h2>{slide.title}</h2>
         <p>{slide.description}</p>
