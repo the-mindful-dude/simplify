@@ -37,11 +37,18 @@
 }
 
 @keyframes ambient-drift {
-  from { transform: translate3d(0, 0, 0) scale(.92); }
-  to { transform: translate3d(4rem, 3rem, 0) scale(1.08); }
+  from {
+    transform: translate3d(0, 0, 0) scale(.92);
+  }
+
+  to {
+    transform: translate3d(4rem, 3rem, 0) scale(1.08);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ambient::before,
-  .ambient::after { animation: none; }
+  .ambient::after {
+    animation: none;
+  }
 }

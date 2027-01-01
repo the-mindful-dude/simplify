@@ -11,7 +11,6 @@
     var(--sd-color-background);
 }
 
-
 .authColumn,
 .visualColumn {
   position: relative;
@@ -59,7 +58,9 @@
   letter-spacing: -.08em;
 }
 
-.brandDot { color: #d99a78; }
+.brandDot {
+  color: #d99a78;
+}
 
 .card {
   margin-top: clamp(2.8rem, 6vh, 5.5rem);
@@ -128,7 +129,10 @@
   .page {
     grid-template-columns: minmax(21rem, .9fr) minmax(0, 1.1fr);
   }
-  .authColumn { padding-inline: 2rem; }
+
+  .authColumn {
+    padding-inline: 2rem;
+  }
 }
 
 @media (max-width: 720px) {
@@ -138,22 +142,40 @@
     flex-direction: column;
     overflow: visible;
   }
+
   .authColumn {
     order: 1;
     padding: 2.5rem 1.25rem;
   }
-  .authContent { max-width: 31rem; }
-  .card { margin-top: 2.4rem; }
+
+  .authContent {
+    max-width: 31rem;
+  }
+
+  .card {
+    margin-top: 2.4rem;
+  }
+
   .visualColumn {
     order: 2;
     padding: 0 1rem 1rem;
   }
-  .authFoot { margin-top: 1.6rem; }
+
+  .authFoot {
+    margin-top: 1.6rem;
+  }
 }
 
 @media (max-width: 420px) {
-  .authColumn { padding-inline: 1rem; }
-  .card { padding: 1.4rem; }
-  .authFoot { font-size: .58rem; }
-}
+  .authColumn {
+    padding-inline: 1rem;
+  }
 
+  .card {
+    padding: 1.4rem;
+  }
+
+  .authFoot {
+    font-size: .58rem;
+  }
+}
