@@ -194,6 +194,7 @@
 }
 
 /* Discovery: a live registry with distinct asset families. */
+
 .discovery {
   position: relative;
   width: min(100%, 38rem);
@@ -312,10 +313,12 @@
   top: 6%;
   left: 2%;
 }
+
 .nodeLogic {
   top: 12%;
   right: 0;
 }
+
 .nodeIntegration {
   right: 5%;
   bottom: 5%;
@@ -335,6 +338,7 @@
 }
 
 /* Composition: explicit relationships between independent assets. */
+
 .composition {
   position: relative;
   width: min(100%, 39rem);
@@ -359,6 +363,7 @@
 .connections .secondaryPath {
   opacity: 0.18;
 }
+
 .connections circle {
   fill: #e1a17c;
 }
@@ -390,6 +395,7 @@
 .recipeCenter b {
   font-size: 0.72rem;
 }
+
 .recipeCenter small {
   color: rgb(241 225 214 / 55%);
   font-size: 0.58rem;
@@ -431,25 +437,31 @@
   color: #dfa27e;
   font-size: 0.85rem;
 }
+
 .recipeNode b {
   font-size: 0.65rem;
 }
+
 .recipeNode small {
   color: rgb(239 225 215 / 48%);
   font-size: 0.54rem;
 }
+
 .recipeChat {
   top: 0;
   left: 0;
 }
+
 .recipeRuntime {
   top: 0;
   right: 0;
 }
+
 .recipeProvider {
   bottom: 0;
   left: 0;
 }
+
 .recipeStorage {
   right: 0;
   bottom: 0;
@@ -473,6 +485,7 @@
   font-size: 0.45rem;
   letter-spacing: 0.12em;
 }
+
 .bindingNote b {
   color: #e8ded6;
   font-size: 0.55rem;
@@ -480,6 +493,7 @@
 }
 
 /* Installation: a real reviewable plan with files and configuration. */
+
 .installation {
   position: relative;
   width: min(100%, 38rem);
@@ -536,17 +550,20 @@
   display: grid;
   gap: 0.35rem;
 }
+
 .planHeading small {
   color: #d99a78;
   font-size: 0.48rem;
   letter-spacing: 0.12em;
 }
+
 .planHeading b {
   color: #f0e7df;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+
 .planVersion {
   padding: 0.3rem 0.55rem;
   border: 1px solid rgb(255 255 255 / 12%);
@@ -566,11 +583,13 @@
   display: grid;
   gap: 0.18rem;
 }
+
 .planStats b {
   color: #f1e5dc;
   font-size: 0.86rem;
   font-weight: 600;
 }
+
 .planStats small {
   color: rgb(236 225 216 / 45%);
   font-size: 0.52rem;
@@ -600,21 +619,25 @@
   display: grid;
   gap: 0.18rem;
 }
+
 .planFile b {
   color: #e9e0d8;
   font-size: 0.59rem;
   font-weight: 560;
 }
+
 .planFile small {
   color: rgb(233 222 212 / 42%);
   font-size: 0.49rem;
 }
+
 .planFile em {
   margin-left: auto;
   color: #a9c6ad;
   font-size: 0.5rem;
   font-style: normal;
 }
+
 .planFile .required {
   color: #e5b47f;
 }
@@ -633,12 +656,14 @@
   color: #a8c4ad;
   font-size: 0.52rem;
 }
+
 .planFooter > span i {
   width: 0.35rem;
   height: 0.35rem;
   border-radius: 50%;
   background: #8dbb98;
 }
+
 .planFooter > b {
   padding: 0.5rem 0.7rem;
   border: 1px solid rgb(222 170 139 / 23%);
@@ -647,6 +672,7 @@
   font-size: 0.53rem;
   font-weight: 550;
 }
+
 .planFooter > b span {
   padding-left: 0.25rem;
 }
@@ -670,11 +696,13 @@
   font-size: 0.48rem;
   letter-spacing: 0.1em;
 }
+
 .planFloating b {
   color: #e9e0d8;
   font-size: 0.55rem;
   font-weight: 550;
 }
+
 .planFloating i {
   color: #a8c6ad;
   font-size: 0.7rem;
@@ -682,6 +710,7 @@
 }
 
 /* Publishing: validation gates and an immutable, traceable release. */
+
 .publishing {
   width: min(100%, 35rem);
   margin: 0 auto;
@@ -713,15 +742,18 @@
   display: grid;
   gap: 0.2rem;
 }
+
 .publishSource b {
   color: #eee5dd;
   font-size: 0.68rem;
   font-weight: 600;
 }
+
 .publishSource small {
   color: rgb(237 224 213 / 47%);
   font-size: 0.53rem;
 }
+
 .publishSource > i {
   margin-left: auto;
   padding: 0.3rem 0.55rem;
@@ -780,10 +812,12 @@
   font-size: 0.55rem;
   font-weight: 580;
 }
+
 .publishStages small {
   color: rgb(238 226 216 / 43%);
   font-size: 0.46rem;
 }
+
 .publishStages em {
   display: flex;
   align-items: center;
@@ -792,6 +826,7 @@
   font-size: 0.48rem;
   font-style: normal;
 }
+
 .publishStages em::before {
   content: '';
 }
@@ -811,19 +846,23 @@
   font-size: 0.46rem;
   letter-spacing: 0.14em;
 }
+
 .releaseSeal > b {
   color: #f0e5dc;
   font-size: 0.8rem;
   font-weight: 580;
 }
+
 .releaseSeal strong {
   color: #e4aa87;
   font-weight: 650;
 }
+
 .releaseSeal small {
   color: rgb(237 223 211 / 52%);
   font-size: 0.52rem;
 }
+
 .releaseSeal i {
   justify-self: start;
   margin-top: 0.25rem;
@@ -835,8 +874,8 @@
   font-style: normal;
 }
 
-
 /* Each active illustration has its own motion language. */
+
 .visualLayer[data-active='true'] [data-motion='discover'] .discoveryOrbit {
   animation: discovery-orbit 28s linear infinite;
 }
@@ -980,6 +1019,7 @@
   100% {
     box-shadow: 0 0 0 0 rgb(225 185 160 / 0%), inset 0 1px 0 rgb(255 255 255 / 11%);
   }
+
   50% {
     box-shadow: 0 0 2.2rem rgb(225 185 160 / 13%), inset 0 1px 0 rgb(255 255 255 / 16%);
   }
@@ -990,6 +1030,7 @@
   100% {
     translate: 0 0;
   }
+
   50% {
     translate: 0 -0.55rem;
   }
@@ -1001,6 +1042,7 @@
     border-color: rgb(255 255 255 / 9%);
     background: rgb(255 255 255 / 4%);
   }
+
   50% {
     border-color: rgb(224 166 131 / 30%);
     background: rgb(224 166 131 / 8%);
@@ -1018,6 +1060,7 @@
   100% {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 0 0 rgb(223 166 133 / 0%);
   }
+
   50% {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 0 2rem rgb(223 166 133 / 12%);
   }
@@ -1028,6 +1071,7 @@
   100% {
     translate: 0 0;
   }
+
   50% {
     translate: 0 -0.4rem;
   }
@@ -1039,6 +1083,7 @@
     border-color: rgb(224 172 139 / 16%);
     box-shadow: 0 0 0 rgb(224 172 139 / 0%);
   }
+
   50% {
     border-color: rgb(224 172 139 / 35%);
     box-shadow: 0 0 1.2rem rgb(224 172 139 / 10%);
@@ -1049,6 +1094,7 @@
   0% {
     translate: 0 -100%;
   }
+
   70%,
   100% {
     translate: 0 620%;
@@ -1061,6 +1107,7 @@
   100% {
     background: transparent;
   }
+
   5% {
     background: rgb(222 166 131 / 9%);
   }
@@ -1071,6 +1118,7 @@
   100% {
     translate: 0 0;
   }
+
   50% {
     translate: 0 -0.45rem;
   }
@@ -1082,6 +1130,7 @@
     background-position: 0 100%;
     opacity: 0.45;
   }
+
   50% {
     background-position: 0 0;
     opacity: 1;
@@ -1094,6 +1143,7 @@
     box-shadow: 0 0 0 0 rgb(142 185 154 / 0%);
     transform: scale(1);
   }
+
   50% {
     box-shadow: 0 0 0 0.45rem rgb(142 185 154 / 8%);
     transform: scale(1.06);
@@ -1105,6 +1155,7 @@
   100% {
     border-color: rgb(218 158 124 / 24%);
   }
+
   50% {
     border-color: rgb(218 158 124 / 42%);
   }
@@ -1115,6 +1166,7 @@
   35% {
     translate: -20rem 0;
   }
+
   75%,
   100% {
     translate: 35rem 0;
@@ -1125,6 +1177,7 @@
   .showcase {
     min-height: 43rem;
   }
+
   .showcaseCopy h2 {
     font-size: clamp(2rem, 5vw, 3rem);
   }
@@ -1136,57 +1189,74 @@
     padding: 1.35rem;
     border-radius: 1.5rem;
   }
+
   .visualStage {
     padding-block: 1.5rem;
   }
+
   .discovery {
     height: 18rem;
     transform: scale(0.88);
   }
+
   .assetNode {
     min-width: 10.5rem;
     padding: 0.65rem;
   }
+
   .nodeUi {
     left: -4%;
   }
+
   .nodeLogic {
     right: -4%;
   }
+
   .nodeIntegration {
     right: -2%;
   }
+
   .composition {
     height: 18rem;
     transform: scale(0.88);
   }
+
   .recipeNode {
     width: 7.5rem;
   }
+
   .recipeCenter {
     width: 8.5rem;
   }
+
   .bindingNote {
     bottom: -1%;
   }
+
   .installation {
     padding-inline: 0;
   }
+
   .planStats {
     gap: 1.4rem;
   }
+
   .planFloating {
     right: -0.3rem;
   }
+
   .publishing {
     padding-inline: 0;
   }
+
   .publishRail {
     gap: 5.8rem;
   }
+
   .showcaseCopy h2 {
     font-size: 2rem;
   }
+
   .showcaseCopy p {
     font-size: 0.82rem;
   }

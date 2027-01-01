@@ -39,7 +39,6 @@ describe('authentication product showcase', () => {
     expect(screen.getByRole('heading', { name: /every release has a source/i })).toBeTruthy();
   });
 
-
   it('activates a distinct motion scene for each product demonstration', () => {
     const { container } = render(<AuthShowcase />);
     const scenes = [

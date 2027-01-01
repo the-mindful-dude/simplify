@@ -90,7 +90,9 @@ function CompositionVisual() {
         <span className={styles.recipeMark}>✳</span>
         <b>Agent experience</b>
         <small>composed recipe</small>
-        <span className={styles.recipeReady}><i /> 5 assets connected</span>
+        <span className={styles.recipeReady}>
+          <i /> 5 assets connected
+        </span>
       </div>
       <div className={styles.recipeNode + ' ' + styles.recipeChat}>
         <span>◫</span>
@@ -139,27 +141,47 @@ function InstallationVisual() {
           <span className={styles.planVersion}>v1.4.2</span>
         </div>
         <div className={styles.planStats}>
-          <span><b>05</b><small>assets</small></span>
-          <span><b>12</b><small>files</small></span>
-          <span><b>03</b><small>packages</small></span>
+          <span>
+            <b>05</b>
+            <small>assets</small>
+          </span>
+          <span>
+            <b>12</b>
+            <small>files</small>
+          </span>
+          <span>
+            <b>03</b>
+            <small>packages</small>
+          </span>
         </div>
         <div className={styles.planFile}>
           <span className={styles.fileIcon}>TS</span>
-          <span><b>agent-chat.tsx</b><small>src/components/</small></span>
+          <span>
+            <b>agent-chat.tsx</b>
+            <small>src/components/</small>
+          </span>
           <em>New file</em>
         </div>
         <div className={styles.planFile}>
           <span className={styles.fileIcon}>TS</span>
-          <span><b>conversation-store.ts</b><small>src/lib/agent/</small></span>
+          <span>
+            <b>conversation-store.ts</b>
+            <small>src/lib/agent/</small>
+          </span>
           <em>New file</em>
         </div>
         <div className={styles.planFile}>
           <span className={styles.fileIcon}>ENV</span>
-          <span><b>DATABASE_URL</b><small>Configuration input</small></span>
+          <span>
+            <b>DATABASE_URL</b>
+            <small>Configuration input</small>
+          </span>
           <em className={styles.required}>Required</em>
         </div>
         <div className={styles.planFooter}>
-          <span><i /> Integrity verified</span>
+          <span>
+            <i /> Integrity verified
+          </span>
           <b>Review changes <span>↗</span></b>
         </div>
       </div>
@@ -177,11 +199,16 @@ function PublishingVisual() {
     <div className={styles.publishing} data-motion="publish" aria-hidden="true">
       <div className={styles.publishSource}>
         <div className={styles.githubMark}>⌘</div>
-        <span><b>GitHub source</b><small>simplify/agent-kit</small></span>
+        <span>
+          <b>GitHub source</b>
+          <small>simplify/agent-kit</small>
+        </span>
         <i>main</i>
       </div>
       <div className={styles.publishRail}>
-        <span /><span /><span />
+        <span />
+        <span />
+        <span />
       </div>
       <div className={styles.publishStages}>
         <div>
