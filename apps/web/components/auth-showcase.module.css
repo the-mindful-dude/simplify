@@ -196,7 +196,9 @@
   border-radius: 50%;
   background: rgb(255 255 255 / 30%);
   cursor: pointer;
-  transition: width 250ms ease, background 250ms ease;
+  transition:
+    width 250ms ease,
+    background 250ms ease;
 }
 
 .showcase .slideControls .dotButton[aria-current='true'] {

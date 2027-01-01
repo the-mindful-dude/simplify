@@ -57,7 +57,6 @@ describe('authentication product showcase', () => {
     }
   });
 
-
   it('keeps the selected demonstration still when reduced motion is requested', () => {
     vi.stubGlobal(
       'matchMedia',
