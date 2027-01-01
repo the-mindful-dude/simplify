@@ -53,13 +53,17 @@ describe('authentication product showcase', () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByRole('heading', { name: /bring independent capabilities together/i })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: /bring independent capabilities together/i }),
+    ).toBeTruthy();
   });
 
   it('allows direct selection of each demonstration', () => {
     render(<AuthShowcase />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Show 03 / install demonstration' }));
-    expect(screen.getByRole('heading', { name: /understand what enters your project/i })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: /understand what enters your project/i }),
+    ).toBeTruthy();
   });
 });

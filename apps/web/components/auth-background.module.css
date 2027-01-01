@@ -5,7 +5,11 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 34rem 28rem at var(--pointer-x, 28%) var(--pointer-y, 38%), rgb(185 119 84 / 10%), transparent 72%),
+    radial-gradient(
+      ellipse 34rem 28rem at var(--pointer-x, 28%) var(--pointer-y, 38%),
+      rgb(185 119 84 / 10%),
+      transparent 72%
+    ),
     linear-gradient(rgb(255 255 255 / 1.5%) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 1.5%) 1px, transparent 1px);
   background-size: auto, 4.25rem 4.25rem, 4.25rem 4.25rem;
@@ -38,7 +42,7 @@
 
 @keyframes ambient-drift {
   from {
-    transform: translate3d(0, 0, 0) scale(.92);
+    transform: translate3d(0, 0, 0) scale(0.92);
   }
 
   to {

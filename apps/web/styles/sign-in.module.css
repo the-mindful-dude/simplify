@@ -2,7 +2,7 @@
   position: relative;
   display: grid;
   min-height: 100svh;
-  grid-template-columns: minmax(24rem, .88fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(24rem, 0.88fr) minmax(0, 1.12fr);
   overflow: hidden;
   isolation: isolate;
   background:
@@ -36,11 +36,11 @@
   display: inline-flex;
   width: fit-content;
   align-items: center;
-  gap: .7rem;
+  gap: 0.7rem;
   color: var(--sd-color-foreground);
   font-size: 1.08rem;
   font-weight: 680;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   text-decoration: none;
 }
 
@@ -55,7 +55,7 @@
   color: #d99a78;
   font-size: 1.55rem;
   font-weight: 650;
-  letter-spacing: -.08em;
+  letter-spacing: -0.08em;
 }
 
 .brandDot {
@@ -77,15 +77,15 @@
 
 .kicker {
   color: var(--sd-color-accent);
-  font-size: .61rem;
+  font-size: 0.61rem;
   font-weight: 680;
-  letter-spacing: .15em;
+  letter-spacing: 0.15em;
 }
 
 .card h1 {
   color: var(--sd-color-foreground);
   font-size: clamp(2rem, 3vw, 2.6rem);
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
 }
 
 .card p {
@@ -96,11 +96,11 @@
 .divider {
   display: flex;
   align-items: center;
-  gap: .85rem;
+  gap: 0.85rem;
   color: var(--sd-color-foreground-subtle);
-  font-size: .55rem;
+  font-size: 0.55rem;
   font-weight: 650;
-  letter-spacing: .14em;
+  letter-spacing: 0.14em;
 }
 
 .divider::before,
@@ -117,7 +117,7 @@
   gap: 1rem;
   margin-top: 2.4rem;
   color: var(--sd-color-foreground-subtle);
-  font-size: .65rem;
+  font-size: 0.65rem;
 }
 
 .visualColumn {
@@ -127,7 +127,7 @@
 
 @media (max-width: 900px) {
   .page {
-    grid-template-columns: minmax(21rem, .9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(21rem, 0.9fr) minmax(0, 1.1fr);
   }
 
   .authColumn {
@@ -176,6 +176,6 @@
   }
 
   .authFoot {
-    font-size: .58rem;
+    font-size: 0.58rem;
   }
 }
