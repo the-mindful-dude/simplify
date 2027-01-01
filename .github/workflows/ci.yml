@@ -39,14 +39,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check formatting
-        run: |
-          pnpm exec prettier --write apps/web/components/auth-background.module.css apps/web/components/auth-showcase.module.css apps/web/components/auth-showcase.tsx
-          pnpm format:check
-          for file in apps/web/components/auth-background.module.css apps/web/components/auth-showcase.module.css apps/web/components/auth-showcase.tsx; do
-            echo "FORMAT_OUTPUT_BEGIN:$file"
-            cat "$file"
-            echo "FORMAT_OUTPUT_END:$file"
-          done
+        run: pnpm format:check
 
       - name: Lint
         run: pnpm lint

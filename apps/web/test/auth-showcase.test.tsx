@@ -11,6 +11,7 @@ describe('authentication product showcase', () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -58,11 +59,14 @@ describe('authentication product showcase', () => {
 
 
   it('keeps the selected demonstration still when reduced motion is requested', () => {
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    });
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    );
 
     render(<AuthShowcase />);
 
