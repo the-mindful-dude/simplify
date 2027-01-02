@@ -1,5 +1,4 @@
 import type {
-  RepositorySourceProvider,
   SourceRepositoryIdentity,
   SourceRepositoryRevision,
 } from '@simplify-dev/schemas';
