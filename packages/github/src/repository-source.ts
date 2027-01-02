@@ -49,8 +49,7 @@ function assertSourcePath(value: string): void {
 }
 
 /** GitHub App adapter for the provider-neutral immutable source contract. */
-export class GitHubRepositorySourceProvider
-  implements RepositorySourceProvider<GitHubRepositorySourceContext> {
+export class GitHubRepositorySourceProvider {
   private readonly appClient: GitHubAppClient;
 
   constructor(options: { readonly appClient: GitHubAppClient }) {
