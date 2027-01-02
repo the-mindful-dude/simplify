@@ -1,0 +1,29 @@
+# Render deployment for the Simplify registry API.
+# The existing "simplify" Render web service is adopted by this Blueprint.
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: simplify
+    runtime: node
+    plan: free
+    region: oregon
+    branch: dev
+    autoDeployTrigger: checksPass
+    buildCommand: corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install --frozen-lockfile --prod=false && pnpm exec turbo run build --filter=@simplify-dev/registry-api...
+    startCommand: pnpm --filter @simplify-dev/database db:migrate && node apps/registry-api/dist/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: GITHUB_APP_SLUG
+        sync: false
+      - key: AUTH_JWKS_URL
+        sync: false
+      - key: AUTH_ISSUER
+        sync: false
+      - key: AUTH_AUDIENCE
+        sync: false
