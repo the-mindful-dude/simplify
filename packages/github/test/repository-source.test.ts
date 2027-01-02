@@ -30,7 +30,7 @@ function createProvider(overrides: Partial<GitHubAppClient> = {}) {
 const context = { installationId: 7 };
 
 describe('GitHubRepositorySourceProvider', () => {
-  it('resolves a mutable ref once and returns normalized immutable repository provenance', async () => {
+  it('resolves refs to immutable repository revisions', async () => {
     const { provider, appClient } = createProvider();
 
     const revision = await provider.resolveRevision({

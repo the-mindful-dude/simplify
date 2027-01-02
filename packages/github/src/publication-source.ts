@@ -4,7 +4,10 @@ import { assetManifestSchema } from '@simplify-dev/schemas';
 import { GitHubIntegrationError } from './errors.js';
 import type { GitHubAppClient } from './ports.js';
 import type { RepositorySourceProvider } from '@simplify-dev/schemas';
-import { GitHubRepositorySourceProvider, type GitHubRepositorySourceContext } from './repository-source.js';
+import {
+  GitHubRepositorySourceProvider,
+  type GitHubRepositorySourceContext,
+} from './repository-source.js';
 import type { GitHubAccountConnectionService } from './account-connections.js';
 
 export interface PublicationSourceSelection {
@@ -273,7 +276,8 @@ export class GitHubPublicationSourceService {
 
   constructor(options: GitHubPublicationSourceServiceOptions) {
     this.sourceProvider =
-      options.sourceProvider ?? new GitHubRepositorySourceProvider({ appClient: options.appClient });
+      options.sourceProvider ??
+      new GitHubRepositorySourceProvider({ appClient: options.appClient });
     this.connections = options.connections;
     this.now = options.now ?? (() => new Date());
   }
