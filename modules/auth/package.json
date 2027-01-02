@@ -24,9 +24,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.31",
+    "@better-auth/drizzle-adapter": "1.7.32",
     "@simplify-dev/database": "workspace:*",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "server-only": "^0.0.1"
   },
   "peerDependencies": {
