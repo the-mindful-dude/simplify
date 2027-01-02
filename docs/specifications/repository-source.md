@@ -73,8 +73,10 @@ authorization context and implements two operations:
 
 - `resolveRevision` validates the selected repository identity and resolves a
   mutable branch, tag or ref exactly once to a commit SHA.
-- `readFile` reads one explicit relative path from that repository at the
-  captured commit SHA. It must not silently resolve the mutable ref again.
+- `verifyRepository` revalidates the captured repository identity once before
+  a batch of reads.
+- `readFile` reads one explicit relative path from that verified repository at
+  the captured commit SHA. It must not silently resolve the mutable ref again.
 
 The contract exposes only normalized repository identity, requested ref,
 immutable commit SHA and file content. Provider credentials, account IDs,

@@ -353,6 +353,11 @@ export class GitHubPublicationSourceService {
       name: snapshot.name,
       url: snapshot.url,
     };
+    await this.sourceProvider.verifyRepository({
+      context: { installationId: connection.installationId },
+      repository,
+    });
+
     const paths = validatePaths(snapshot.manifestPaths);
     const manifests: PublicationManifestFile[] = [];
     let totalBytes = 0;
@@ -399,6 +404,10 @@ export class GitHubPublicationSourceService {
       name: snapshot.name,
       url: snapshot.url,
     };
+    await this.sourceProvider.verifyRepository({
+      context: { installationId: connection.installationId },
+      repository,
+    });
 
     const declarations = manifests.map((manifestFile) => {
       let parsed: unknown;

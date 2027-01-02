@@ -81,6 +81,41 @@ describe('GitHubRepositorySourceProvider', () => {
     ).rejects.toMatchObject({ code: 'repository_ref_not_found' });
   });
 
+  it('verifies the captured repository identity before reading a batch', async () => {
+    const { provider, appClient } = createProvider();
+
+    await expect(
+      provider.verifyRepository({
+        context,
+        repository: {
+          repositoryId: 'repo_42',
+          owner: 'acme',
+          name: 'assets',
+          url: repository.url,
+        },
+      }),
+    ).resolves.toBeUndefined();
+    expect(appClient.getRepository).toHaveBeenCalledWith(7, 'acme', 'assets');
+  });
+
+  it('rejects a repository identity mismatch during batch verification', async () => {
+    const { provider } = createProvider({
+      getRepository: vi.fn(async () => ({ ...repository, repositoryId: 'transferred-repo' })),
+    });
+
+    await expect(
+      provider.verifyRepository({
+        context,
+        repository: {
+          repositoryId: 'repo_42',
+          owner: 'acme',
+          name: 'assets',
+          url: repository.url,
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'repository_not_found' });
+  });
+
   it('reads an explicit file from the captured immutable commit', async () => {
     const { provider, appClient } = createProvider();
 
@@ -97,6 +132,7 @@ describe('GitHubRepositorySourceProvider', () => {
     });
 
     expect(content).toBe('export const asset = true;');
+    expect(appClient.getRepository).not.toHaveBeenCalled();
     expect(appClient.getRepositoryFile).toHaveBeenCalledWith(
       7,
       'acme',

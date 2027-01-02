@@ -29,6 +29,12 @@ export interface RepositorySourceProvider<TContext = unknown> {
     readonly ref: string;
   }): Promise<SourceRepositoryRevision>;
 
+  /** Revalidate the captured repository identity before a batch of source reads. */
+  verifyRepository(input: {
+    readonly context: TContext;
+    readonly repository: SourceRepositoryIdentity;
+  }): Promise<void>;
+
   /** Read one explicit relative path at the already-resolved commit. */
   readFile(input: {
     readonly context: TContext;

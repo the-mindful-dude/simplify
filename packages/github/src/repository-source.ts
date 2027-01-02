@@ -110,15 +110,11 @@ export class GitHubRepositorySourceProvider {
     };
   }
 
-  async readFile(input: {
+  async verifyRepository(input: {
     readonly context: GitHubRepositorySourceContext;
     readonly repository: SourceRepositoryIdentity;
-    readonly commitSha: string;
-    readonly path: string;
-  }): Promise<string> {
+  }): Promise<void> {
     assertInstallationId(input.context.installationId);
-    assertCommitSha(input.commitSha);
-    assertSourcePath(input.path);
 
     const repository = await this.appClient.getRepository(
       input.context.installationId,
@@ -131,11 +127,22 @@ export class GitHubRepositorySourceProvider {
         'The source repository no longer matches the captured publication identity.',
       );
     }
+  }
+
+  async readFile(input: {
+    readonly context: GitHubRepositorySourceContext;
+    readonly repository: SourceRepositoryIdentity;
+    readonly commitSha: string;
+    readonly path: string;
+  }): Promise<string> {
+    assertInstallationId(input.context.installationId);
+    assertCommitSha(input.commitSha);
+    assertSourcePath(input.path);
 
     return this.appClient.getRepositoryFile(
       input.context.installationId,
-      repository.owner,
-      repository.name,
+      input.repository.owner,
+      input.repository.name,
       input.path,
       input.commitSha.toLowerCase(),
     );
