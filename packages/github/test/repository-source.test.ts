@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { GitHubRepositorySourceProvider } from '../src/repository-source.js';
+import { createGitHubRepositorySourceProvider } from '../src/repository-source.js';
 import type { GitHubAppClient } from '../src/ports.js';
 
 const repository = {
@@ -22,7 +22,7 @@ function createProvider(overrides: Partial<GitHubAppClient> = {}) {
   } as unknown as GitHubAppClient;
 
   return {
-    provider: new GitHubRepositorySourceProvider({ appClient }),
+    provider: createGitHubRepositorySourceProvider({ appClient }),
     appClient,
   };
 }

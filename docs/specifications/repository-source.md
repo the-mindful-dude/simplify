@@ -82,7 +82,7 @@ The contract exposes only normalized repository identity, requested ref,
 immutable commit SHA and file content. Provider credentials, account IDs,
 installation tokens and API response objects remain inside the adapter.
 The GitHub App implementation is provided by
-`GitHubRepositorySourceProvider` in `@simplify-dev/github`. The publication
+`createGitHubRepositorySourceProvider` in `@simplify-dev/github`. The publication
 service retains organization authorization and account-connection checks;
 the adapter owns GitHub repository identity verification and immutable reads.
 The identity check runs once per read batch rather than once per file, avoiding

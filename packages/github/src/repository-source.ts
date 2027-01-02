@@ -1,4 +1,5 @@
 import type {
+  RepositorySourceProvider,
   SourceRepositoryIdentity,
   SourceRepositoryRevision,
 } from '@simplify-dev/schemas';
@@ -69,88 +70,88 @@ function assertSourcePath(value: string): void {
   }
 }
 
-/** GitHub App adapter for the provider-neutral immutable source contract. */
-export class GitHubRepositorySourceProvider {
-  private readonly appClient: GitHubAppClient;
+/** Creates the GitHub App adapter for the provider-neutral immutable source contract. */
+export function createGitHubRepositorySourceProvider(options: {
+  readonly appClient: GitHubAppClient;
+}): RepositorySourceProvider<GitHubRepositorySourceContext> {
+  const { appClient } = options;
 
-  constructor(options: { readonly appClient: GitHubAppClient }) {
-    this.appClient = options.appClient;
-  }
+  return {
+    async resolveRevision(input: ResolveRevisionInput): Promise<SourceRepositoryRevision> {
+      assertInstallationId(input.context.installationId);
+      if (
+        !input.repository.repositoryId.trim() ||
+        !input.repository.owner.trim() ||
+        !input.repository.name.trim() ||
+        !input.ref.trim() ||
+        input.ref.length > 255
+      ) {
+        throw new GitHubIntegrationError(
+          'payload_invalid',
+          'Repository identity and a valid ref are required.',
+        );
+      }
 
-  async resolveRevision(input: ResolveRevisionInput): Promise<SourceRepositoryRevision> {
-    assertInstallationId(input.context.installationId);
-    if (
-      !input.repository.repositoryId.trim() ||
-      !input.repository.owner.trim() ||
-      !input.repository.name.trim() ||
-      !input.ref.trim() ||
-      input.ref.length > 255
-    ) {
-      throw new GitHubIntegrationError(
-        'payload_invalid',
-        'Repository identity and a valid ref are required.',
+      const repository = await appClient.getRepository(
+        input.context.installationId,
+        input.repository.owner,
+        input.repository.name,
       );
-    }
+      if (repository.repositoryId !== input.repository.repositoryId) {
+        throw new GitHubIntegrationError(
+          'repository_not_found',
+          'The selected repository identity changed; refresh repository discovery.',
+        );
+      }
 
-    const repository = await this.appClient.getRepository(
-      input.context.installationId,
-      input.repository.owner,
-      input.repository.name,
-    );
-    if (repository.repositoryId !== input.repository.repositoryId) {
-      throw new GitHubIntegrationError(
-        'repository_not_found',
-        'The selected repository identity changed; refresh repository discovery.',
+      const commitSha = await appClient.getCommitSha(
+        input.context.installationId,
+        repository.owner,
+        repository.name,
+        input.ref,
       );
-    }
+      assertCommitSha(commitSha);
 
-    const commitSha = await this.appClient.getCommitSha(
-      input.context.installationId,
-      repository.owner,
-      repository.name,
-      input.ref,
-    );
-    assertCommitSha(commitSha);
+      return {
+        repository: {
+          repositoryId: repository.repositoryId,
+          owner: repository.owner,
+          name: repository.name,
+          url: repository.url,
+        },
+        requestedRef: input.ref,
+        commitSha: commitSha.toLowerCase(),
+      };
+    },
 
-    return {
-      repository: {
-        repositoryId: repository.repositoryId,
-        owner: repository.owner,
-        name: repository.name,
-        url: repository.url,
-      },
-      requestedRef: input.ref,
-      commitSha: commitSha.toLowerCase(),
-    };
-  }
+    async verifyRepository(input: VerifyRepositoryInput): Promise<void> {
+      assertInstallationId(input.context.installationId);
 
-  async verifyRepository(input: VerifyRepositoryInput): Promise<void> {
-    assertInstallationId(input.context.installationId);
-
-    const repository = await this.appClient.getRepository(
-      input.context.installationId,
-      input.repository.owner,
-      input.repository.name,
-    );
-    if (repository.repositoryId !== input.repository.repositoryId) {
-      throw new GitHubIntegrationError(
-        'repository_not_found',
-        'The source repository no longer matches the captured publication identity.',
+      const repository = await appClient.getRepository(
+        input.context.installationId,
+        input.repository.owner,
+        input.repository.name,
       );
-    }
-  }
+      if (repository.repositoryId !== input.repository.repositoryId) {
+        throw new GitHubIntegrationError(
+          'repository_not_found',
+          'The source repository no longer matches the captured publication identity.',
+        );
+      }
+    },
 
-  async readFile(input: ReadFileInput): Promise<string> {
-    assertInstallationId(input.context.installationId);
-    assertCommitSha(input.commitSha);
-    assertSourcePath(input.path);
+    async readFile(input: ReadFileInput): Promise<string> {
+      assertInstallationId(input.context.installationId);
+      assertCommitSha(input.commitSha);
+      assertSourcePath(input.path);
 
-    return this.appClient.getRepositoryFile(
-      input.context.installationId,
-      input.repository.owner,
-      input.repository.name,
-      input.path,
-      input.commitSha.toLowerCase(),
-    );
-  }
+      return appClient.getRepositoryFile(
+        input.context.installationId,
+        input.repository.owner,
+        input.repository.name,
+        input.path,
+        input.commitSha.toLowerCase(),
+      );
+    },
+  };
 }

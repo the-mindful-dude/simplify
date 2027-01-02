@@ -277,7 +277,7 @@ export class GitHubPublicationSourceService {
   constructor(options: GitHubPublicationSourceServiceOptions) {
     this.sourceProvider =
       options.sourceProvider ??
-      new GitHubRepositorySourceProvider({ appClient: options.appClient });
+      createGitHubRepositorySourceProvider({ appClient: options.appClient });
     this.connections = options.connections;
     this.now = options.now ?? (() => new Date());
   }
