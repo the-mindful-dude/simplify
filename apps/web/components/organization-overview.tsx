@@ -17,6 +17,7 @@ import {
   OrganizationMembersPanel,
   PendingOrganizationInvitations,
 } from './organization-members-panel';
+import { GitHubIntegrationPanel } from './github-integration-panel';
 import styles from '../styles/studio.module.css';
 
 interface OrganizationEntry {
@@ -143,6 +144,7 @@ export function OrganizationOverview() {
                 <span aria-hidden="true">·</span>
                 <span>{membership.role}</span>
               </div>
+              <GitHubIntegrationPanel organizationId={organization.id} />
               <Collapsible className={styles.membersDetails}>
                 <CollapsibleTrigger className={styles.membersDisclosureTrigger}>
                   Manage members

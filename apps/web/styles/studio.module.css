@@ -179,3 +179,55 @@
 .membersDisclosureTrigger:focus-visible {
   color: var(--sd-color-text);
 }
+
+.githubPanel {
+  display: grid;
+  gap: var(--sd-spacing-3);
+  padding-top: var(--sd-spacing-3);
+  border-top: 1px solid var(--sd-color-border);
+}
+
+.githubHeading,
+.githubActions,
+.githubRepository {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sd-spacing-2);
+}
+
+.githubStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sd-spacing-2);
+  color: var(--sd-color-text-muted);
+  font-size: var(--sd-font-size-sm);
+}
+
+.githubRepositories {
+  display: grid;
+  gap: var(--sd-spacing-2);
+}
+
+.githubRepository {
+  padding: var(--sd-spacing-3);
+  border: 1px solid var(--sd-color-border);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-color-surface-raised);
+}
+
+.githubRepository a {
+  color: var(--sd-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.githubRepository a:hover {
+  color: var(--sd-color-accent);
+}
+
+.githubError {
+  color: var(--sd-color-danger);
+  font-size: var(--sd-font-size-sm);
+}

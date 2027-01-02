@@ -14,3 +14,4 @@ export * from './webhooks/repository-link-port.js';
 export * from './memory.js';
 export * from './account-connections.js';
 export * from './publication-source.js';
+export * from './repository-source.js';
