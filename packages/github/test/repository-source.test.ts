@@ -161,6 +161,4 @@ describe('GitHubRepositorySourceProvider', () => {
     expect(appClient.getRepository).not.toHaveBeenCalled();
     expect(appClient.getRepositoryFile).not.toHaveBeenCalled();
   });
-
-
 });

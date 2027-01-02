@@ -69,7 +69,7 @@ Local filesystem fixtures may be used by unit tests or explicit local authoring 
 
 Publication orchestration depends on the shared `RepositorySourceProvider<TContext>`
 contract exported by `@simplify-dev/schemas`. A provider supplies an opaque
-authorization context and implements two operations:
+authorization context and implements three operations:
 
 - `resolveRevision` validates the selected repository identity and resolves a
   mutable branch, tag or ref exactly once to a commit SHA.
@@ -85,3 +85,5 @@ The GitHub App implementation is provided by
 `GitHubRepositorySourceProvider` in `@simplify-dev/github`. The publication
 service retains organization authorization and account-connection checks;
 the adapter owns GitHub repository identity verification and immutable reads.
+The identity check runs once per read batch rather than once per file, avoiding
+unnecessary GitHub API calls while retaining repository-transfer protection.
