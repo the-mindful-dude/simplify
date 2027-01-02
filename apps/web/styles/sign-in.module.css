@@ -4,6 +4,7 @@
   height: 100svh;
   min-height: 0;
   grid-template-columns: minmax(24rem, 0.88fr) minmax(0, 1.12fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   isolation: isolate;
   background:
@@ -136,6 +137,36 @@
 
   .authColumn {
     padding-inline: 1.5rem;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 721px) {
+  .authColumn {
+    padding-block: 1.25rem;
+  }
+
+  .card {
+    margin-top: 1.7rem;
+    padding: 1.5rem;
+  }
+
+  .authFoot {
+    margin-top: 1rem;
+  }
+}
+
+@media (max-height: 660px) and (min-width: 721px) {
+  .authColumn {
+    padding-block: 0.75rem;
+  }
+
+  .card {
+    margin-top: 1.25rem;
+    padding: 1.2rem;
+  }
+
+  .authFoot {
+    display: none;
   }
 }
 
