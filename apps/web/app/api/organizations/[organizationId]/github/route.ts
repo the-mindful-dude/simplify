@@ -1,3 +1,5 @@
+import { GitHubIntegrationError } from '@simplify-dev/github';
+
 import {
   authenticatedUserId,
   organizationErrorResponse,
@@ -26,6 +28,9 @@ export async function GET(request: Request, context: RouteContext) {
     const connection = await githubAccountConnectionService().inspect(organizationId);
     return Response.json({ connection }, { headers: privateOrganizationHeaders });
   } catch (error) {
+    if (error instanceof GitHubIntegrationError && error.code === 'account_connection_not_found') {
+      return Response.json({ error: error.code }, { status: 404, headers: privateOrganizationHeaders });
+    }
     return organizationErrorResponse(error);
   }
 }

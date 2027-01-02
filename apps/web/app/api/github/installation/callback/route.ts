@@ -13,15 +13,19 @@ import {
 export const dynamic = 'force-dynamic';
 
 function returnToStudio(request: Request, status: string): Response {
-  const destination = new URL('/studio/settings/integrations', request.url);
+  const destination = new URL('/studio', request.url);
   destination.searchParams.set('github', status);
-  return Response.redirect(destination, 303);
+  return Response.redirect(destination, 303, { headers: privateOrganizationHeaders });
 }
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const state = url.searchParams.get('state') ?? '';
   const installationId = Number(url.searchParams.get('installation_id'));
+
+  if (url.searchParams.get('setup_action') !== 'install') {
+    return returnToStudio(request, 'installation-not-completed');
+  }
 
   try {
     const session = await getAuth().api.getSession({ headers: request.headers });
