@@ -21,23 +21,30 @@ describe('authentication product showcase', () => {
     expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
 
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(7000);
     });
     expect(
       screen.getByRole('heading', { name: /bring independent capabilities together/i }),
     ).toBeTruthy();
 
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(7000);
     });
     expect(
       screen.getByRole('heading', { name: /understand what enters your project/i }),
     ).toBeTruthy();
 
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(7000);
     });
     expect(screen.getByRole('heading', { name: /every release has a source/i })).toBeTruthy();
+  });
+
+  it('does not render the former showcase brand or slide index header', () => {
+    render(<AuthShowcase />);
+
+    expect(screen.queryByText('simplify.dev')).toBeNull();
+    expect(screen.queryByText('01 / DISCOVER')).toBeNull();
   });
 
   it('activates a distinct motion scene for each product demonstration', () => {
@@ -70,25 +77,24 @@ describe('authentication product showcase', () => {
     render(<AuthShowcase />);
 
     act(() => {
-      vi.advanceTimersByTime(8000);
+      vi.advanceTimersByTime(14000);
     });
 
     expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
   });
 
-  it('pauses automatic progression while the showcase is being explored', () => {
+  it('continues autoplay while the pointer rests over the showcase', () => {
     render(<AuthShowcase />);
     const showcase = screen.getByRole('region', { name: 'How Simplify works' });
 
     fireEvent.mouseEnter(showcase);
     act(() => {
-      vi.advanceTimersByTime(6000);
+      vi.advanceTimersByTime(6999);
     });
     expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
 
-    fireEvent.mouseLeave(showcase);
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(1);
     });
     expect(
       screen.getByRole('heading', { name: /bring independent capabilities together/i }),
@@ -105,13 +111,13 @@ describe('authentication product showcase', () => {
     fireEvent.mouseLeave(showcase);
 
     act(() => {
-      vi.advanceTimersByTime(6000);
+      vi.advanceTimersByTime(14000);
     });
     expect(screen.getByRole('heading', { name: /find the building block/i })).toBeTruthy();
 
     fireEvent.blur(control);
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(7000);
     });
     expect(
       screen.getByRole('heading', { name: /bring independent capabilities together/i }),
