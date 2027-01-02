@@ -49,12 +49,7 @@ describe('GitHubRepositorySourceProvider', () => {
       requestedRef: 'release/v1.2.0',
       commitSha: 'a'.repeat(40),
     });
-    expect(appClient.getCommitSha).toHaveBeenCalledWith(
-      7,
-      'acme',
-      'assets',
-      'release/v1.2.0',
-    );
+    expect(appClient.getCommitSha).toHaveBeenCalledWith(7, 'acme', 'assets', 'release/v1.2.0');
   });
 
   it('rejects a repository identity mismatch before resolving the ref', async () => {
