@@ -5,7 +5,7 @@ import { GitHubIntegrationError } from './errors.js';
 import type { GitHubAppClient } from './ports.js';
 import type { RepositorySourceProvider } from '@simplify-dev/schemas';
 import {
-  GitHubRepositorySourceProvider,
+  createGitHubRepositorySourceProvider,
   type GitHubRepositorySourceContext,
 } from './repository-source.js';
 import type { GitHubAccountConnectionService } from './account-connections.js';
