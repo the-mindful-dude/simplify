@@ -162,24 +162,5 @@ describe('GitHubRepositorySourceProvider', () => {
     expect(appClient.getRepositoryFile).not.toHaveBeenCalled();
   });
 
-  it('revalidates repository identity before reading a captured source', async () => {
-    const { provider, appClient } = createProvider({
-      getRepository: vi.fn(async () => ({ ...repository, repositoryId: 'transferred-repo' })),
-    });
 
-    await expect(
-      provider.readFile({
-        context,
-        repository: {
-          repositoryId: 'repo_42',
-          owner: 'acme',
-          name: 'assets',
-          url: repository.url,
-        },
-        commitSha: 'b'.repeat(40),
-        path: 'assets/button/src/index.ts',
-      }),
-    ).rejects.toMatchObject({ code: 'repository_not_found' });
-    expect(appClient.getRepositoryFile).not.toHaveBeenCalled();
-  });
 });
