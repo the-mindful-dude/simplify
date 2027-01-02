@@ -64,3 +64,22 @@ Publication is idempotent and immutable. A repeated request for the same version
 ## Test fixtures
 
 Local filesystem fixtures may be used by unit tests or explicit local authoring tools. They must be injected and isolated. They are not an alternate production source of truth and must never be used as a fallback for registry discovery.
+
+## Provider-neutral source adapter contract
+
+Publication orchestration depends on the shared `RepositorySourceProvider<TContext>`
+contract exported by `@simplify-dev/schemas`. A provider supplies an opaque
+authorization context and implements two operations:
+
+- `resolveRevision` validates the selected repository identity and resolves a
+  mutable branch, tag or ref exactly once to a commit SHA.
+- `readFile` reads one explicit relative path from that repository at the
+  captured commit SHA. It must not silently resolve the mutable ref again.
+
+The contract exposes only normalized repository identity, requested ref,
+immutable commit SHA and file content. Provider credentials, account IDs,
+installation tokens and API response objects remain inside the adapter.
+The GitHub App implementation is provided by
+`GitHubRepositorySourceProvider` in `@simplify-dev/github`. The publication
+service retains organization authorization and account-connection checks;
+the adapter owns GitHub repository identity verification and immutable reads.

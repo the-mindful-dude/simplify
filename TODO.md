@@ -56,7 +56,7 @@ Tracking: [#15 — Define extensible asset contracts and GitHub-backed registry 
 - [x] Bound concurrent source reads and deduplicate repeated repository paths within a publication bundle. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [x] Compute SHA-256 integrity digests and byte sizes for source files resolved at the selected immutable commit. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Add manifest compatibility/migration behavior and validation fixtures. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
-- [ ] Define a provider-neutral source repository contract with a GitHub implementation. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
+- [x] Define a provider-neutral immutable repository source contract and implement the GitHub App adapter for revision resolution and commit-pinned file reads. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [ ] Remove production filesystem registry discovery and retain local filesystem fixtures only for explicit test/tooling use. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [x] Persist validated manifests and source files as immutable PostgreSQL artifacts with per-file and aggregate integrity verification. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))
 - [x] Create organization-owned publication/version records with transactional idempotent retries and explicit same-version content conflicts. ([#15](https://github.com/the-mindful-dude/simplify/issues/15))

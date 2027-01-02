@@ -3,6 +3,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { assetManifestSchema } from '@simplify-dev/schemas';
 import { GitHubIntegrationError } from './errors.js';
 import type { GitHubAppClient } from './ports.js';
+import type { RepositorySourceProvider } from '@simplify-dev/schemas';
+import { GitHubRepositorySourceProvider, type GitHubRepositorySourceContext } from './repository-source.js';
 import type { GitHubAccountConnectionService } from './account-connections.js';
 
 export interface PublicationSourceSelection {
@@ -53,6 +55,7 @@ export interface PublicationAssetBundle {
 export interface GitHubPublicationSourceServiceOptions {
   readonly appClient: GitHubAppClient;
   readonly connections: GitHubAccountConnectionService;
+  readonly sourceProvider?: RepositorySourceProvider<GitHubRepositorySourceContext>;
   readonly now?: () => Date;
 }
 
@@ -264,12 +267,13 @@ function joinManifestDirectory(manifestPath: string, assetPath: string): string 
 }
 
 export class GitHubPublicationSourceService {
-  private readonly appClient: GitHubAppClient;
+  private readonly sourceProvider: RepositorySourceProvider<GitHubRepositorySourceContext>;
   private readonly connections: GitHubAccountConnectionService;
   private readonly now: () => Date;
 
   constructor(options: GitHubPublicationSourceServiceOptions) {
-    this.appClient = options.appClient;
+    this.sourceProvider =
+      options.sourceProvider ?? new GitHubRepositorySourceProvider({ appClient: options.appClient });
     this.connections = options.connections;
     this.now = options.now ?? (() => new Date());
   }
@@ -292,26 +296,19 @@ export class GitHubPublicationSourceService {
       );
     }
 
-    const repository = await this.appClient.getRepository(connection.installationId, owner, name);
-    if (repository.repositoryId !== selection.repositoryId) {
-      throw new GitHubIntegrationError(
-        'repository_not_found',
-        'The selected repository identity changed; refresh repository discovery.',
-      );
-    }
-
-    // A GitHub Release points to a tag. Release selection must pass its tag_name
-    // (for example refs/tags/v1.2.0) through this same immutable-ref resolver.
-    const commitSha = await this.appClient.getCommitSha(
-      connection.installationId,
-      repository.owner,
-      repository.name,
-      requestedRef,
-    );
+    // Resolve a mutable branch/tag/ref once through the provider adapter. All
+    // subsequent reads use the immutable SHA returned by this boundary.
+    const revision = await this.sourceProvider.resolveRevision({
+      context: { installationId: connection.installationId },
+      repository: { repositoryId: selection.repositoryId, owner, name },
+      ref: requestedRef,
+    });
+    const repository = revision.repository;
+    const commitSha = revision.commitSha;
     if (!shaPattern.test(commitSha)) {
       throw new GitHubIntegrationError(
         'repository_ref_not_found',
-        'GitHub did not return a valid immutable commit SHA.',
+        'The source provider did not return a valid immutable commit SHA.',
       );
     }
 
@@ -325,7 +322,7 @@ export class GitHubPublicationSourceService {
       owner: repository.owner,
       name: repository.name,
       url: repository.url,
-      requestedRef,
+      requestedRef: revision.requestedRef,
       commitSha: commitSha.toLowerCase(),
       manifestPaths,
       actorId,
@@ -346,29 +343,22 @@ export class GitHubPublicationSourceService {
       );
     }
 
-    const repository = await this.appClient.getRepository(
-      connection.installationId,
-      snapshot.owner,
-      snapshot.name,
-    );
-    if (repository.repositoryId !== snapshot.repositoryId) {
-      throw new GitHubIntegrationError(
-        'repository_not_found',
-        'The publication source no longer resolves to the repository captured in its snapshot.',
-      );
-    }
-
+    const repository = {
+      repositoryId: snapshot.repositoryId,
+      owner: snapshot.owner,
+      name: snapshot.name,
+      url: snapshot.url,
+    };
     const paths = validatePaths(snapshot.manifestPaths);
     const manifests: PublicationManifestFile[] = [];
     let totalBytes = 0;
     for (const path of paths) {
-      const content = await this.appClient.getRepositoryFile(
-        connection.installationId,
-        repository.owner,
-        repository.name,
+      const content = await this.sourceProvider.readFile({
+        context: { installationId: connection.installationId },
+        repository,
+        commitSha: snapshot.commitSha,
         path,
-        snapshot.commitSha,
-      );
+      });
       const size = Buffer.byteLength(content, 'utf8');
       if (size > MAX_MANIFEST_FILE_BYTES) {
         throw new GitHubIntegrationError(
@@ -399,17 +389,12 @@ export class GitHubPublicationSourceService {
       snapshot.organizationId,
       snapshot.accountConnectionId,
     );
-    const repository = await this.appClient.getRepository(
-      connection.installationId,
-      snapshot.owner,
-      snapshot.name,
-    );
-    if (repository.repositoryId !== snapshot.repositoryId) {
-      throw new GitHubIntegrationError(
-        'repository_not_found',
-        'The publication source no longer resolves to the repository captured in its snapshot.',
-      );
-    }
+    const repository = {
+      repositoryId: snapshot.repositoryId,
+      owner: snapshot.owner,
+      name: snapshot.name,
+      url: snapshot.url,
+    };
 
     const declarations = manifests.map((manifestFile) => {
       let parsed: unknown;
@@ -455,13 +440,12 @@ export class GitHubPublicationSourceService {
             'The publication exceeds the 10 MB aggregate source-file limit.',
           );
         }
-        const content = await this.appClient.getRepositoryFile(
-          connection.installationId,
-          repository.owner,
-          repository.name,
+        const content = await this.sourceProvider.readFile({
+          context: { installationId: connection.installationId },
+          repository,
+          commitSha: snapshot.commitSha,
           path,
-          snapshot.commitSha,
-        );
+        });
         const bytes = Buffer.from(content, 'utf8');
         if (bytes.byteLength > MAX_ASSET_FILE_BYTES) {
           throw new GitHubIntegrationError(
