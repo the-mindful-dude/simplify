@@ -42,6 +42,8 @@ const slides = [
 
 type SlideKind = (typeof slides)[number]['kind'];
 
+const SLIDE_DURATION_MS = 7000;
+
 function DiscoveryVisual() {
   return (
     <div className={styles.discovery} data-motion="discover" aria-hidden="true">
@@ -260,9 +262,8 @@ function SlideVisual({ kind }: { kind: SlideKind }) {
 
 export function AuthShowcase() {
   const [active, setActive] = useState(0);
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
+  const paused = focused;
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -276,11 +277,11 @@ export function AuthShowcase() {
 
   useEffect(() => {
     if (paused || reducedMotion) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setActive((current) => (current + 1) % slides.length);
-    }, 2000);
-    return () => window.clearInterval(timer);
-  }, [paused, reducedMotion]);
+    }, SLIDE_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, paused, reducedMotion]);
 
   const slide = slides[active] ?? slides[0];
 
@@ -288,8 +289,7 @@ export function AuthShowcase() {
     <section
       className={styles.showcase}
       aria-label="How Simplify works"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      data-paused={paused}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -297,12 +297,6 @@ export function AuthShowcase() {
         }
       }}
     >
-      <div className={styles.showcaseTop}>
-        <span className={styles.showcaseBrand}>
-          <i /> simplify.dev
-        </span>
-        <span className={styles.showcaseIndex}>{slide.label}</span>
-      </div>
       <div className={styles.visualStage}>
         {slides.map((item, index) => (
           <div

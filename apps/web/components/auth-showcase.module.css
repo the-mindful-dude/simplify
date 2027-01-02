@@ -1,19 +1,37 @@
 .showcase {
+  --scene-scale: 0.94;
+
   position: relative;
   display: flex;
-  min-height: calc(100svh - 2.5rem);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   flex-direction: column;
   overflow: hidden;
-  padding: clamp(1.5rem, 3vw, 3.25rem);
-  border: 1px solid rgb(255 255 255 / 13%);
+  padding: clamp(1.25rem, 2.4vw, 2.5rem);
+  border: 1px solid
+    color-mix(in srgb, var(--sd-color-border) 78%, var(--sd-color-accent) 22%);
   border-radius: 2rem;
   background:
-    radial-gradient(ellipse at 50% 34%, rgb(190 113 75 / 13%), transparent 42%),
-    radial-gradient(ellipse at 92% 8%, rgb(114 125 137 / 12%), transparent 34%),
-    linear-gradient(145deg, rgb(37 32 31 / 89%), rgb(22 24 26 / 94%) 58%, rgb(29 29 32 / 92%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
-  backdrop-filter: blur(28px) saturate(125%);
-  -webkit-backdrop-filter: blur(28px) saturate(125%);
+    radial-gradient(
+      ellipse at 14% 0%,
+      color-mix(in srgb, var(--sd-color-accent) 15%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 92% 100%,
+      color-mix(in srgb, var(--sd-color-accent) 7%, transparent),
+      transparent 48%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--sd-color-surface) 86%, transparent),
+      color-mix(in srgb, var(--sd-color-background) 82%, transparent)
+    );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sd-color-foreground) 7%, transparent);
+  backdrop-filter: blur(30px) saturate(135%);
+  -webkit-backdrop-filter: blur(30px) saturate(135%);
 }
 
 .showcase::before,
@@ -44,7 +62,6 @@
     0 0 0 6rem rgb(255 255 255 / 0.7%);
 }
 
-.showcaseTop,
 .visualStage,
 .showcaseCopy,
 .showcaseBottom {
@@ -52,32 +69,12 @@
   z-index: 1;
 }
 
-.showcaseTop,
 .showcaseBottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.showcaseBrand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  color: rgb(249 242 235 / 90%);
-  font-size: 0.82rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.showcaseBrand i {
-  width: 0.48rem;
-  height: 0.48rem;
-  border-radius: 50%;
-  background: #d88b67;
-  box-shadow: 0 0 16px rgb(216 139 103 / 55%);
-}
-
-.showcaseIndex,
 .showcaseCount,
 .eyebrow {
   color: rgb(218 202 190 / 64%);
@@ -90,20 +87,31 @@
 .visualStage {
   display: grid;
   min-height: 0;
-  flex: 1;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
-  padding: 2.5rem 0 1.6rem;
+  padding: clamp(0.5rem, 1.6vh, 1.25rem) 0;
 }
 
 .visualLayer {
-  grid-area: 1 / 1;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
+  height: 100%;
+  grid-area: 1 / 1;
+  place-items: center;
   opacity: 0;
-  transform: translate3d(0, 16px, 0) scale(0.985);
+  transform: translate3d(0, 12px, 0) scale(0.985);
   transition:
-    opacity 650ms ease,
-    transform 850ms cubic-bezier(0.2, 0.75, 0.2, 1);
+    opacity 520ms ease,
+    transform 680ms cubic-bezier(0.2, 0.75, 0.2, 1);
   pointer-events: none;
+}
+
+.visualLayer > div {
+  transform: scale(var(--scene-scale));
+  transform-origin: center;
 }
 
 .visualLayer[data-active='true'] {
@@ -114,7 +122,8 @@
 
 .showcaseCopy {
   max-width: 40rem;
-  padding-top: 0.5rem;
+  flex: 0 0 auto;
+  padding-top: 0.35rem;
 }
 
 .eyebrow {
@@ -126,7 +135,7 @@
 .showcaseCopy h2 {
   max-width: 15ch;
   color: #f7f0ea;
-  font-size: clamp(2rem, 3.1vw, 3.35rem);
+  font-size: clamp(1.8rem, 2.8vw, 3rem);
   font-weight: 540;
   letter-spacing: -0.065em;
   line-height: 1.06;
@@ -141,8 +150,9 @@
 }
 
 .showcaseBottom {
-  gap: 1.5rem;
-  margin-top: 2.4rem;
+  flex: 0 0 auto;
+  gap: 1.25rem;
+  margin-top: clamp(0.9rem, 1.8vh, 1.5rem);
 }
 
 .progressTrack {
@@ -1208,28 +1218,93 @@
 
 @media (max-width: 1100px) {
   .showcase {
-    min-height: 43rem;
+    --scene-scale: 0.86;
+
+    padding: 1.35rem;
   }
 
   .showcaseCopy h2 {
-    font-size: clamp(2rem, 5vw, 3rem);
+    font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  }
+
+  .showcaseCopy p {
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 721px) {
+  .showcase {
+    --scene-scale: 0.8;
+
+    padding-block: 1.1rem;
+  }
+
+  .showcaseCopy h2 {
+    font-size: clamp(1.65rem, 2.5vw, 2.35rem);
+  }
+
+  .showcaseCopy p {
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .showcaseBottom {
+    margin-top: 0.8rem;
+  }
+}
+
+@media (max-height: 660px) and (min-width: 721px) {
+  .showcase {
+    --scene-scale: 0.68;
+
+    padding: 0.9rem;
+  }
+
+  .showcaseCopy h2 {
+    font-size: 1.55rem;
+  }
+
+  .showcaseCopy p {
+    max-width: 34rem;
+    margin-top: 0.45rem;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .showcase {
+    height: auto;
+    min-height: 29rem;
+    max-height: none;
+    padding: 1.25rem;
+    border-radius: 1.5rem;
+  }
+
+  .visualStage {
+    min-height: 13rem;
+    padding-block: 0.75rem;
+  }
+
+  .showcaseCopy h2 {
+    font-size: clamp(1.7rem, 6vw, 2.2rem);
+  }
+
+  .showcaseCopy p {
+    font-size: 0.8rem;
   }
 }
 
 @media (max-width: 620px) {
   .showcase {
-    min-height: 37rem;
-    padding: 1.35rem;
-    border-radius: 1.5rem;
+    --scene-scale: 0.76;
+
+    min-height: 27rem;
+    padding: 1.1rem;
   }
 
   .visualStage {
-    padding-block: 1.5rem;
-  }
-
-  .discovery {
-    height: 18rem;
-    transform: scale(0.88);
+    min-height: 11.5rem;
   }
 
   .assetNode {
@@ -1247,11 +1322,6 @@
 
   .nodeIntegration {
     right: -2%;
-  }
-
-  .composition {
-    height: 18rem;
-    transform: scale(0.88);
   }
 
   .recipeNode {
@@ -1287,11 +1357,22 @@
   }
 
   .showcaseCopy h2 {
-    font-size: 2rem;
+    font-size: 1.65rem;
   }
 
   .showcaseCopy p {
-    font-size: 0.82rem;
+    margin-top: 0.65rem;
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+
+  .showcaseBottom {
+    gap: 0.75rem;
+    margin-top: 0.8rem;
+  }
+
+  .slideControls {
+    gap: 0.3rem;
   }
 }
 
