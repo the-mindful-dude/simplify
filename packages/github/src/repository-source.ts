@@ -9,6 +9,28 @@ export interface GitHubRepositorySourceContext {
   readonly installationId: number;
 }
 
+type ResolveRevisionInput = {
+  readonly context: GitHubRepositorySourceContext;
+  readonly repository: {
+    readonly repositoryId: string;
+    readonly owner: string;
+    readonly name: string;
+  };
+  readonly ref: string;
+};
+
+type VerifyRepositoryInput = {
+  readonly context: GitHubRepositorySourceContext;
+  readonly repository: SourceRepositoryIdentity;
+};
+
+type ReadFileInput = {
+  readonly context: GitHubRepositorySourceContext;
+  readonly repository: SourceRepositoryIdentity;
+  readonly commitSha: string;
+  readonly path: string;
+};
+
 const commitShaPattern = /^[0-9a-f]{40,64}$/i;
 
 function assertInstallationId(value: number): void {
@@ -55,15 +77,7 @@ export class GitHubRepositorySourceProvider {
     this.appClient = options.appClient;
   }
 
-  async resolveRevision(input: {
-    readonly context: GitHubRepositorySourceContext;
-    readonly repository: {
-      readonly repositoryId: string;
-      readonly owner: string;
-      readonly name: string;
-    };
-    readonly ref: string;
-  }): Promise<SourceRepositoryRevision> {
+  async resolveRevision(input: ResolveRevisionInput): Promise<SourceRepositoryRevision> {
     assertInstallationId(input.context.installationId);
     if (
       !input.repository.repositoryId.trim() ||
@@ -110,10 +124,7 @@ export class GitHubRepositorySourceProvider {
     };
   }
 
-  async verifyRepository(input: {
-    readonly context: GitHubRepositorySourceContext;
-    readonly repository: SourceRepositoryIdentity;
-  }): Promise<void> {
+  async verifyRepository(input: VerifyRepositoryInput): Promise<void> {
     assertInstallationId(input.context.installationId);
 
     const repository = await this.appClient.getRepository(
@@ -129,12 +140,7 @@ export class GitHubRepositorySourceProvider {
     }
   }
 
-  async readFile(input: {
-    readonly context: GitHubRepositorySourceContext;
-    readonly repository: SourceRepositoryIdentity;
-    readonly commitSha: string;
-    readonly path: string;
-  }): Promise<string> {
+  async readFile(input: ReadFileInput): Promise<string> {
     assertInstallationId(input.context.installationId);
     assertCommitSha(input.commitSha);
     assertSourcePath(input.path);
